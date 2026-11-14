@@ -33,11 +33,18 @@ function queueQuery(actor, showMockData = false) {
   const tasks = recordVisibility('tasks', actor);
   const deals = recordVisibility('deals', actor);
   const mockFilters = getMockFilters(showMockData);
+  const taskLinkExists = Prisma.sql`(
+    r."linkedId" IS NULL OR r."linkedId" = ''
+    OR (r."linkedType" = 'Lead' AND EXISTS (SELECT 1 FROM "Lead" linked WHERE linked.id = r."linkedId"))
+    OR (r."linkedType" = 'Deal' AND EXISTS (SELECT 1 FROM "Deal" linked WHERE linked.id = r."linkedId"))
+    OR (r."linkedType" = 'Contact' AND EXISTS (SELECT 1 FROM "Contact" linked WHERE linked.id = r."linkedId"))
+    OR (r."linkedType" = 'Company' AND EXISTS (SELECT 1 FROM "Company" linked WHERE linked.id = r."linkedId"))
+  )`;
   return Prisma.sql`
     SELECT 'overdue' AS kind, r.id, to_jsonb(r) AS record FROM "Task" r WHERE ${tasks} ${mockFilters.task}
-      AND r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."dueDate" < ${today}
+      AND ${taskLinkExists} AND r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."dueDate" < ${today}
     UNION ALL SELECT 'approval', r.id, to_jsonb(r) FROM "Task" r WHERE ${tasks} ${mockFilters.task}
-      AND r.status = 'pending' AND r.type = 'Approval'
+      AND ${taskLinkExists} AND r.status = 'pending' AND r.type = 'Approval'
     UNION ALL SELECT 'closing', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${mockFilters.deal}
       AND r.status = 'Active' AND r."expectedCloseDate" BETWEEN ${today} AND ${week}
     UNION ALL SELECT 'renewal', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${mockFilters.deal}

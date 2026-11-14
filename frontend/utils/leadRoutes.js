@@ -1,6 +1,7 @@
 export const LEAD_SECTION_PATHS = Object.freeze({
   new: '/leads/new',
   recurring: '/leads/recurring',
+  archived: '/leads/archived',
 });
 
 export const APP_PAGE_PATHS = Object.freeze({
@@ -27,9 +28,9 @@ export function resolveLeadLocation(pathname, hash = '') {
 
   const segments = normalizedPath.split('/');
   const section = isLeadPath
-    ? segments[2] === 'recurring' ? 'recurring' : 'new'
-    : hashRoute === 'leads/recurring' ? 'recurring' : 'new';
-  const leadId = isLeadPath && ['new', 'recurring'].includes(segments[2]) && segments.length === 4
+    ? ['recurring', 'archived'].includes(segments[2]) ? segments[2] : 'new'
+    : hashRoute === 'leads/recurring' ? 'recurring' : hashRoute === 'leads/archived' ? 'archived' : 'new';
+  const leadId = isLeadPath && ['new', 'recurring', 'archived'].includes(segments[2]) && segments.length === 4
     ? decodeURIComponent(normalizedPath.split('/')[3])
     : null;
   const path = `${LEAD_SECTION_PATHS[section]}${leadId ? `/${encodeURIComponent(leadId)}` : ''}`;

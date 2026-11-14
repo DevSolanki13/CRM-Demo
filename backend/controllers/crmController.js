@@ -240,7 +240,7 @@ export const updateLead = asyncHandler(async (req, res) => {
 });
 
 export const deleteLead = asyncHandler(async (req, res) => {
-  const success = await leadService.deleteLead(req.params.id);
+  const success = await leadService.deleteLead(req.params.id, req.user);
   res.json({ success });
 });
 

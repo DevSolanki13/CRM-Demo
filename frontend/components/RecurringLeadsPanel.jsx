@@ -1,30 +1,22 @@
-import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
+﻿import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useState } from 'react';
-import { Repeat, Edit3, ArrowRightLeft, Trash2, Archive } from 'lucide-react';
+import { Repeat, Edit3, ArrowRightLeft, Archive } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
 import { RecurringCycleDialog } from './RecurringCycleDialog.jsx';
 import { recurrenceLabel, CYCLE_OUTCOMES } from '../../shared/leadRecurrence.js';
 import { formatDate, getLocalDateInputValue, getRecurringLeadRenewalStatus } from '../utils/crmHelpers.js';
 
-const filterClass = 'min-h-10 rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[#1D4E63]';
+const filterClass = 'min-h-9 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[#1D4E63]';
 const views = [['All', 'All recurring'], ['overdue', 'Overdue'], ['today', 'Due today'], ['upcoming', 'Next 10 days'],
 ['overdue_followups', 'Overdue Follow-ups'], ['awaiting', 'Awaiting confirmation'], ['missing', 'Missing monthly update'], ['unassigned', 'Unassigned'], ['paused', 'Paused']];
 
 export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, sort, onSort, view, onView,
-  users, currentUser, onChanged, onEdit, onOpen, onOpenFollowUp, onDelete, onArchive, stages = [], hideRecords = false }) {
+  users, currentUser, onChanged, onEdit, onOpen, onOpenFollowUp, onArchive, stages = [], hideRecords = false }) {
   const [selected, setSelected] = useState(null);
   const [deleteError, setDeleteError] = useState('');
-  const [deletingId, setDeletingId] = useState(null);
   const today = getLocalDateInputValue();
   const managed = ['Admin', 'Manager'].includes(currentUser.role);
   const changed = async () => { page.retry(); await onChanged?.(); };
-  const remove = async lead => {
-    if (deletingId || !onDelete || !window.confirm(`Permanently delete "${lead.title}"? Leads with linked records or cycle history cannot be deleted. Pause their schedule instead.`)) return;
-    setDeleteError(''); setDeletingId(lead.id);
-    try { await onDelete(lead.id); await changed(); }
-    catch (error) { setDeleteError(error.message || 'Could not delete this lead.'); }
-    finally { setDeletingId(null); }
-  };
   const archive = async lead => {
     if (!onArchive || !window.confirm(`Archive "${lead.title}"? Pending follow-ups will be cancelled and its history preserved.`)) return;
     setDeleteError('');
@@ -32,27 +24,24 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
     catch (error) { setDeleteError(error.message || 'Could not archive this lead.'); }
   };
   if (page.loading) return <LeadsSkeleton recurring />;
-  return <section aria-label="Recurring leads" className="space-y-4 md:flex md:flex-col">
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E3E6EA] bg-white p-4 shrink-0">
-      <label className="min-w-48 flex-1 text-xs font-semibold text-[#5B6472]">Search recurring leads<input className={`${filterClass} mt-1 block w-full`} type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Name, company, phone, or email" /></label>
-      {managed && <label className="text-xs font-semibold text-[#5B6472]">Responsible rep<select className={`${filterClass} mt-1 block`} value={owner} onChange={event => onOwner(event.target.value)}>
-        <option value="All">All employees</option><option value="__unassigned">Unassigned</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
-      </select></label>}
-      <label className="text-xs font-semibold text-[#5B6472]">Sort<select className={`${filterClass} mt-1 block`} value={sort} onChange={event => onSort(event.target.value)}><option value="recurrence-asc">Expected purchase</option><option value="title-asc">Name</option></select></label>
-      <button type="button" className={`${filterClass} text-[#1D4E63]`} onClick={() => { onSearch(''); onOwner('All'); onView('All'); onSort('recurrence-asc'); }}>Reset filters</button>
+  return <section aria-label="Recurring leads" className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[#E3E6EA] py-2">
+      <label className="min-w-[190px] flex-1"><span className="sr-only">Search recurring leads</span><input aria-label="Search recurring leads" className={`${filterClass} block w-full`} type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Search name, contact or company" /></label>
+      {managed && <select aria-label="Responsible rep" className={filterClass} value={owner} onChange={event => onOwner(event.target.value)}>
+        <option value="All">Owner: All</option><option value="__unassigned">Owner: Unassigned</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>Owner: {user.name}</option>)}
+      </select>}
+      <select aria-label="Recurring lead view" className={filterClass} value={view} onChange={event => onView(event.target.value)}>
+        {views.filter(([id]) => managed || id !== 'unassigned').map(([id, label]) => <option key={id} value={id}>{label}{page.facets?.[id] != null ? ` (${page.facets[id]})` : ''}</option>)}
+      </select>
+      <select aria-label="Sort recurring leads" className={filterClass} value={sort} onChange={event => onSort(event.target.value)}><option value="recurrence-asc">Sort: Expected purchase</option><option value="title-asc">Sort: Name</option></select>
+      <button type="button" className="min-h-9 rounded-md px-2 text-xs font-medium text-[#1D4E63] hover:bg-[#EFF6F9]" onClick={() => { onSearch(''); onOwner('All'); onView('All'); onSort('recurrence-asc'); }}>Reset</button>
     </div>
-    <div className="flex flex-wrap gap-2 shrink-0" aria-label="Recurring lead views">{views.filter(([id]) => managed || id !== 'unassigned').map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => onView(id)}
-      className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-semibold ${view === id ? 'border-[#1D4E63] bg-[#1D4E63] text-white' : 'border-[#E3E6EA] bg-white text-[#5B6472]'}`}>
-      {label}{page.facets?.[id] != null ? ` (${page.facets[id]})` : ''}
-    </button>)}</div>
-    <p className="text-sm text-[#5B6472] shrink-0">{managed ? 'Track each rep’s follow-ups and monthly reviews.' : 'Your assigned repeat opportunities and follow-up deadlines.'} Updates require an outcome and notes. Paused leads retain their existing tasks and history.</p>
-    {!hideRecords && <div className="shrink-0"><RecordPagination page={page} label="recurring leads" /></div>}
     {deleteError && <p role="alert" className="rounded-lg border border-[#F4C4C1] bg-[#FDF2F1] p-3 text-sm text-[#922D27] shrink-0">{deleteError}</p>}
     {page.error && <p role="alert" className="rounded-lg border border-[#F4C4C1] bg-[#FDF2F1] p-3 text-sm text-[#922D27] shrink-0">Could not load recurring leads. <button type="button" onClick={page.retry} className="font-semibold underline">Retry</button></p>}
     {!hideRecords && !page.loading && !page.error && !page.items.length && <div className="rounded-xl border border-[#E3E6EA] bg-white p-8 text-center shrink-0"><Repeat className="mx-auto mb-2 text-[#1D4E63]" /><p className="text-sm font-semibold">No recurring leads match these filters.</p><p className="mt-1 text-sm text-[#5B6472]">Reset filters or add a recurring lead.</p></div>}
-    {!hideRecords && !!page.items.length && <div className="overflow-x-auto rounded-xl border border-[#E3E6EA] bg-white shadow-sm">
+    {!hideRecords && !!page.items.length && <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[#E3E6EA] bg-white">
       <table className="hidden w-full text-left text-xs md:table"><thead className="sticky top-0 z-10 border-b border-[#E3E6EA] bg-[#F6F7F8] text-[10px] uppercase text-[#5B6472] shadow-xs"><tr>
-        {['Lead name', 'Email / phone', 'Status', 'Assigned employee', 'Recurrence date', 'Next recurrence', 'Next follow-up', 'Last contacted', 'Actions'].map(label => <th scope="col" className={`px-4 py-4 font-semibold ${label === 'Actions' ? 'text-right' : ''}`} key={label}>{label}</th>)}
+        {['Lead name', 'Email / phone', 'Status', 'Assigned employee', 'Recurrence date', 'Next recurrence', 'Next follow-up', 'Last contacted', 'Actions'].map(label => <th scope="col" className={`px-3 py-2.5 font-semibold ${label === 'Actions' ? 'text-right' : ''}`} key={label}>{label}</th>)}
       </tr></thead><tbody className="divide-y divide-[#E3E6EA]">{page.items.map(lead => {
         const overdue = !lead.recurrencePaused && (lead.nextRecurrenceDate < today || (lead.nextFollowUpDate && lead.nextFollowUpDate < today));
         const followUp = lead.activeRecurringFollowUp;
@@ -85,7 +74,6 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
             {currentUser.role === 'Admin' && <button type="button" aria-label={`Edit schedule for ${lead.title}`} title="Edit lead and repeat schedule" onClick={() => onEdit(lead)} className="rounded-lg p-2 text-[#5B6472] hover:bg-[#E3E6EA] focus-visible:outline-2 focus-visible:outline-[#1D4E63]"><Edit3 size={15} aria-hidden="true" /></button>}
             <button type="button" aria-label={lead.recurrencePaused ? 'View cycle' : 'Update cycle'} title={lead.recurrencePaused ? 'View cycle history and resume schedule' : 'Update cycle, confirmation, and monthly review'} onClick={() => setSelected(lead)} className="rounded-lg p-2 text-[#5B6472] hover:bg-[#E3E6EA] focus-visible:outline-2 focus-visible:outline-[#1D4E63]"><ArrowRightLeft size={15} aria-hidden="true" /></button>
             {managed && onArchive && <button type="button" aria-label={`Archive ${lead.title}`} title="Archive lead and preserve history" onClick={() => archive(lead)} className="rounded-lg p-2 text-[#5B6472] hover:bg-[#E3E6EA] focus-visible:outline-2 focus-visible:outline-[#1D4E63]"><Archive size={15} aria-hidden="true" /></button>}
-            {currentUser.role === 'Admin' && onDelete && <button type="button" aria-label={`Delete ${lead.title}`} title="Delete lead (history is protected)" disabled={deletingId !== null} onClick={() => remove(lead)} className="rounded-lg p-2 text-[#922D27] hover:bg-[#FDF2F1] focus-visible:outline-2 focus-visible:outline-[#922D27] disabled:opacity-50"><Trash2 size={15} aria-hidden="true" /></button>}
           </div></td>
         </tr>;
       })}</tbody></table>
@@ -115,10 +103,10 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
           <button type="button" onClick={() => setSelected(lead)} className="min-h-10 rounded-lg bg-[#1D4E63] px-3 py-2 text-sm font-semibold text-white">{lead.recurrencePaused ? 'View cycle' : 'Update cycle'}</button>
           {currentUser.role === 'Admin' && <button type="button" onClick={() => onEdit(lead)} className="ml-2 min-h-10 px-3 text-sm text-[#1D4E63]">Edit schedule</button>}
           {managed && onArchive && <button type="button" onClick={() => archive(lead)} className="ml-2 min-h-10 px-3 text-sm font-semibold text-[#5B6472]">Archive</button>}
-          {currentUser.role === 'Admin' && onDelete && <button type="button" disabled={deletingId !== null} onClick={() => remove(lead)} className="ml-2 min-h-10 px-3 text-sm text-[#922D27] disabled:opacity-50">Delete lead</button>}
         </li>;
       })}</ul>
     </div>}
+    {!hideRecords && <div className="shrink-0 border-x border-b border-[#E3E6EA] bg-white px-3"><RecordPagination page={page} label="recurring leads" /></div>}
     {selected && <RecurringCycleDialog key={selected.id} lead={selected} currentUser={currentUser} onClose={() => setSelected(null)} onChanged={changed} />}
   </section>;
 }

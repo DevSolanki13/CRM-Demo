@@ -8,6 +8,7 @@ import { listRecordsPage } from '../backend/services/paginatedRecords.js';
 import { updateTask, deleteTask } from '../backend/services/taskService.js';
 import { createLead, updateLead } from '../backend/services/leadService.js';
 import { authorizeCRM } from '../backend/auth/permissions.js';
+import { cleanupTestRecords } from '../e2e/support/cleanupTestRecords.js';
 
 const suffix = randomUUID();
 const actor = { id: `recurrence-rep-${suffix}`, name: 'Recurrence test rep', role: 'Sales Rep' };
@@ -45,13 +46,7 @@ beforeAll(async () => {
   for (const user of [actor, other]) await prisma.user.create({ data: { ...user, email: `${user.id}@example.test` } });
 }, 30000);
 afterAll(async () => {
-  await prisma.recurringLeadFollowUp.deleteMany({ where: { leadId: { in: leadIds } } });
-  await prisma.leadRecurrenceCycle.deleteMany({ where: { leadId: { in: leadIds } } });
-  await prisma.task.deleteMany({ where: { linkedType: 'Lead', linkedId: { in: leadIds } } });
-  await prisma.activity.deleteMany({ where: { linkedType: 'Lead', linkedId: { in: leadIds } } });
-  await prisma.auditLog.deleteMany({ where: { entityId: { in: leadIds } } });
-  await prisma.deal.deleteMany({ where: { id: { in: dealIds } } });
-  await prisma.lead.deleteMany({ where: { id: { in: leadIds } } });
+  await cleanupTestRecords({ leadIds, dealIds });
   await prisma.user.deleteMany({ where: { id: { in: [actor.id, other.id] } } });
 }, 30000);
 

@@ -18,7 +18,7 @@ export function createAutomationWorker({
         if (result.claimed) logger.log(JSON.stringify({ status: 'completed', ...result }));
         return true;
       } catch (error) {
-        logger.error('Automation cycle failed. Its failure and retry time are persisted.', error);
+        logger.error('Automation cycle failed. It will retry on the next worker interval; failure state may not be saved if the database is unavailable.', error);
         return false;
       }
     })();

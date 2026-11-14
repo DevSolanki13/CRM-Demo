@@ -738,7 +738,13 @@ export default function App() {
       await updateTask(id, task);
       await reloadState('tasks');
     } catch (err) {
-      toast.error(err.message || "Unable to save changes");
+      if (err.status === 404) {
+        try { await reloadState('tasks'); }
+        catch { setRevision(value => value + 1); }
+        err.userNotified = true;
+      } else {
+        toast.error(err.message || "Unable to save changes");
+      }
       throw err;
     }
   };
@@ -757,7 +763,14 @@ export default function App() {
         return;
       }
       setRecurringTaskLead(lead);
-    } catch (err) { toast.error(err.message || 'Could not open the recurring lead.'); }
+    } catch (err) {
+      if (err.status === 404) {
+        try { await reloadState('leads', 'tasks'); }
+        catch { setRevision(value => value + 1); }
+      } else {
+        toast.error(err.message || 'Could not open the recurring lead.');
+      }
+    }
   };
 
   const handleRecurringFollowUpSaved = async () => {

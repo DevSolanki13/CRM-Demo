@@ -124,7 +124,7 @@ Cycle history shows the latest 24 cycles and 30 updates. The complete update his
 14. Change the assignee time zone, reassign a pending follow-up, and verify its owner, due date, history, and notification update. Test overdue reminders and manager escalation using the workspace settings.
 15. Archive a recurring lead as a manager. Confirm pending tasks are cancelled, the lead leaves the active list, and its bookmarked detail/history remains accessible.
 
-Prefer pausing manual test leads after testing, since their recorded history is deliberately retained. Automated tests remove only their own fixtures.
+Prefer pausing manual test leads after testing, since their recorded history is deliberately retained. Automated recurring-lead tests archive their test leads after teardown. Administrators can permanently delete archived leads from the Archived tab; deletion removes recurring history and lead-linked tasks, notes, and activities, detaches linked deals, and preserves the audit log.
 
 ## Automated verification
 

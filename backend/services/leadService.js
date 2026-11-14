@@ -676,11 +676,62 @@ export const updateLead = async (id, lead) => {
   }, { isolationLevel: 'Serializable', timeout: 15000 });
 };
 
-export const deleteLead = async (id) => {
-  return prisma.$transaction(
-    tx => deleteUnlinkedCustomerRecord(tx, 'Lead', id),
-    {
-      isolationLevel: 'Serializable',
+export const deleteLead = async (id, actor) => {
+  return prisma.$transaction(async tx => {
+    const existing = await tx.lead.findUnique({ where: { id } });
+    if (!existing) return false;
+
+    if (existing.archivedAt) {
+      if (actor?.role !== 'Admin') {
+        throw Object.assign(new Error('Administrator permission required to permanently delete an archived lead.'), { statusCode: 403 });
+      }
+      if (await tx.attachment.count({ where: { recordType: 'Lead', recordId: id } })) {
+        throw Object.assign(new Error('Remove or purge this lead’s attachments before permanently deleting it.'), { statusCode: 409 });
+      }
+
+      const dealIds = (await tx.deal.findMany({ where: { leadId: id }, select: { id: true } })).map(deal => deal.id);
+      const recordIds = [id, ...dealIds];
+      const eventFilter = recordIds.flatMap(recordId => ['id', 'leadId', 'dealId'].map(field => ({
+        context: { path: [field], equals: recordId },
+      })));
+      if (eventFilter.length && await tx.automationEvent.count({
+        where: { OR: eventFilter, status: 'running', lockedUntil: { gt: new Date() } },
+      })) {
+        throw Object.assign(new Error('Automation is still running for this lead. Try again after it finishes.'), { statusCode: 409 });
+      }
+
+      await tx.$queryRaw`SELECT set_config('crm.admin_delete_archived_lead_id', ${id}, true)`;
+      if (eventFilter.length) await tx.automationEvent.deleteMany({ where: { OR: eventFilter } });
+      await tx.leadHistory.deleteMany({ where: { leadId: id } });
+      await tx.recurringLeadFollowUp.deleteMany({ where: { leadId: id } });
+      await tx.leadRecurrenceCycle.deleteMany({ where: { leadId: id } });
+      const tasks = await tx.task.findMany({ where: { linkedType: 'Lead', linkedId: id }, select: { id: true } });
+      await tx.orphanReference.deleteMany({ where: { OR: [
+        { recordType: 'Lead', recordId: id },
+        { recordType: 'Task', recordId: { in: tasks.map(task => task.id) } },
+      ] } });
+      await tx.task.deleteMany({ where: { id: { in: tasks.map(task => task.id) } } });
+      await tx.note.deleteMany({ where: { linkedType: 'Lead', linkedId: id } });
+      await tx.activity.deleteMany({ where: { linkedType: 'Lead', linkedId: id } });
+      await tx.userNotification.deleteMany({ where: { href: { contains: id } } });
+      await tx.deal.updateMany({ where: { leadId: id }, data: { leadId: null } });
+
+      await tx.lead.delete({ where: { id } });
+      await tx.auditLog.create({ data: {
+        id: `aud-delete-${randomUUID()}`,
+        timestamp: new Date().toISOString(),
+        actorId: actor.id,
+        actorName: actor.name,
+        action: 'RECORD_DELETED',
+        entityType: 'Lead',
+        entityId: id,
+        entityTitle: existing.title,
+        reason: 'Archived lead permanently deleted by an administrator.',
+        metadata: { recordId: id, linkedDealsDetached: dealIds.length },
+      } });
+      return true;
     }
-  );
+
+    return deleteUnlinkedCustomerRecord(tx, 'Lead', id);
+  }, { isolationLevel: 'Serializable', timeout: 20000 });
 };

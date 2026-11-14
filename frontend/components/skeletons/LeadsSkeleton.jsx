@@ -1,12 +1,45 @@
 import { Skeleton, SkeletonText, SkeletonTableRow, SkeletonStatus } from './primitives.jsx';
-export function LeadsSkeleton({ recurring = false }) {
- return <SkeletonStatus label="Leads" className="p-6 md:p-8 space-y-6 bg-[var(--canvas)] min-h-full"><div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 flex flex-wrap justify-between gap-4"><div className="space-y-3"><Skeleton className="h-7 w-64 max-w-full" /><SkeletonText className="w-72 max-w-full" /></div><Skeleton className="h-9 w-28" /></div>
- <div className="flex gap-3"><Skeleton className="h-10 w-32" /><Skeleton className="h-10 w-40" /></div>
- <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-wrap gap-3"><Skeleton className="h-9 w-64" />{[1,2,3].map(i => <Skeleton key={i} className="h-9 w-32" />)}</div>
- <div className="flex flex-wrap gap-2">{Array.from({length: recurring ? 8 : 5},(_,i)=><Skeleton key={i} className="h-8 w-24 rounded-full" />)}</div>
- <div className="md:hidden space-y-3">{[1,2,3,4].map(i=><div key={i} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4"><div className="flex justify-between"><Skeleton className="h-5 w-48 max-w-full" /><Skeleton className="h-6 w-6" /></div><SkeletonText className="w-40" /><div className="flex justify-between border-t border-[var(--border)] pt-3"><SkeletonText className="w-24" /><Skeleton className="h-5 w-24 rounded-full" /></div><div className="flex justify-between"><SkeletonText className="w-20" /><SkeletonText className="w-20" /></div></div>)}</div>
- <div className="hidden md:block overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]"><table className="w-full text-left"><thead><tr>{(recurring ? ['Lead name','Company','Email / phone','Status','Assigned employee','Recurrence date','Next recurrence','Next follow-up','Last contacted','Actions'] : ['','Lead / Company','Pipeline Stage','Contact','Source & Effort','Assigned Owner','Last Activity','Actions']).map((name,i)=><th key={i} className="px-4 py-3.5 text-[10px] text-[var(--ink-muted)]">{name}</th>)}</tr></thead><tbody className="divide-y divide-[var(--border)]">{[1,2,3,4,5,6].map(i=><SkeletonTableRow key={i} columns={recurring ? 10 : 8} />)}</tbody></table></div>
- <div className="flex justify-between py-3"><SkeletonText /><Skeleton className="h-10 w-48" /></div>
- </SkeletonStatus>;
+export function LeadsSkeleton({ recurring = false, archived = false }) {
+  const columns = archived ? 4 : recurring ? 9 : 8;
+  const headings = archived
+    ? ['Lead name', 'Owner', 'Date archived', 'Action']
+    : recurring
+      ? ['Lead name', 'Email / phone', 'Status', 'Assigned employee', 'Recurrence date', 'Next recurrence', 'Next follow-up', 'Last contacted', 'Actions']
+      : ['', 'Lead name', 'Stage', 'Contact', 'Lead source', 'Lead owner', 'Last activity', ''];
+
+  return <SkeletonStatus label="Leads" className="flex min-h-full flex-col bg-[var(--canvas)] px-3 py-3 text-[var(--ink)] md:px-6 md:py-4">
+    <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 pb-2">
+      <div className="flex items-baseline gap-2"><Skeleton className="h-4 w-20" /><Skeleton className="h-3 w-24" /></div>
+      <Skeleton className="h-8 w-24" />
+    </div>
+    <div className="flex min-h-9 shrink-0 items-center gap-5 border-b border-[var(--border)]">
+      {['w-24', 'w-20', 'w-16'].map((width, index) => <div key={index} className="relative flex h-9 items-center">
+        <Skeleton className={`h-3 ${width}`} />
+        {index === 0 && <Skeleton className="absolute inset-x-0 -bottom-px h-0.5 rounded-none" />}
+      </div>)}
+    </div>
+    <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border)] py-2">
+      <Skeleton className="h-9 min-w-[190px] flex-1" />
+      {!archived && <>{[1, 2, 3].slice(0, recurring ? 3 : 4).map(index => <Skeleton key={index} className="h-9 w-28" />)}
+        {!recurring && <Skeleton className="h-8 w-24" />}
+      </>}
+    </div>
+    {!archived && <div className="min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-hidden border-x border-t border-[var(--border)] bg-[var(--surface)] md:hidden">
+      {Array.from({ length: 7 }, (_, index) => <div key={index} className="flex min-h-[68px] items-center justify-between gap-4 px-3 py-3">
+        <div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3.5 w-48 max-w-full" /><SkeletonText className="w-32 max-w-full" /></div>
+        <div className="flex shrink-0 items-center gap-3"><Skeleton className="h-5 w-20" /><Skeleton className="h-5 w-5 rounded-full" /></div>
+      </div>)}
+    </div>}
+    <div className={`min-h-0 flex-1 overflow-hidden border-x border-t border-[var(--border)] bg-[var(--surface)] ${archived ? '' : 'hidden md:block'}`}>
+      <div className="overflow-auto">
+        <table className="w-full min-w-[760px] text-left"><thead className="sticky top-0 z-10 bg-[var(--surface-muted)]"><tr>{headings.map((name, index) => <th key={index} className="h-[34px] px-3 py-2.5">{name && <Skeleton className={`h-2.5 ${index === 1 ? 'w-24' : 'w-16'}`} />}</th>)}</tr></thead>
+          <tbody className="divide-y divide-[var(--border-subtle)]">{Array.from({ length: 9 }, (_, index) => <SkeletonTableRow key={index} columns={columns} />)}</tbody>
+        </table>
+      </div>
+    </div>
+    <div className="flex shrink-0 items-center justify-between border-x border-b border-[var(--border)] bg-[var(--surface)] px-3 py-3">
+      <SkeletonText className="w-36" /><Skeleton className="h-8 w-40" />
+    </div>
+  </SkeletonStatus>;
 }
 

@@ -39,10 +39,29 @@ export function recordVisibility(resource, actor) {
 export function recordFilters(resource, actor, query = {}) {
   if (!COLLECTIONS[resource]) throw Object.assign(new Error('Unknown record collection.'), { statusCode: 404 });
   const filters = [recordVisibility(resource, actor)];
-  if (resource === 'leads' && !query.id) filters.push(Prisma.sql`r."archivedAt" IS NULL`);
+  if (resource === 'leads') {
+    if (query.archived !== undefined && !['true', 'false'].includes(query.archived)) throw invalid('Use true or false for archived leads.');
+    if (query.archived === 'true' && actor.role !== 'Admin') {
+      throw Object.assign(new Error('Administrator permission required to view archived leads.'), { statusCode: 403 });
+    }
+    if (!query.id || query.archived !== undefined) {
+      filters.push(query.archived === 'true'
+        ? Prisma.sql`r."archivedAt" IS NOT NULL`
+        : Prisma.sql`r."archivedAt" IS NULL`);
+    }
+  }
+  if (resource === 'tasks') {
+    filters.push(Prisma.sql`(
+      r."linkedId" IS NULL OR r."linkedId" = ''
+      OR (r."linkedType" = 'Lead' AND EXISTS (SELECT 1 FROM "Lead" linked WHERE linked.id = r."linkedId"))
+      OR (r."linkedType" = 'Deal' AND EXISTS (SELECT 1 FROM "Deal" linked WHERE linked.id = r."linkedId"))
+      OR (r."linkedType" = 'Contact' AND EXISTS (SELECT 1 FROM "Contact" linked WHERE linked.id = r."linkedId"))
+      OR (r."linkedType" = 'Company' AND EXISTS (SELECT 1 FROM "Company" linked WHERE linked.id = r."linkedId"))
+    )`);
+  }
   const supported = ['cursor', 'limit', 'q', 'owner', 'status', 'stage', 'pipeline', 'source', 'quick',
     'recurring', 'recurrenceDate', 'type', 'queue', 'showCompleted', 'linkedType', 'linkedId', 'leadId',
-    'companyId', 'contactId', 'id', 'sort', 'recurrenceView', 'showMockData'];
+    'companyId', 'contactId', 'id', 'sort', 'recurrenceView', 'showMockData', 'archived'];
   if (Object.keys(query).some(key => !supported.includes(key)) || Object.entries(query)
     .some(([key, value]) => key !== 'limit' && (typeof value !== 'string' || value.length > (key === 'cursor' ? 2048 : 256)))) {
     throw invalid('Use supported text filters of up to 256 characters.');

@@ -29,6 +29,7 @@ import { formatDate, getStageBadgeStyle, getLocalDateInputValue, getLocalDateInp
 import { AddActivityModal } from './AddActivityModal.jsx';
 import { LeadScheduleFields } from './LeadScheduleFields.jsx';
 import { RecurringLeadsPanel } from './RecurringLeadsPanel.jsx';
+import { ArchivedLeadsPanel } from './ArchivedLeadsPanel.jsx';
 import { RecurringLeadImportModal } from './RecurringLeadImportModal.jsx';
 import { LeadsBoard } from './LeadsBoard.jsx';
 import {
@@ -71,8 +72,9 @@ export const LeadsView = ({
   const [selectedOwner, setSelectedOwner] = useUrlParamState('owner', 'All', { pageKeyPrefix: 'new' });
   const [selectedStage, setSelectedStage] = useUrlParamState('stage', 'All', { pageKeyPrefix: 'new' });
   const [quickLeadFilter, setQuickLeadFilter] = useUrlParamState('quick', 'All', { pageKeyPrefix: 'new' });
+  const [archivedSearch, setArchivedSearch] = useUrlParamState('aQ', '', { replace: true, pageKeyPrefix: 'archived' });
   const [leadsView, setLeadsView] = useUrlParamState('view', 'list', { clearPagination: false });
-  const leadSection = activeSection === 'recurring' ? 'recurring' : 'regular';
+  const leadSection = activeSection === 'recurring' ? 'recurring' : activeSection === 'archived' ? 'archived' : 'regular';
   const [recurringSearch, setRecurringSearch] = useUrlParamState('rQ', '', { replace: true, pageKeyPrefix: 'recurring' });
   const [recurringStatus, setRecurringStatus] = useUrlParamState('rStatus', 'All', { pageKeyPrefix: 'recurring' });
   const [recurringOwner, setRecurringOwner] = useUrlParamState('rOwner', 'All', { pageKeyPrefix: 'recurring' });
@@ -134,7 +136,7 @@ export const LeadsView = ({
 
   const page = useUrlRecordsPage('leads', {
     q: searchQuery, source: selectedSource,
-    owner: selectedOwner, stage: selectedStage, quick: quickLeadFilter, recurring: 'false'
+    owner: selectedOwner, stage: selectedStage, quick: quickLeadFilter, recurring: 'false', archived: 'false'
   }, revision, activeSection === 'new', 'new');
   const recurringPage = useUrlRecordsPage('leads', {
     q: recurringSearch,
@@ -145,6 +147,7 @@ export const LeadsView = ({
     sort: recurringSort,
     recurrenceView,
   }, revision, activeSection === 'recurring', 'recurring');
+  const archivedPage = useUrlRecordsPage('leads', { q: archivedSearch, archived: 'true' }, revision, activeSection === 'archived' && isAdmin, 'archived');
   const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
   const leads = useMemo(() => {
     return showMockData ? page.items : page.items.filter(lead => !isMockLead(lead));
@@ -152,8 +155,9 @@ export const LeadsView = ({
   const deals = [...leads.map(lead => lead.primaryDeal).filter(Boolean), ...contextualDeals];
   const filteredLeads = leads;
 
-  const { MyLeads: myLeadsCount = 0, Outbound: outboundCount = 0,
-    Inbound: inboundCount = 0, New: newCount = 0 } = page.facets || {};
+  React.useEffect(() => {
+    if (quickLeadFilter === 'MyLeads') setQuickLeadFilter('All');
+  }, [quickLeadFilter, setQuickLeadFilter]);
 
   const handleToggleSelectAll = () => {
     if (selectedLeadIds.length === filteredLeads.length && filteredLeads.length > 0) {
@@ -453,21 +457,16 @@ export const LeadsView = ({
     }
   };
 
-  if ((leadSection === 'recurring' ? recurringPage : page).loading) return <LeadsSkeleton recurring={leadSection === 'recurring'} />;
+  if ((leadSection === 'recurring' ? recurringPage : leadSection === 'archived' ? archivedPage : page).loading) return <LeadsSkeleton recurring={leadSection === 'recurring'} archived={leadSection === 'archived'} />;
 
   return (
-    <div className={`p-6 md:p-8 space-y-6 bg-[#F6F7F8] text-[#12161C] ${leadSection === 'recurring' ? 'md:space-y-4' : 'min-h-full'}`}>
+    <div className="flex min-h-full flex-col bg-[#F6F7F8] px-3 py-3 text-[#12161C] md:px-6 md:py-4">
 
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] border border-[#E3E6EA] p-6 rounded-2xl shadow-2xs shrink-0">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[#12161C] flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#1D4E63]" />
-            <span>Leads</span>
-          </h1>
-          <p className="text-xs text-[#5B6472] mt-1 font-medium">
-            Manage prospects, repeat opportunities, and follow-up accountability
-          </p>
+      <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 pb-2">
+        <div className="flex items-baseline gap-2">
+          <h1 className="font-display text-base font-bold tracking-tight text-[#12161C]">Leads</h1>
+          <span className="text-[11px] text-[#5B6472]">{leadSection === 'recurring' ? `${recurringPage.total.toLocaleString()} recurring` : leadSection === 'archived' ? `${archivedPage.total.toLocaleString()} archived` : `${page.total.toLocaleString()} records`}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -505,7 +504,7 @@ export const LeadsView = ({
             </button>
           )}
 
-          {(leadSection === 'regular' || isAdmin) && (
+          {(leadSection === 'regular' || (leadSection === 'recurring' && isAdmin)) && (
             <button
               onClick={() => handleOpenAddModal(leadSection === 'recurring')}
               className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
@@ -518,10 +517,11 @@ export const LeadsView = ({
       </div>
 
       <div className="flex items-center justify-between gap-3 border-b border-[#E3E6EA] shrink-0">
-        <div role="tablist" aria-label="Lead section" className="flex min-w-0 items-center gap-2">
+        <div role="tablist" aria-label="Lead section" className="flex min-w-0 items-center gap-5 overflow-x-auto no-scrollbar">
           {[
-            { id: 'regular', route: 'new', label: 'New Leads', count: page.facets?.All || 0 },
-            { id: 'recurring', route: 'recurring', label: 'Recurring Leads', count: recurringPage.total },
+            { id: 'regular', route: 'new', label: 'New Leads', count: page.facets?.All || page.total || 0 },
+            { id: 'recurring', route: 'recurring', label: 'Recurring', count: recurringPage.total },
+            ...(isAdmin ? [{ id: 'archived', route: 'archived', label: 'Archived', count: archivedPage.total }] : []),
           ].map(tab => (
             <button
               key={tab.id}
@@ -534,13 +534,13 @@ export const LeadsView = ({
                 onLeadSectionChange?.(tab.route);
                 setSelectedLeadIds([]);
               }}
-              className={`relative -mb-px flex min-h-10 items-center gap-2 border px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4E63] ${leadSection === tab.id
-                ? 'border-[#1D4E63] bg-white text-[#1D4E63]'
-                : 'border-transparent bg-transparent text-[#5B6472] hover:border-[#D8E8EF] hover:text-[#12161C]'
+              className={`relative -mb-px flex min-h-9 shrink-0 items-center gap-1.5 border-0 px-0 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4E63] ${leadSection === tab.id
+                ? 'text-[#1D4E63] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-[#1D4E63]'
+                : 'text-[#5B6472] hover:text-[#12161C]'
                 }`}
             >
               <span>{tab.label}</span>
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${leadSection === tab.id ? 'bg-[#EFF6F9]' : 'bg-[#F6F7F8]'}`}>
+              <span className="text-[10px] font-normal text-[#5B6472]">
                 {tab.count}
               </span>
             </button>
@@ -549,109 +549,51 @@ export const LeadsView = ({
       </div>
 
       {leadSection === 'regular' && (
-        <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" className="space-y-6">
-          <div className="flex justify-end">
-            <div role="group" aria-label="Lead view" className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1">
+        <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[#E3E6EA] py-2">
+            <label className="relative min-w-[190px] flex-1">
+              <span className="sr-only">Search leads</span>
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#5B6472]" aria-hidden="true" />
+              <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search name, contact or company"
+                className="min-h-9 w-full rounded-md border border-[#E3E6EA] bg-white py-1.5 pl-9 pr-3 text-xs text-[#12161C] placeholder-[#8A929E] focus:border-[#1D4E63] focus:outline-none" />
+            </label>
+            <label className="sr-only" htmlFor="lead-source-filter">Lead source</label>
+            <select id="lead-source-filter" aria-label="Lead source" value={selectedSource} onChange={e => setSelectedSource(e.target.value)}
+              className="min-h-9 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#12161C] focus:border-[#1D4E63] focus:outline-none">
+              <option value="All">Source: All</option><option value="Outbound">Source: Outbound</option><option value="Inbound">Source: Inbound</option>
+              <option value="Website">Source: Website</option><option value="LinkedIn">Source: LinkedIn</option><option value="Trade Show">Source: Trade show</option>
+            </select>
+            <label className="sr-only" htmlFor="lead-owner-filter">Lead owner</label>
+            <select id="lead-owner-filter" aria-label="Lead owner" value={selectedOwner} onChange={e => setSelectedOwner(e.target.value)}
+              className="min-h-9 max-w-40 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#12161C] focus:border-[#1D4E63] focus:outline-none">
+              <option value="All">Owner: {currentUser.role === 'Sales Rep' ? 'Assigned to me' : 'All'}</option>
+              {users.map(u => <option key={u.id} value={u.id}>Owner: {u.name}</option>)}
+            </select>
+            <label className="sr-only" htmlFor="lead-stage-filter">Pipeline stage</label>
+            <select id="lead-stage-filter" aria-label="Pipeline stage" value={selectedStage} onChange={e => setSelectedStage(e.target.value)}
+              className="min-h-9 max-w-40 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#12161C] focus:border-[#1D4E63] focus:outline-none">
+              <option value="All">Stage: All</option>{stages.map(stg => <option key={stg.id} value={stg.id}>Stage: {stg.name}</option>)}
+            </select>
+            <details className="relative">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#5B6472] hover:text-[#12161C]">More filters{quickLeadFilter !== 'All' && <span className="ml-1 rounded bg-[#EFF6F9] px-1.5 text-[10px] text-[#1D4E63]">1</span>}</summary>
+              <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-[#E3E6EA] bg-white p-3 shadow-lg">
+                <label className="block text-[11px] font-semibold text-[#5B6472]" htmlFor="lead-quick-filter">Lead status</label>
+                <select id="lead-quick-filter" value={quickLeadFilter} onChange={e => setQuickLeadFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-md border border-[#E3E6EA] bg-white px-2 text-xs">
+                  <option value="All">All leads</option><option value="Outbound">Outbound leads</option><option value="Inbound">Inbound inquiries</option><option value="New">New, not contacted</option>
+                </select>
+              </div>
+            </details>
+            <div role="group" aria-label="Lead view" className="ml-auto inline-flex rounded-md border border-[#E3E6EA] bg-white p-0.5">
               <button type="button" aria-pressed={leadsView === 'list'} onClick={() => setLeadsView('list')}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${leadsView === 'list' ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'list' ? 'bg-[#EFF6F9] text-[#1D4E63]' : 'text-[#5B6472] hover:text-[#12161C]'}`}>
                 <List size={15} aria-hidden="true" />List
               </button>
               <button type="button" aria-pressed={leadsView === 'board'} onClick={() => setLeadsView('board')}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${leadsView === 'board' ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'board' ? 'bg-[#EFF6F9] text-[#1D4E63]' : 'text-[#5B6472] hover:text-[#12161C]'}`}>
                 <LayoutGrid size={15} aria-hidden="true" />Board
               </button>
             </div>
           </div>
-          {/* Filter Bar */}
-          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E3E6EA] bg-white p-4">
-
-            {/* Search */}
-            <label className="min-w-48 flex-1 text-xs font-semibold text-[#5B6472]">Search leads
-              <div className="relative mt-1">
-                <Search className="w-4 h-4 text-[#5B6472] absolute left-3.5 top-2.5" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search title, contact, company..."
-                  className="min-h-10 w-full rounded-lg border border-[#E3E6EA] bg-white py-2 pl-10 pr-4 text-sm text-[#12161C] placeholder-[#8A929E] focus:outline-none focus:border-[#1D4E63]"
-                />
-              </div>
-            </label>
-
-            {/* Source Filter */}
-            <label className="min-w-36 text-xs font-semibold text-[#5B6472]">Type
-              <select
-                value={selectedSource}
-                onChange={(e) => setSelectedSource(e.target.value)}
-                className="mt-1 block min-h-10 w-full rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-sm text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
-              >
-                <option value="All">All Sources</option>
-                <option value="Outbound">Cold Outbound Effort</option>
-                <option value="Inbound">Inbound Inquiry</option>
-                <option value="Website">Website</option>
-                <option value="LinkedIn">LinkedIn</option>
-                <option value="Trade Show">Trade Show</option>
-              </select>
-            </label>
-
-            {/* Owner Filter */}
-            <label className="min-w-36 text-xs font-semibold text-[#5B6472]">Owner
-              <select
-                value={selectedOwner}
-                onChange={(e) => setSelectedOwner(e.target.value)}
-                className="mt-1 block min-h-10 w-full rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-sm text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
-              >
-                <option value="All">{currentUser.role === 'Sales Rep' ? 'My leads' : 'All Reps'}</option>
-                {users.map(u => (
-                  <option key={u.id} value={u.id}>{u.name}</option>
-                ))}
-              </select>
-            </label>
-
-            {/* Pipeline Stage Filter */}
-            <label className="min-w-36 text-xs font-semibold text-[#5B6472]">Stage
-              <select
-                value={selectedStage}
-                onChange={(e) => setSelectedStage(e.target.value)}
-                className="mt-1 block min-h-10 w-full rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-sm text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
-              >
-                <option value="All">All Stages</option>
-                {stages.map(stg => (
-                  <option key={stg.id} value={stg.id}>{stg.name}</option>
-                ))}
-              </select>
-            </label>
-
-          </div>
-
-          {/* Quick Filter Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-            {[
-              { id: 'All', label: 'All', count: page.facets?.All || 0 },
-              { id: 'MyLeads', label: 'My Leads', count: myLeadsCount },
-              { id: 'Outbound', label: 'Outbound Leads', count: outboundCount },
-              { id: 'Inbound', label: 'Inbound Inquiries', count: inboundCount },
-              { id: 'New', label: 'New Uncontacted', count: newCount }
-            ].map(chip => (
-              <button
-                key={chip.id}
-                onClick={() => setQuickLeadFilter(chip.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 border ${quickLeadFilter === chip.id
-                  ? 'bg-[#1D4E63] text-white border-[#1D4E63] shadow-2xs'
-                  : 'bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#5B6472] hover:text-[#12161C] border-[#E3E6EA]'
-                  }`}
-              >
-                <span>{chip.label}</span>
-                <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-extrabold ${quickLeadFilter === chip.id ? 'bg-white/20 text-white' : 'bg-[#F6F7F8] text-[#5B6472]'
-                  }`}>
-                  {chip.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <RecordPagination page={page} label="leads" />
 
           {leadsView === 'board' && <LeadsBoard leads={filteredLeads} stages={stages} deals={deals} users={users}
             currentUser={currentUser} onOpenLeadJourney={onOpenLeadJourney} onOpenDrawer={onOpenDrawer}
@@ -807,7 +749,7 @@ export const LeadsView = ({
           </div>
 
           {/* Desktop Leads Table (>= md) */}
-          <div className="hidden md:block bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-sm">
+          <div className="hidden md:block min-h-0 border border-[var(--border)] rounded-lg bg-[var(--surface)]">
             <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar pb-10">
               <table className="w-full text-left text-xs text-[var(--ink)]">
                 <thead className="sticky top-0 z-10 bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)] shadow-xs">
@@ -1048,19 +990,24 @@ export const LeadsView = ({
             </div>
           </div>
           </>}
+          <div className="shrink-0 bg-white px-3">
+            <RecordPagination page={page} label="leads" />
+          </div>
         </section>)}
 
-      {leadSection === 'recurring' && <section id="lead-section-panel-recurring" role="tabpanel" aria-labelledby="lead-section-recurring" className="space-y-4">
+      {leadSection === 'recurring' && <section id="lead-section-panel-recurring" role="tabpanel" aria-labelledby="lead-section-recurring" className="flex min-h-0 flex-1 flex-col">
         {recurringClearError && <p role="alert" className="text-sm text-[#922D27]">{recurringClearError}</p>}
         <RecurringLeadsPanel page={recurringPage} search={recurringSearch} onSearch={setRecurringSearch}
           owner={recurringOwner} onOwner={setRecurringOwner} sort={recurringSort} onSort={setRecurringSort}
           view={recurrenceView} onView={setRecurrenceView} users={users} currentUser={currentUser}
-          onChanged={onRecurringChanged} onEdit={handleOpenEditModal} onDelete={onDeleteLead}
+          onChanged={onRecurringChanged} onEdit={handleOpenEditModal}
           onArchive={onArchiveRecurringLead} onOpenFollowUp={onOpenRecurringFollowUp} onOpen={lead => onOpenLeadJourney
             ? onOpenLeadJourney(lead, 'recurring')
             : onOpenDrawer?.('lead', lead)}
           stages={stages} />
       </section>}
+
+      {leadSection === 'archived' && isAdmin && <ArchivedLeadsPanel page={archivedPage} search={archivedSearch} onSearch={setArchivedSearch} onDeleteLead={onDeleteLead} />}
 
       {/* Add / Edit Lead Modal */}
       {isModalOpen && (
