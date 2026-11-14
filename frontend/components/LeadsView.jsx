@@ -2,7 +2,8 @@ import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
 import { RecordPagination } from './RecordPagination.jsx';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Users,
   Search,
@@ -36,6 +37,55 @@ import {
   DEFAULT_LEAD_RECURRENCE_FREQUENCY,
   getDefaultLeadRecurrenceDate,
 } from '../../shared/leadRecurrence.js';
+
+const ViewportMenu = ({ anchor, children }) => {
+  const menuRef = useRef(null);
+  const [position, setPosition] = useState(null);
+
+  useLayoutEffect(() => {
+    if (!anchor || !menuRef.current) return undefined;
+
+    const placeMenu = () => {
+      const anchorRect = anchor.getBoundingClientRect();
+      const menuRect = menuRef.current?.getBoundingClientRect();
+      if (!menuRect) return;
+
+      const edge = 8;
+      const gap = 4;
+      const left = Math.max(edge, Math.min(anchorRect.right - menuRect.width, window.innerWidth - menuRect.width - edge));
+      const below = window.innerHeight - anchorRect.bottom - edge;
+      const above = anchorRect.top - edge;
+      const top = below >= menuRect.height + gap || below >= above
+        ? Math.min(anchorRect.bottom + gap, window.innerHeight - menuRect.height - edge)
+        : Math.max(edge, anchorRect.top - menuRect.height - gap);
+
+      setPosition({ left, top });
+    };
+
+    placeMenu();
+    window.addEventListener('resize', placeMenu);
+    window.addEventListener('scroll', placeMenu, true);
+    return () => {
+      window.removeEventListener('resize', placeMenu);
+      window.removeEventListener('scroll', placeMenu, true);
+    };
+  }, [anchor]);
+
+  if (!anchor || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      role="menu"
+      className="w-44 max-h-[calc(100vh-16px)] overflow-y-auto bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl shadow-xl py-1 text-left text-xs font-semibold text-[#12161C]"
+      style={{ position: 'fixed', left: position?.left ?? -1000, top: position?.top ?? -1000, zIndex: 1000, visibility: position ? 'visible' : 'hidden' }}
+      onClick={event => event.stopPropagation()}
+    >
+      {children}
+    </div>,
+    document.body
+  );
+};
 
 export const LeadsView = ({
   revision = 0,
@@ -84,16 +134,23 @@ export const LeadsView = ({
   const isAdmin = currentUser.role === 'Admin';
 
   // 3-Dots Menu & Action Modals State
-  const [openMenuLeadId, setOpenMenuLeadId] = useState(null);
+  const [openLeadMenu, setOpenLeadMenu] = useState(null);
 
   // Modals for 3-dots actions
   const [activityModalLead, setActivityModalLead] = useState(null);
 
   // Close 3-dots dropdown when clicking anywhere outside
   React.useEffect(() => {
-    const handleGlobalClick = () => setOpenMenuLeadId(null);
+    const handleGlobalClick = () => setOpenLeadMenu(null);
+    const handleEscape = event => {
+      if (event.key === 'Escape') setOpenLeadMenu(null);
+    };
     window.addEventListener('click', handleGlobalClick);
-    return () => window.removeEventListener('click', handleGlobalClick);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      window.removeEventListener('click', handleGlobalClick);
+      window.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   // Modal state for Edit/Add Lead
@@ -185,7 +242,7 @@ export const LeadsView = ({
 
   // 3-Dots Action Handlers
   const handleOpenAddActivityModal = (lead) => {
-    setOpenMenuLeadId(null);
+    setOpenLeadMenu(null);
     setActivityModalLead(lead);
   };
 
@@ -331,6 +388,7 @@ export const LeadsView = ({
   };
 
   const handleMoveToRecurring = async (lead) => {
+    setOpenLeadMenu(null);
     if (!isAdmin || !window.confirm(`Move "${lead.title}" to Recurring Leads? Existing lead details will be preserved.`)) return;
     await onUpdateLead(lead.id, {
       isRecurring: true,
@@ -461,6 +519,41 @@ export const LeadsView = ({
 
   return (
     <div className="flex min-h-full flex-col bg-[#F6F7F8] px-3 py-3 text-[#12161C] md:px-6 md:py-4">
+
+      {openLeadMenu && <ViewportMenu anchor={openLeadMenu.anchor}>
+        <button
+          role="menuitem"
+          onClick={() => { setOpenLeadMenu(null); if (onOpenLeadJourney) onOpenLeadJourney(openLeadMenu.lead); }}
+          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+        >
+          <Layers className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <span>Lead Journey</span>
+        </button>
+        <button
+          role="menuitem"
+          onClick={() => { setOpenLeadMenu(null); if (onOpenDrawer) onOpenDrawer('lead', openLeadMenu.lead); }}
+          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+        >
+          <ExternalLink className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <span>Open Lead 360</span>
+        </button>
+        {isAdmin && !openLeadMenu.lead.isRecurring && <button
+          role="menuitem"
+          onClick={() => handleMoveToRecurring(openLeadMenu.lead)}
+          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+        >
+          <Repeat className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <span>Move to Recurring Leads</span>
+        </button>}
+        <button
+          role="menuitem"
+          onClick={() => handleOpenAddActivityModal(openLeadMenu.lead)}
+          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+        >
+          <Calendar className="w-3.5 h-3.5 text-[#3F7A5C]" />
+          <span>Add Activity</span>
+        </button>
+      </ViewportMenu>}
 
       {/* Page Header */}
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 pb-2">
@@ -657,57 +750,17 @@ export const LeadsView = ({
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setOpenMenuLeadId(openMenuLeadId === lead.id ? null : lead.id);
+                              const anchor = e.currentTarget;
+                              setOpenLeadMenu(current => current?.lead.id === lead.id ? null : { lead, anchor });
                             }}
                             className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-lg transition-colors"
                             title="Lead Quick Actions"
+                            aria-label={`Quick actions for ${lead.title}`}
+                            aria-haspopup="menu"
+                            aria-expanded={openLeadMenu?.lead.id === lead.id}
                           >
                             <MoreVertical className="w-4 h-4" />
                           </button>
-
-                          {openMenuLeadId === lead.id && (
-                            <div
-                              className="absolute right-0 mt-1 w-44 bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl shadow-xl z-50 py-1 text-left text-xs font-semibold text-[#12161C]"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                onClick={() => {
-                                  setOpenMenuLeadId(null);
-                                  if (onOpenLeadJourney) onOpenLeadJourney(lead);
-                                }}
-                                className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                              >
-                                <Layers className="w-3.5 h-3.5 text-[#1D4E63]" />
-                                <span>Lead Journey</span>
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setOpenMenuLeadId(null);
-                                  if (onOpenDrawer) onOpenDrawer('lead', lead);
-                                }}
-                                className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5 text-[#1D4E63]" />
-                                <span>Open Lead 360</span>
-                              </button>
-                              {isAdmin && !lead.isRecurring && (
-                                <button
-                                  onClick={() => handleMoveToRecurring(lead)}
-                                  className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                                >
-                                  <Repeat className="w-3.5 h-3.5 text-[#1D4E63]" />
-                                  <span>Move to Recurring Leads</span>
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleOpenAddActivityModal(lead)}
-                                className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                              >
-                                <Calendar className="w-3.5 h-3.5 text-[#3F7A5C]" />
-                                <span>Add Activity</span>
-                              </button>
-                            </div>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -798,7 +851,6 @@ export const LeadsView = ({
                       const leadDeal = deals.find(d => d.leadId === lead.id && !d.isRebuy) || deals.find(d => d.leadId === lead.id);
                       const currentStageName = leadDeal ? leadDeal.stageName : lead.isRecurring ? 'Buy Again (Renewal)' : 'New Lead';
                       const currentStageObj = stages.find(s => s.id === leadDeal?.stageId) || (lead.isRecurring ? stages.find(s => s.category === 'Buy Again' || s.name === 'Buy Again (Renewal)' || s.id === 'stg-7') : null);
-                      const isLowerRow = idx >= Math.max(0, filteredLeads.length - 2);
 
                       return (
                         <tr
@@ -925,58 +977,17 @@ export const LeadsView = ({
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setOpenMenuLeadId(openMenuLeadId === lead.id ? null : lead.id);
+                                    const anchor = e.currentTarget;
+                                    setOpenLeadMenu(current => current?.lead.id === lead.id ? null : { lead, anchor });
                                   }}
                                   className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-lg transition-colors"
                                   title="Lead Quick Actions"
+                                  aria-label={`Quick actions for ${lead.title}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={openLeadMenu?.lead.id === lead.id}
                                 >
                                   <MoreVertical className="w-3.5 h-3.5" />
                                 </button>
-
-                                {openMenuLeadId === lead.id && (
-                                  <div
-                                    className={`absolute right-0 w-44 bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl shadow-xl z-50 py-1 text-left text-xs font-semibold text-[#12161C] ${isLowerRow ? 'bottom-full mb-1' : 'top-full mt-1'
-                                      }`}
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      onClick={() => {
-                                        setOpenMenuLeadId(null);
-                                        if (onOpenLeadJourney) onOpenLeadJourney(lead);
-                                      }}
-                                      className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                                    >
-                                      <Layers className="w-3.5 h-3.5 text-[#1D4E63]" />
-                                      <span>Lead Journey</span>
-                                    </button>
-                                    <button
-                                      onClick={() => {
-                                        setOpenMenuLeadId(null);
-                                        if (onOpenDrawer) onOpenDrawer('lead', lead);
-                                      }}
-                                      className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                                    >
-                                      <ExternalLink className="w-3.5 h-3.5 text-[#1D4E63]" />
-                                      <span>Open Lead 360</span>
-                                    </button>
-                                    {isAdmin && !lead.isRecurring && (
-                                      <button
-                                        onClick={() => handleMoveToRecurring(lead)}
-                                        className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                                      >
-                                        <Repeat className="w-3.5 h-3.5 text-[#1D4E63]" />
-                                        <span>Move to Recurring Leads</span>
-                                      </button>
-                                    )}
-                                    <button
-                                      onClick={() => handleOpenAddActivityModal(lead)}
-                                      className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
-                                    >
-                                      <Calendar className="w-3.5 h-3.5 text-[#3F7A5C]" />
-                                      <span>Add Activity</span>
-                                    </button>
-                                  </div>
-                                )}
                               </div>
                             </div>
                           </td>
