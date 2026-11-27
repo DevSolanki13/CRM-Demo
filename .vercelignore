@@ -1,0 +1,16 @@
+node_modules/
+.git/
+.agents/
+graphify-out/
+playwright-report/
+test-results/
+.local-backups/
+mockups/
+Microsoft/
+images/
+tests/
+e2e/
+docs/
+SKILLS_GUIDE.md
+SKILL.md
+skills-lock.json

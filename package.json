@@ -48,6 +48,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/mcp": "^0.0.86",
     "@playwright/test": "^1.64.0",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",

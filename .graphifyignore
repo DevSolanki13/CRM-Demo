@@ -1,0 +1,59 @@
+# ==============================================================================
+# Graphify Ignore Rules for CRM Project
+# ==============================================================================
+
+# 1. Graphify Output (CRITICAL: prevents indexing its own generated graph)
+graphify-out/
+
+# 2. Agent Skills & Plugins (CRITICAL: prevents indexing 2,400+ installed skill files)
+.agents/
+.gemini/
+.claude/
+.cursor/
+
+# 3. Dependencies & Package Managers
+node_modules/
+
+# 4. Build Outputs & Bundled Code
+dist/
+build/
+generated/
+.next/
+
+# 5. Test Artifacts & Coverage Reports
+coverage/
+playwright-report/
+test-results/
+.nyc_output/
+
+# 6. Secrets & Environment Files (Security)
+.env
+.env.*
+!.env.example
+
+# 7. Local Backups & Version Control
+.git/
+.local-backups/
+.vscode/
+
+# 8. Logs & Lockfiles (Clutters graph with node noise)
+*.log
+*.lock
+package-lock.json
+skills-lock.json
+pnpm-lock.yaml
+bun.lockb
+
+# 9. Media, Recordings & Documents
+*.mp4
+*.webm
+*.mov
+*.pdf
+images/
+mockups/
+
+# 10. Cache Directories
+.cache/
+.vite/
+__pycache__/
+.venv/

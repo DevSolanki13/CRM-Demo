@@ -40,6 +40,12 @@ export default [
       '.claude/**',
       '.windsurf/**',
       'scratch/**',
+      'graphify-out/**',
+      'playwright-report/**',
+      'test-results/**',
+      '.local-backups/**',
+      'mockups/**',
+      'Microsoft/**',
     ],
   },
 ];
