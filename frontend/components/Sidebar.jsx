@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowRight, BarChart3, Building2, CheckSquare, Contact, FileSpreadsheet, LayoutDashboard, LogOut, Plug, RefreshCw, Settings, Users, Users2, X } from 'lucide-react';
 import { Avatar } from './DashboardPrimitives.jsx';
+import { BrandLogo } from './BrandLogo.jsx';
 import { canAccessPage } from '../../shared/accessPolicy.js';
 
 const modules = [
@@ -30,8 +31,8 @@ function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTas
     </button>;
   });
   return <div className="crm-sidebar-content">
-    <div className="crm-sidebar-brand"><span className="crm-brand-mark" style={{ backgroundColor: branding?.primaryColor || 'var(--primary)' }}><Building2 size={20} aria-hidden="true" /></span>
-      <div className="crm-nav-label"><strong>{branding?.appName || 'Sales CRM'}</strong><p>Your sales workspace</p></div>
+    <div className="crm-sidebar-brand"><span className="crm-brand-mark" style={{ backgroundColor: branding?.primaryColor && branding.primaryColor !== '#2563eb' ? branding.primaryColor : '#111111' }}><BrandLogo size={20} /></span>
+      <div className="crm-nav-label"><strong>{branding?.appName && branding.appName !== 'Sales CRM' ? branding.appName : 'ClientDesk'}</strong><p>Your sales workspace</p></div>
       {onClose && <button type="button" className="dashboard-icon-button crm-sidebar-close" onClick={onClose} aria-label="Close navigation menu"><X size={18} aria-hidden="true" /></button>}
     </div>
     <div className="crm-workspace-label"><Building2 size={17} aria-hidden="true" /><span className="crm-nav-label">Sales workspace</span></div>

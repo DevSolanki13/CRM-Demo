@@ -85,7 +85,7 @@ export const updateFollowUpRules = async (rules) => {
     update: { customFields },
     create: {
       id: 'default',
-      appName: 'Sales CRM',
+      appName: 'ClientDesk',
       customFields
     }
   });

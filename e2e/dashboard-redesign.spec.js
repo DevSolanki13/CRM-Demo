@@ -21,7 +21,7 @@ async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = 
   ];
   const deal = { id: 'deal-1', title: 'Website redesign', companyName: 'Acme Technologies', value: 420000, stageId: 'stage-new', stageName: 'New Lead', pipelineId: 'pipeline-sales', status: 'Active', ownerId: user.id, expectedCloseDate: today, lastActivityDate: today, daysInStage: 1, customFields: {} };
   const state = {
-    branding: { appName: 'Sales CRM', primaryColor: '#1D4E63', currency: 'INR', customFields: {} },
+    branding: { appName: 'ClientDesk', primaryColor: '#111111', currency: 'INR', customFields: {} },
     users: [user], leads: [{ id: 'lead-1', title: 'Acme inquiry', contactName: 'Maya Shah', companyName: 'Acme Technologies', ownerId: user.id, status: 'New', source: 'Website' }],
     deals: [deal], tasks, stages, activities: [], contacts: [], companies: [], notes: [], stageGateChecks: [], auditLogs: [],
     pipelines: [{ id: 'pipeline-sales', name: 'Sales', active: true }, { id: 'pipeline-custom', name: 'Custom pipeline', active: true }],

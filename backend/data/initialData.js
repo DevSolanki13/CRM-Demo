@@ -1,8 +1,8 @@
 export const initialBranding = {
-  appName: 'Sales CRM',
+  appName: 'ClientDesk',
   tagline: 'Customizable B2B Sales & Recurring Order Platform',
-  logoIcon: 'Building2',
-  primaryColor: '#2563eb', // Indigo / Modern SaaS Blue
+  logoIcon: 'ClientDesk',
+  primaryColor: '#111111', // Indigo / Modern SaaS Blue
   accentColor: '#10b981', // Emerald
   defaultRecurrenceDays: 60, // 60 days cycle for repeat orders
   customFields: {

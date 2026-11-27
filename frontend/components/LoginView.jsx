@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrandLogo } from './BrandLogo.jsx';
 
 export function LoginView({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -22,9 +23,14 @@ export function LoginView({ onLogin }) {
   return (
     <main className="min-h-screen flex items-center justify-center bg-[var(--canvas)] p-6">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-white p-8 shadow-sm space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">Sign in to Sales CRM</h1>
-          <p className="mt-2 text-sm text-[#5B6472]">Use the account provided by your administrator.</p>
+        <div className="flex items-center gap-3">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#111111] text-white shrink-0">
+            <BrandLogo size={22} />
+          </span>
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--ink)]">Sign in to ClientDesk</h1>
+            <p className="mt-1 text-sm text-[#5B6472]">Use the account provided by your administrator.</p>
+          </div>
         </div>
         <label className="block text-sm font-semibold">Email
           <input autoComplete="username" type="email" required value={email} onChange={event => setEmail(event.target.value)} className="mt-1 w-full rounded-lg border p-3" />

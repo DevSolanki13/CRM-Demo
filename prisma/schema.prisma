@@ -12,10 +12,10 @@ datasource db {
 // 1. White-label branding & system configuration
 model Branding {
   id                              String   @id @default("default")
-  appName                         String   @default("NexusCRM")
+  appName                         String   @default("ClientDesk")
   tagline                         String   @default("Customizable B2B Sales & Recurring Order Platform")
-  logoIcon                        String   @default("Building2")
-  primaryColor                    String   @default("#2563eb")
+  logoIcon                        String   @default("ClientDesk")
+  primaryColor                    String   @default("#111111")
   accentColor                     String   @default("#10b981")
   defaultRecurrenceDays           Int      @default(60)
   recurringFollowUpDueDays        Int      @default(2)

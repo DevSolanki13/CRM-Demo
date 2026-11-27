@@ -118,6 +118,11 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   const [recurringTaskLead, setRecurringTaskLead] = useState(null);
   const [selectedPipelineId, setSelectedPipelineId] = useUrlParamState('pipeline', 'pipeline-sales');
+
+  useEffect(() => {
+    const brandName = state?.branding?.appName;
+    document.title = brandName && brandName !== 'Sales CRM' ? brandName : 'ClientDesk';
+  }, [state?.branding?.appName]);
   const [currentUser, setCurrentUser] = useState(null);
   const [canSignOut, setCanSignOut] = useState(false);
   const [workspaceAccounts, setWorkspaceAccounts] = useState([]);
