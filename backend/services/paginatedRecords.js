@@ -96,12 +96,16 @@ export async function listRecordsPage(resource, actor, query = {}) {
       (SELECT count(*)::int FROM "Deal" d WHERE d."companyId" = r.id AND (${managed} OR d."ownerId" = ${actor.id})) AS "dealCount",
       (SELECT COALESCE(sum(d.value), 0)::float8 FROM "Deal" d WHERE d."companyId" = r.id AND (${managed} OR d."ownerId" = ${actor.id})) AS "dealValue"`
     : Prisma.empty;
-  const [rows, counts, facets, stageTotals] = await prisma.$transaction([
+  const [rows, counts, facets, stageTotals] = await Promise.all([
     prisma.$queryRaw(Prisma.sql`SELECT r.* ${related} FROM ${table} r WHERE ${Prisma.join(filters, ' AND ')} AND ${boundary} ORDER BY ${order} LIMIT ${pageSize + 1}`),
     prisma.$queryRaw(Prisma.sql`SELECT count(*)::int AS total FROM ${table} r WHERE ${Prisma.join(filters, ' AND ')}`),
-    prisma.$queryRaw(Prisma.sql`SELECT ${recordFacets(resource, actor)} FROM ${table} r WHERE ${Prisma.join(facetFilters, ' AND ')}`),
-    prisma.$queryRaw(resource === 'deals' ? Prisma.sql`SELECT r."stageId", count(*)::int AS count, COALESCE(sum(value),0)::float8 AS value FROM ${table} r WHERE ${Prisma.join(filters, ' AND ')} GROUP BY r."stageId"` : Prisma.sql`SELECT NULL WHERE FALSE`),
-  ], { isolationLevel: 'RepeatableRead' });
+    cursor
+      ? Promise.resolve([{}])
+      : prisma.$queryRaw(Prisma.sql`SELECT ${recordFacets(resource, actor)} FROM ${table} r WHERE ${Prisma.join(facetFilters, ' AND ')}`),
+    !cursor && resource === 'deals'
+      ? prisma.$queryRaw(Prisma.sql`SELECT r."stageId", count(*)::int AS count, COALESCE(sum(value),0)::float8 AS value FROM ${table} r WHERE ${Prisma.join(filters, ' AND ')} GROUP BY r."stageId"`)
+      : Promise.resolve([]),
+  ]);
   const items = rows.slice(0, pageSize);
   const last = items.at(-1);
   const sortValue = selectedSort && last

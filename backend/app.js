@@ -13,8 +13,12 @@ export function createApp() {
   }
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
   app.use(express.json({ limit: '10mb' }));
-  app.use('/api', (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
+  app.use('/api', (req, res, next) => {
+    const isSafeRead = (req.method === 'GET' || req.method === 'HEAD')
+      && !req.path.startsWith('/auth')
+      && !req.path.startsWith('/integrations')
+      && !req.path.startsWith('/internal');
+    res.set('Cache-Control', isSafeRead ? 'private, no-cache' : 'no-store');
     next();
   });
   app.use('/api/auth', authRouter);

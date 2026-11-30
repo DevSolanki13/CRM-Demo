@@ -64,7 +64,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
   const mockFilters = getMockFilters(showMockData);
   const today = getLocalDateString();
   const stale = getLocalDateStringAfterDays(-10);
-  const [leadRows, dealRows, taskRows, activityRows, stageTotals, queues, ownerRows] = await prisma.$transaction([
+  const [leadRows, dealRows, taskRows, activityRows, stageTotals, queues, ownerRows] = await Promise.all([
     prisma.$queryRaw(Prisma.sql`SELECT count(*)::int AS "totalLeads",
       count(*) FILTER (WHERE r."isOutbound")::int AS "outboundLeadsCount" FROM "Lead" r WHERE ${recordVisibility('leads', actor)} ${mockFilters.lead}`),
     prisma.$queryRaw(Prisma.sql`
@@ -151,7 +151,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
       (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND status NOT IN ('Won','Lost') AND ${recordVisibility('deals', actor)} ${mockFilters.deal}) AS deals,
       (SELECT COALESCE(sum(value),0)::float8 FROM "Deal" r WHERE r."ownerId" = u.id AND status NOT IN ('Won','Lost') AND ${recordVisibility('deals', actor)} ${mockFilters.deal}) AS value FROM "User" u
       WHERE (${canManageTeam(actor)} OR u.id = ${actor.id})`),
-  ], { isolationLevel: 'RepeatableRead' });
+  ]);
   const queueCounts = Object.fromEntries(queues.map(row => [row.kind, row.count]));
   queueCounts.all = queues.reduce((sum, row) => sum + row.count, 0);
   return { ...leadRows[0], ...dealRows[0], ...taskRows[0], ...activityRows[0], stageTotals, queueCounts, ownerStats: ownerRows };
