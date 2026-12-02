@@ -108,10 +108,22 @@ export async function syncRecurringLead(tx, lead, explicitToday = null) {
 export async function processRecurringLeads(today = getLocalDateString(), database = prisma) {
   let cursor;
   let processed = 0;
-  // Bounded batches; failures are surfaced so the existing automation runner retries.
+  const windowEnd = shiftDate(today, 11);
+  // Bounded batches; only lock leads due within the reminder window or missing an open cycle.
   while (true) {
-    const leads = await database.lead.findMany({ where: { isRecurring: true, recurrencePaused: false, archivedAt: null },
-      select: { id: true }, take: 100, orderBy: { id: 'asc' }, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}) });
+    const leads = await database.lead.findMany({
+      where: {
+        isRecurring: true,
+        recurrencePaused: false,
+        archivedAt: null,
+        OR: [
+          { nextRecurrenceDate: null },
+          { nextRecurrenceDate: { lte: windowEnd } },
+          { recurrenceCycles: { none: activeWhere } },
+        ],
+      },
+      select: { id: true }, take: 100, orderBy: { id: 'asc' }, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
     if (!leads.length) break;
     for (const lead of leads) {
       await withRecurringLead(lead.id, null, async (tx, current) => {
