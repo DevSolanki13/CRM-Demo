@@ -15,6 +15,7 @@
     "db:migrate": "prisma migrate deploy --config prisma7.config.ts",
     "db:backup": "node backend/scripts/databasePreflight.js",
     "db:inventory": "node backend/scripts/inventoryCustomerData.js",
+    "db:blank": "node backend/scripts/resetBlankCrm.js",
     "clean": "rm -rf dist server.js",
     "lint": "eslint .",
     "test": "vitest run",

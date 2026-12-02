@@ -352,7 +352,7 @@ export const LeadsView = ({
       recurrenceInterval: 1,
       recurrenceDays: [],
       lastContactedDate: '',
-      nextFollowUpDate: ''
+      nextFollowUpDate: isRecurring ? '' : getLocalDateInputValueAfterDays(2)
     });
     setIsModalOpen(true);
   };

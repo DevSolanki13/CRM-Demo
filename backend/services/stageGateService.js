@@ -7,8 +7,8 @@ export const getStageGateChecks = async () => prisma.stageGateCheck.findMany({
 
 export const createStageGateCheck = createApprovalRequest;
 
-export const approveStageGateCheck = (id, reviewer) =>
-  decideApproval(id, reviewer, 'approved');
+export const approveStageGateCheck = (id, reviewer, nextFollowUpDate) =>
+  decideApproval(id, reviewer, 'approved', undefined, nextFollowUpDate);
 
-export const rejectStageGateCheck = (id, reviewer, reason) =>
-  decideApproval(id, reviewer, 'rejected', reason);
+export const rejectStageGateCheck = (id, reviewer, reason, nextFollowUpDate) =>
+  decideApproval(id, reviewer, 'rejected', reason, nextFollowUpDate);

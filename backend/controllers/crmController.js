@@ -22,6 +22,7 @@ import { getWorkspaceSummary as workspaceSummary, listDashboardQueue } from '../
 import { listUnresolvedReferences, resolveReference } from '../services/referenceReconciliationService.js';
 import { getReportSummary as buildReportSummary, getReportAuditPage as listReportAuditPage } from '../services/reportService.js';
 import * as recurringFollowUpService from '../services/recurringFollowUpService.js';
+import * as leadFollowUpService from '../services/leadFollowUpService.js';
 
 // Health & System State
 export const getHealth = (_req, res) => {
@@ -343,6 +344,11 @@ export const updateTask = asyncHandler(async (req, res) => {
   res.json(updated);
 });
 
+export const submitLeadFollowUpUpdate = asyncHandler(async (req, res) => {
+  const result = await leadFollowUpService.submitLeadFollowUpUpdate(req.params.id, req.body, req.user);
+  res.json(result);
+});
+
 export const deleteTask = asyncHandler(async (req, res) => {
   const success = await taskService.deleteTask(req.params.id);
   res.json({ success });
@@ -426,12 +432,12 @@ export const createAccountInvitation = asyncHandler(async (req, res) => {
 });
 
 export const approveStageGateCheck = asyncHandler(async (req, res) => {
-  const updated = await stageGateService.approveStageGateCheck(req.params.id, req.user);
+  const updated = await stageGateService.approveStageGateCheck(req.params.id, req.user, req.body?.nextFollowUpDate);
   res.json(updated || { success: true });
 });
 
 export const rejectStageGateCheck = asyncHandler(async (req, res) => {
-  const updated = await stageGateService.rejectStageGateCheck(req.params.id, req.user, req.body?.reason);
+  const updated = await stageGateService.rejectStageGateCheck(req.params.id, req.user, req.body?.reason, req.body?.nextFollowUpDate);
   res.json(updated || { success: true });
 });
 

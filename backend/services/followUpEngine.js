@@ -131,7 +131,9 @@ export const processFollowUpEvent = async (id, now = new Date()) => {
     const linkedTitle = context.title || context.name || context.companyName || 'CRM Opportunity';
     for (const rule of rules) {
       const taskId = `tsk-auto-${event.id}-${rule.id}`;
-      const dueDate = getLocalDateStringAfterDays(followUpOffsetDays(rule.offsetDays));
+      const dueDate = event.trigger === 'LEAD_CREATED' && context.nextFollowUpDate
+        ? context.nextFollowUpDate
+        : getLocalDateStringAfterDays(followUpOffsetDays(rule.offsetDays));
       const task = await prisma.$transaction(async tx => {
         const existing = await tx.task.findUnique({ where: { id: taskId } });
         if (existing) return null;

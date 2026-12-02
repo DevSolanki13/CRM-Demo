@@ -4,6 +4,7 @@ import { purgeDeletedAttachments } from './attachmentService.js';
 import { processCommunicationSyncs } from '../integrations/communicationSync.js';
 import { processRecurringLeads } from './leadRecurrenceService.js';
 import { processRecurringFollowUps } from './recurringFollowUpService.js';
+import { processOverdueLeadFollowUps } from './leadFollowUpService.js';
 
 export async function runAutomationCycle() {
   return runScheduledAutomation(new Date(), { id: 'automation-cycle', intervalMs: 60_000,
@@ -11,6 +12,7 @@ export async function runAutomationCycle() {
       const details = {};
       const failures = [];
       const jobs = { renewals: runScheduledAutomation, followUps: processPendingFollowUps,
+        overdueLeadFollowUps: processOverdueLeadFollowUps,
         recurringLeads: processRecurringLeads, recurringFollowUps: processRecurringFollowUps,
         attachments: purgeDeletedAttachments, communications: processCommunicationSyncs };
       // A failed job must not prevent the remaining queues from being serviced.

@@ -285,7 +285,9 @@ export const approvalRequestSchema = z.object({
   message: 'A Closed Lost reason is required', path: ['lostReason']
 });
 
-export const approvalDecisionSchema = z.object({});
+export const approvalDecisionSchema = z.object({
+  nextFollowUpDate: z.iso.date().optional().nullable(),
+});
 
 export const approvalRejectionSchema = approvalDecisionSchema.extend({
   reason: z.string().trim().min(1, 'A rejection reason is required'),
@@ -456,4 +458,12 @@ export const mergeCustomerSchema = z.object({
 
 export const resolveReferenceSchema = z.object({
   targetId: z.string().trim().min(1),
+}).strict();
+
+export const leadFollowUpUpdateSchema = z.object({
+  contactDone: z.boolean(),
+  targetStageId: z.string().trim().max(100).optional().nullable(),
+  answers: z.record(z.string(), z.boolean()).optional(),
+  note: z.string().trim().max(5000).optional(),
+  lostReason: z.string().trim().max(2000).optional(),
 }).strict();

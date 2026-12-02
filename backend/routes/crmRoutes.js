@@ -40,6 +40,7 @@ import {
   mergeCustomerSchema,
   resolveReferenceSchema,
   recurringFollowUpSubmissionSchema,
+  leadFollowUpUpdateSchema,
 } from '../middleware/validation.js';
 
 export const crmRouter = Router();
@@ -118,6 +119,7 @@ crmRouter.post('/deals/:id/create-rebuy', validateBody(rebuyRequestSchema), crmC
 // Tasks
 crmRouter.post('/tasks', validateBody(taskSchema), crmController.createTask);
 crmRouter.put('/tasks/:id', validateBody(updateTaskSchema), crmController.updateTask);
+crmRouter.post('/tasks/:id/follow-up-update', validateBody(leadFollowUpUpdateSchema), crmController.submitLeadFollowUpUpdate);
 crmRouter.delete('/tasks/:id', crmController.deleteTask);
 
 // Notes & Activity Logs

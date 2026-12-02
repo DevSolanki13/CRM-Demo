@@ -78,7 +78,15 @@ async function visibleApproval(id, user) {
 // This policy applies before every CRM route. New resources must be added here
 // explicitly; they do not inherit unrestricted access by accident.
 export const authorizeCRM = asyncHandler(async (req, _res, next) => {
-  const [resource, id, action] = req.path.split('/').filter(Boolean);
+  const [resource, rawId, action] = req.path.split('/').filter(Boolean);
+  let id = rawId;
+  if (rawId) {
+    try {
+      id = decodeURIComponent(rawId);
+    } catch {
+      fail(400, 'Invalid record ID');
+    }
+  }
   const write = !['GET', 'HEAD'].includes(req.method);
   const recurringLeadImport = resource === 'leads' && id === 'recurring-import';
   const known = ['state', 'branding', 'companies', 'contacts', 'leads', 'stages', 'pipelines', 'deals', 'audit-logs', 'tasks', 'notes', 'activities', 'attachments', 'users', 'stage-gate-checks', 'import', 'timeline', 'settings', 'notifications'];

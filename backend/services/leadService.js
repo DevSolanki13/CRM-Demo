@@ -11,6 +11,7 @@ import { deleteUnlinkedCustomerRecord } from './deletionPolicy.js';
 import { syncRecurringLead } from './leadRecurrenceService.js';
 import { createFollowUpForCycle } from './recurringFollowUpService.js';
 import { recordRecurringLeadReassignment, recordRecurringLeadStatusChange } from './recurringFollowUpService.js';
+import { resolveLeadFollowUpDate, syncAssignedLeadFollowUp } from './leadFollowUpService.js';
 
 import {
   DEFAULT_LEAD_RECURRENCE_FREQUENCY,
@@ -474,7 +475,9 @@ export const createLead = async (lead) => {
       : null,
 
     lastContactedDate: optionalValue(lead.lastContactedDate),
-    nextFollowUpDate: optionalValue(lead.nextFollowUpDate),
+    nextFollowUpDate: isRecurring
+      ? optionalValue(lead.nextFollowUpDate)
+      : resolveLeadFollowUpDate(lead.nextFollowUpDate),
 
     ownerId: isRecurring
       ? lead.ownerId || null
@@ -521,6 +524,7 @@ export const createLead = async (lead) => {
 
   if (!isRecurring) {
     await triggerFollowUp('LEAD_CREATED', savedLead);
+    await prisma.$transaction(tx => syncAssignedLeadFollowUp(tx, savedLead, { dueDate: savedLead.nextFollowUpDate }));
   }
 
   await logAudit({
@@ -643,10 +647,26 @@ export const updateLead = async (id, lead) => {
     }
   }
 
+  const ownerChanged = !isRecurring && 'ownerId' in lead && lead.ownerId && lead.ownerId !== existing.ownerId;
+  const followUpChanged = !isRecurring && 'nextFollowUpDate' in lead && optionalValue(lead.nextFollowUpDate) !== existing.nextFollowUpDate;
+  if (!isRecurring) {
+    if ('nextFollowUpDate' in lead && optionalValue(lead.nextFollowUpDate)) {
+      data.nextFollowUpDate = optionalValue(lead.nextFollowUpDate);
+    } else if (ownerChanged) {
+      data.nextFollowUpDate = resolveLeadFollowUpDate(null);
+    } else if ('nextFollowUpDate' in lead) {
+      data.nextFollowUpDate = optionalValue(lead.nextFollowUpDate);
+    }
+  }
+
   const updated = await tx.lead.update({
     where: { id },
     data,
   });
+
+  if (!isRecurring && (ownerChanged || followUpChanged)) {
+    await syncAssignedLeadFollowUp(tx, updated, { dueDate: updated.nextFollowUpDate });
+  }
 
   const actor = actorContext.getStore();
   await recordRecurringLeadStatusChange(tx, existing, updated, actor);

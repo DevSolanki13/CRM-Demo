@@ -23,8 +23,18 @@ import {
   Filter,
   Check
 } from 'lucide-react';
-import { formatDate, formatDateTime, getLocalDateInputValue, getLocalDateInputValueAfterDays, isMockTask } from '../utils/crmHelpers.js';
+import { formatDate, formatDateTime, getLocalDateInputValue, getLocalDateInputValueAfterDays, isMockTask, STAGE_CRITERIA, stageTransitionKey } from '../utils/crmHelpers.js';
 import { isRecurringTask } from '../../shared/leadRecurrence.js';
+import { allowedStageTargets, isLostStage } from '../../backend/constants/stageConstants.js';
+
+const FOLLOW_UP_LOST_REASONS = [
+  'Budget mismatch',
+  'No decision-maker access',
+  'Losing to competitor',
+  'Slow internal process',
+  'Technical fit issue',
+  'Went silent',
+];
 
 export const TasksView = ({
   revision = 0,
@@ -36,6 +46,7 @@ export const TasksView = ({
   currentUser,
   onCreateTask,
   onUpdateTask,
+  onUpdateLeadFollowUpTask,
   onOpenRecurringTask,
   onDeleteTask,
   onApproveStageGateCheck,
@@ -51,6 +62,19 @@ export const TasksView = ({
 
   // Modal State for New Task
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [followUpBucket, setFollowUpBucket] = useState('all');
+  const [updatingTask, setUpdatingTask] = useState(null);
+  const [followUpUpdateForm, setFollowUpUpdateForm] = useState({
+    contactDone: true,
+    targetStageId: '',
+    answers: {},
+    note: '',
+    lostReason: FOLLOW_UP_LOST_REASONS[0],
+  });
+  const [isSubmittingFollowUp, setIsSubmittingFollowUp] = useState(false);
+  const [followUpSubmitError, setFollowUpSubmitError] = useState('');
+  const [approvalFollowUpDates, setApprovalFollowUpDates] = useState({});
+  const defaultApprovalFollowUpDate = getLocalDateInputValueAfterDays(2);
   const [formData, setFormData] = useState({
     title: '',
     dueDate: getLocalDateInputValue(),
@@ -63,29 +87,21 @@ export const TasksView = ({
 
   const todayStr = getLocalDateInputValue();
   const isManagerOrAdmin = currentUser?.role === 'Admin' || currentUser?.role === 'Manager';
+  const effectiveQueue = isManagerOrAdmin ? activeQueue : 'followups';
 
   const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
   const [searchQuery, setSearchQuery] = useUrlParamState('q', '', { replace: true });
   const taskPage = useUrlRecordsPage('tasks', { q: searchQuery,
     owner: activeScope === 'my' ? currentUser?.id : 'All',
-    queue: activeQueue, type: activeQueue === 'followups' ? typeFilter : 'All',
+    queue: effectiveQueue, type: effectiveQueue === 'followups' ? typeFilter : 'All',
     showCompleted: String(showCompleted),
     showMockData: String(showMockData),
-  }, revision, activeQueue !== 'approvals' || isManagerOrAdmin);
-  const approvalsPage = useUrlRecordsPage('stageGateChecks', { q: searchQuery, status: 'pending_review' },
-    revision, activeQueue === 'approvals' && !isManagerOrAdmin);
-  const page = activeQueue === 'approvals' && !isManagerOrAdmin ? approvalsPage : taskPage;
+  }, revision, true);
+  const page = taskPage;
   const tasks = useMemo(() => {
     return showMockData ? taskPage.items : taskPage.items.filter(task => !isMockTask(task));
   }, [taskPage.items, showMockData]);
-  const pendingApprovals = isManagerOrAdmin ? tasks.filter(task => task.type === 'Approval' || task.stageGateCheckId)
-    : approvalsPage.items.map(check => ({
-      ...check, id: check.id, stageGateCheckId: check.id, title: check.dealTitle,
-      linkedType: 'Deal', linkedId: check.dealId, linkedTitle: check.dealTitle,
-      type: 'Approval', status: 'pending', ownerId: currentUser?.id,
-      fromStageName: check.fromStageName, targetStageName: check.targetStageName,
-      submittedAt: check.timestamp,
-    }));
+  const pendingApprovals = isManagerOrAdmin ? tasks.filter(task => task.type === 'Approval' || task.stageGateCheckId) : [];
 
   // --- 2. Rep Follow-ups (Excluding Stage Gate Approvals) ---
   const repFollowups = useMemo(() => {
@@ -132,8 +148,56 @@ export const TasksView = ({
   }, [filteredFollowups]);
 
   // Pending approval count
-  const pendingApprovalsCount = !isManagerOrAdmin ? approvalsPage.total : taskPage.facets?.approvals || 0;
+  const pendingApprovalsCount = isManagerOrAdmin ? (taskPage.facets?.approvals || 0) : 0;
   const totalPendingFollowups = taskPage.facets?.followups || 0;
+
+  const getStageContextForTask = (task) => {
+    if (!task) return { currentStage: null, targetStages: [] };
+    const deal = task.linkedType === 'Deal'
+      ? deals.find(d => d.id === task.linkedId)
+      : deals.find(d => d.leadId === task.linkedId && !d.isRebuy) || deals.find(d => d.leadId === task.linkedId);
+    const orderedStages = [...stages].sort((a, b) => a.order - b.order);
+    const currentStage = deal
+      ? orderedStages.find(s => s.id === deal.stageId)
+      : orderedStages.find(s => s.pipelineId === 'pipeline-sales' && s.order === 1) || orderedStages[0];
+    if (!currentStage) return { currentStage: null, targetStages: [] };
+    return { currentStage, targetStages: allowedStageTargets(currentStage, orderedStages) };
+  };
+
+  const handleOpenUpdateTask = (task) => {
+    const { targetStages: targets } = getStageContextForTask(task);
+    const defaultForward = targets.find(s => !isLostStage(s)) || targets[0];
+    setUpdatingTask(task);
+    setFollowUpSubmitError('');
+    setFollowUpUpdateForm({
+      contactDone: true,
+      targetStageId: defaultForward?.id || '',
+      answers: {},
+      note: '',
+      lostReason: FOLLOW_UP_LOST_REASONS[0],
+    });
+  };
+
+  const handleSubmitFollowUpUpdate = async (e) => {
+    e.preventDefault();
+    if (!updatingTask || !onUpdateLeadFollowUpTask || isSubmittingFollowUp) return;
+    setIsSubmittingFollowUp(true);
+    setFollowUpSubmitError('');
+    try {
+      await onUpdateLeadFollowUpTask(updatingTask.id, {
+        contactDone: followUpUpdateForm.contactDone,
+        targetStageId: followUpUpdateForm.targetStageId || null,
+        answers: followUpUpdateForm.answers || {},
+        note: followUpUpdateForm.note,
+        lostReason: followUpUpdateForm.lostReason,
+      });
+      setUpdatingTask(null);
+    } catch (err) {
+      setFollowUpSubmitError(err.message || 'Unable to update follow-up task');
+    } finally {
+      setIsSubmittingFollowUp(false);
+    }
+  };
 
   // Handlers
   const handleOpenAdd = () => {
@@ -165,7 +229,8 @@ export const TasksView = ({
   const handleApproveCheck = async (task) => {
     const targetId = task.stageGateCheckId;
     if (!targetId || !onApproveStageGateCheck) return;
-    try { await onApproveStageGateCheck(targetId, currentUser); }
+    const nextFollowUpDate = approvalFollowUpDates[task.id] || defaultApprovalFollowUpDate;
+    try { await onApproveStageGateCheck(targetId, currentUser, nextFollowUpDate); }
     catch { /* The parent reports the error and refreshes stale approval data. */ }
   };
 
@@ -174,7 +239,8 @@ export const TasksView = ({
     if (!targetId || !onRejectStageGateCheck) return;
     const reason = window.prompt("Enter rejection reason for this stage change request:", "Requirements incomplete");
     if (reason === null) return;
-    try { await onRejectStageGateCheck(targetId, currentUser, reason); }
+    const nextFollowUpDate = approvalFollowUpDates[task.id] || defaultApprovalFollowUpDate;
+    try { await onRejectStageGateCheck(targetId, currentUser, reason, nextFollowUpDate); }
     catch { /* The parent reports the error and refreshes stale approval data. */ }
   };
 
@@ -249,20 +315,31 @@ export const TasksView = ({
             {task.recurringFollowUpId
               ? task.ownerId === currentUser?.id ? 'Complete follow-up' : 'View follow-up'
               : 'Update cycle'}
-          </button> : <button
-            onClick={() => onDeleteTask(task.id)}
-            aria-label={`Delete task ${task.title}`}
-            className="p-1.5 text-[#5B6472] hover:text-[#922D27] hover:bg-[#FDF2F1] rounded-lg transition-colors"
-            title="Delete Task"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-          </button>}
+          </button> : <>
+            {['pending', 'overdue'].includes(task.status) && ['Lead', 'Deal'].includes(task.linkedType) && onUpdateLeadFollowUpTask && (
+              <button
+                type="button"
+                onClick={() => handleOpenUpdateTask(task)}
+                className="min-h-9 rounded-lg border border-[#D8E8EF] bg-[#EFF6F9] hover:bg-[#E1EFF5] px-3 py-1.5 text-xs font-semibold text-[#1D4E63] transition-colors"
+              >
+                Update task
+              </button>
+            )}
+            <button
+              onClick={() => onDeleteTask(task.id)}
+              aria-label={`Delete task ${task.title}`}
+              className="p-1.5 text-[#5B6472] hover:text-[#922D27] hover:bg-[#FDF2F1] rounded-lg transition-colors"
+              title="Delete Task"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </>}
         </div>
       </div>
     );
   };
 
-  if (page.loading) return <TasksSkeleton approvals={activeQueue === 'approvals'} />;
+  if (page.loading) return <TasksSkeleton approvals={effectiveQueue === 'approvals'} />;
 
   return (
     <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[#F6F7F8] min-h-screen text-[#12161C]">
@@ -271,7 +348,7 @@ export const TasksView = ({
         <input type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
           className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)]" />
       </label>
-      <RecordPagination page={page} label={activeQueue === 'approvals' ? 'approval requests' : 'tasks'} />
+      <RecordPagination page={page} label={effectiveQueue === 'approvals' ? 'approval requests' : 'tasks'} />
       
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] border border-[#E3E6EA] p-4 sm:p-6 rounded-2xl shadow-sm">
@@ -303,11 +380,11 @@ export const TasksView = ({
           <button
             role="tab"
             id="tab-followups"
-            aria-selected={activeQueue === 'followups'}
+            aria-selected={effectiveQueue === 'followups'}
             aria-controls="panel-followups"
             onClick={() => setActiveQueue('followups')}
             className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
-              activeQueue === 'followups'
+              effectiveQueue === 'followups'
                 ? 'bg-[#FFFFFF] text-[#1D4E63] shadow-xs'
                 : 'text-[#5B6472] hover:text-[#12161C]'
             }`}
@@ -321,30 +398,32 @@ export const TasksView = ({
             )}
           </button>
 
-          <button
-            role="tab"
-            id="tab-approvals"
-            aria-selected={activeQueue === 'approvals'}
-            aria-controls="panel-approvals"
-            onClick={() => setActiveQueue('approvals')}
-            className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
-              activeQueue === 'approvals'
-                ? 'bg-[#FFFFFF] text-[#965700] shadow-xs'
-                : 'text-[#5B6472] hover:text-[#12161C]'
-            }`}
-          >
-            <ShieldAlert className="w-4 h-4 text-[#965700]" aria-hidden="true" />
-            <span>Manager Approvals</span>
-            {pendingApprovalsCount > 0 && (
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[#FEF8EC] text-[#965700] font-extrabold border border-[#F5DDA9]">
-                {pendingApprovalsCount}
-              </span>
-            )}
-          </button>
+          {isManagerOrAdmin && (
+            <button
+              role="tab"
+              id="tab-approvals"
+              aria-selected={effectiveQueue === 'approvals'}
+              aria-controls="panel-approvals"
+              onClick={() => setActiveQueue('approvals')}
+              className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
+                effectiveQueue === 'approvals'
+                  ? 'bg-[#FFFFFF] text-[#965700] shadow-xs'
+                  : 'text-[#5B6472] hover:text-[#12161C]'
+              }`}
+            >
+              <ShieldAlert className="w-4 h-4 text-[#965700]" aria-hidden="true" />
+              <span>Manager Approvals</span>
+              {pendingApprovalsCount > 0 && (
+                <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[#FEF8EC] text-[#965700] font-extrabold border border-[#F5DDA9]">
+                  {pendingApprovalsCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Secondary Filters for Follow-ups Queue */}
-        {activeQueue === 'followups' && (
+        {effectiveQueue === 'followups' && (
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Scope Toggle */}
             <div className="flex items-center bg-[#F6F7F8] border border-[#E3E6EA] p-1 rounded-xl text-xs">
@@ -386,11 +465,37 @@ export const TasksView = ({
       </div>
 
       {/* --- QUEUE PANEL 1: FOLLOW-UPS --- */}
-      {activeQueue === 'followups' && (
+      {effectiveQueue === 'followups' && (
         <div id="panel-followups" role="tabpanel" aria-labelledby="tab-followups" className="space-y-6">
-          
+          <div role="tablist" aria-label="Follow-up status tabs" className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: 'All Follow-ups', count: overdueTasks.length + dueTodayTasks.length + upcomingTasks.length },
+              { id: 'due', label: 'Current Due', count: dueTodayTasks.length },
+              { id: 'overdue', label: 'Overdue', count: overdueTasks.length },
+              { id: 'upcoming', label: 'Upcoming', count: upcomingTasks.length },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={followUpBucket === tab.id}
+                onClick={() => setFollowUpBucket(tab.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 ${
+                  followUpBucket === tab.id
+                    ? tab.id === 'overdue'
+                      ? 'bg-[#FDF2F1] text-[#922D27] border-[#F4C4C1]'
+                      : 'bg-[#EFF6F9] text-[#1D4E63] border-[#D8E8EF]'
+                    : 'bg-[#FFFFFF] text-[#5B6472] border-[#E3E6EA] hover:text-[#12161C]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-white/80 border border-black/10">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+
           {/* Overdue Section */}
-          {overdueTasks.length > 0 && (
+          {(followUpBucket === 'all' || followUpBucket === 'overdue') && overdueTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--danger-text)] flex items-center gap-1.5">
@@ -405,8 +510,14 @@ export const TasksView = ({
             </div>
           )}
 
+          {followUpBucket === 'overdue' && overdueTasks.length === 0 && (
+            <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
+              No overdue follow-up tasks.
+            </div>
+          )}
+
           {/* Current Due Section */}
-          {dueTodayTasks.length > 0 && (
+          {(followUpBucket === 'all' || followUpBucket === 'due') && dueTodayTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--warning-text)] flex items-center gap-1.5">
@@ -421,7 +532,14 @@ export const TasksView = ({
             </div>
           )}
 
+          {followUpBucket === 'due' && dueTodayTasks.length === 0 && (
+            <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
+              No follow-up tasks currently due.
+            </div>
+          )}
+
           {/* Upcoming Section */}
+          {(followUpBucket === 'all' || followUpBucket === 'upcoming') && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1.5">
@@ -429,7 +547,7 @@ export const TasksView = ({
                 <span>Upcoming Follow-ups ({upcomingTasks.length})</span>
               </h3>
             </div>
-            {upcomingTasks.length === 0 && overdueTasks.length === 0 && dueTodayTasks.length === 0 ? (
+            {upcomingTasks.length === 0 && (followUpBucket === 'upcoming' || (overdueTasks.length === 0 && dueTodayTasks.length === 0)) ? (
               <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
                 No active follow-ups in this queue. Great job!
               </div>
@@ -439,6 +557,7 @@ export const TasksView = ({
               </div>
             )}
           </div>
+          )}
 
           {/* Completed Toggle Section */}
           {(taskPage.facets?.completed || 0) > 0 && (
@@ -462,7 +581,7 @@ export const TasksView = ({
       )}
 
       {/* --- QUEUE PANEL 2: STAGE-GATE APPROVALS --- */}
-      {activeQueue === 'approvals' && (
+      {isManagerOrAdmin && effectiveQueue === 'approvals' && (
         <div id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" className="space-y-4">
           
           <div className="flex items-center justify-between bg-[var(--warning-bg)] border border-[var(--warning-border)] p-4 rounded-xl text-xs text-[var(--warning-text)]">
@@ -604,30 +723,41 @@ export const TasksView = ({
 
                   {/* Manager / Admin Direct Approval Controls */}
                   {task.status === 'pending' && (
-                    <div className="pt-2 flex items-center justify-end gap-3">
+                    <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       {isManagerOrAdmin ? (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => handleRejectCheck(task)}
-                            disabled={!task.stageGateCheckId}
-                            title={!task.stageGateCheckId ? 'This approval has no saved request. Refresh or resubmit it.' : undefined}
-                            className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#FDF2F1] text-[#922D27] border border-[#F4C4C1] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
-                          >
-                            <ThumbsDown className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Reject With Reason</span>
-                          </button>
+                          <label className="flex items-center gap-2 text-xs text-[var(--ink-muted)] font-semibold">
+                            <span>Next Follow-up:</span>
+                            <input
+                              type="date"
+                              value={approvalFollowUpDates[task.id] || defaultApprovalFollowUpDate}
+                              onChange={e => setApprovalFollowUpDates(prev => ({ ...prev, [task.id]: e.target.value }))}
+                              className="bg-[var(--canvas)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] font-mono focus:outline-none focus:border-[var(--primary-600)]"
+                            />
+                          </label>
+                          <div className="flex items-center justify-end gap-3">
+                            <button
+                              type="button"
+                              onClick={() => handleRejectCheck(task)}
+                              disabled={!task.stageGateCheckId}
+                              title={!task.stageGateCheckId ? 'This approval has no saved request. Refresh or resubmit it.' : undefined}
+                              className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#FDF2F1] text-[#922D27] border border-[#F4C4C1] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+                            >
+                              <ThumbsDown className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Reject With Reason</span>
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleApproveCheck(task)}
-                            disabled={!task.stageGateCheckId}
-                            title={!task.stageGateCheckId ? 'This approval has no saved request. Refresh or resubmit it.' : undefined}
-                            className="px-5 py-2 bg-[#255B40] hover:bg-[#1C4530] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
-                          >
-                            <ThumbsUp className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-                            <span>Approve & Advance Stage</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleApproveCheck(task)}
+                              disabled={!task.stageGateCheckId}
+                              title={!task.stageGateCheckId ? 'This approval has no saved request. Refresh or resubmit it.' : undefined}
+                              className="px-5 py-2 bg-[#255B40] hover:bg-[#1C4530] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+                            >
+                              <ThumbsUp className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+                              <span>Approve & Advance Stage</span>
+                            </button>
+                          </div>
                         </>
                       ) : (
                         <div className="text-xs text-[#965700] bg-[#FEF8EC] border border-[#F5DDA9] px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5">
@@ -746,6 +876,207 @@ export const TasksView = ({
           </div>
         </div>
       )}
+
+      {/* --- UPDATE FOLLOW-UP TASK MODAL --- */}
+      {updatingTask && (() => {
+        const { currentStage, targetStages } = getStageContextForTask(updatingTask);
+        const selectedTarget = targetStages.find(s => s.id === followUpUpdateForm.targetStageId);
+        const criteriaList = selectedTarget && !isLostStage(selectedTarget)
+          ? (STAGE_CRITERIA[stageTransitionKey(currentStage, selectedTarget)] || [
+              'Decision-maker verified and aligned',
+              'Commercial requirements confirmed',
+              'Next steps defined with agreed timeline',
+            ])
+          : [];
+        const answeredCount = criteriaList.filter(c => c in (followUpUpdateForm.answers || {})).length;
+        const passedCount = criteriaList.filter(c => followUpUpdateForm.answers?.[c] === true).length;
+        const checksComplete = criteriaList.length === 0 || answeredCount === criteriaList.length;
+        return (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+                <div>
+                  <h2 className="font-display font-bold text-base text-[var(--ink)]">Update Follow-up Task</h2>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
+                    {updatingTask.linkedTitle || updatingTask.title}
+                    {currentStage && selectedTarget ? ` • ${currentStage.name} → ${selectedTarget.name}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUpdatingTask(null)}
+                  className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitFollowUpUpdate} className="space-y-4 text-xs">
+                {followUpSubmitError && (
+                  <div className="p-2.5 rounded-xl bg-[#FDF2F1] border border-[#F4C4C1] text-[#922D27] font-semibold">
+                    {followUpSubmitError}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[var(--ink)] font-bold mb-2">Is the contact done?</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const forward = targetStages.find(s => !isLostStage(s)) || targetStages[0];
+                        setFollowUpUpdateForm(prev => ({
+                          ...prev,
+                          contactDone: true,
+                          targetStageId: prev.targetStageId || forward?.id || '',
+                        }));
+                      }}
+                      className={`py-2.5 px-3 rounded-xl border font-bold text-xs transition-colors ${
+                        followUpUpdateForm.contactDone
+                          ? 'bg-[#F0F7F3] border-[#BCDBC9] text-[#255B40]'
+                          : 'bg-[var(--canvas)] border-[var(--border)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      Yes — Contact Done
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const lost = targetStages.find(isLostStage);
+                        setFollowUpUpdateForm(prev => ({
+                          ...prev,
+                          contactDone: false,
+                          targetStageId: prev.targetStageId || lost?.id || '',
+                        }));
+                      }}
+                      className={`py-2.5 px-3 rounded-xl border font-bold text-xs transition-colors ${
+                        !followUpUpdateForm.contactDone
+                          ? 'bg-[#FDF2F1] border-[#F4C4C1] text-[#922D27]'
+                          : 'bg-[var(--canvas)] border-[var(--border)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      No — Not Contacted
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">
+                    Move Stage (Sent to Admin for Verification)
+                  </label>
+                  <select
+                    value={followUpUpdateForm.targetStageId}
+                    onChange={e => setFollowUpUpdateForm({ ...followUpUpdateForm, targetStageId: e.target.value, answers: {} })}
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary-600)]"
+                  >
+                    <option value="">No stage movement (notify Admin)</option>
+                    {targetStages.map(stage => (
+                      <option key={stage.id} value={stage.id}>{stage.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {criteriaList.length > 0 && (
+                  <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                      <span className="font-bold text-[var(--ink)]">
+                        Stage Verification Checks ({currentStage?.name} → {selectedTarget?.name})
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-[var(--primary-700)]">
+                        {passedCount}/{criteriaList.length} passed
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {criteriaList.map((criterion) => {
+                        const answer = followUpUpdateForm.answers?.[criterion];
+                        return (
+                          <div key={criterion} className="flex items-center justify-between gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 py-2">
+                            <span className="text-[11px] font-medium text-[var(--ink)]">{criterion}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setFollowUpUpdateForm(prev => ({
+                                  ...prev,
+                                  answers: { ...prev.answers, [criterion]: true },
+                                }))}
+                                className={`px-2.5 py-1 rounded text-[11px] font-bold border transition-colors ${
+                                  answer === true
+                                    ? 'bg-[#255B40] text-white border-[#255B40]'
+                                    : 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]'
+                                }`}
+                              >
+                                Yes
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFollowUpUpdateForm(prev => ({
+                                  ...prev,
+                                  answers: { ...prev.answers, [criterion]: false },
+                                }))}
+                                className={`px-2.5 py-1 rounded text-[11px] font-bold border transition-colors ${
+                                  answer === false
+                                    ? 'bg-[#922D27] text-white border-[#922D27]'
+                                    : 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]'
+                                }`}
+                              >
+                                No
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {selectedTarget && isLostStage(selectedTarget) && (
+                  <div>
+                    <label className="block text-[var(--ink-muted)] font-semibold mb-1">Loss Reason</label>
+                    <select
+                      value={followUpUpdateForm.lostReason}
+                      onChange={e => setFollowUpUpdateForm({ ...followUpUpdateForm, lostReason: e.target.value })}
+                      className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary-600)]"
+                    >
+                      {FOLLOW_UP_LOST_REASONS.map(reason => (
+                        <option key={reason} value={reason}>{reason}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Activity Note</label>
+                  <textarea
+                    rows={3}
+                    value={followUpUpdateForm.note}
+                    onChange={e => setFollowUpUpdateForm({ ...followUpUpdateForm, note: e.target.value })}
+                    placeholder={followUpUpdateForm.contactDone ? 'Summary of the conversation...' : 'Reason contact was not completed...'}
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary-600)]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+                  <button
+                    type="button"
+                    disabled={isSubmittingFollowUp}
+                    onClick={() => setUpdatingTask(null)}
+                    className="px-4 py-2 bg-[var(--canvas)] hover:bg-[#EEF0F3] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingFollowUp || !checksComplete}
+                    className="px-5 py-2 bg-[var(--primary-700)] hover:bg-[var(--primary-800)] text-white rounded-full font-bold shadow-2xs disabled:opacity-50"
+                  >
+                    {isSubmittingFollowUp ? 'Submitting...' : 'Submit for Admin Verification'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );

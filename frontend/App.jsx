@@ -43,6 +43,7 @@ import {
   triggerRenewalAutomation,
   createTask,
   updateTask,
+  submitLeadFollowUpUpdate,
   deleteTask,
   createNote,
   createActivity,
@@ -734,6 +735,20 @@ export default function App() {
     }
   };
 
+  const handleUpdateLeadFollowUpTask = async (taskId, payload) => {
+    try {
+      const result = await submitLeadFollowUpUpdate(taskId, payload);
+      await reloadState('tasks', 'leads', 'deals', 'stageGateChecks', 'activities', 'auditLogs');
+      toast.success(result?.approvalCheck
+        ? 'Follow-up updated and stage move sent to Admin for verification.'
+        : 'Follow-up updated and Admin notified.');
+      return result;
+    } catch (err) {
+      toast.error(err.message || 'Unable to update follow-up task');
+      throw err;
+    }
+  };
+
   const handleUpdateTask = async (id, task) => {
     try {
       if (isRecurringTask(id)) {
@@ -892,9 +907,9 @@ export default function App() {
     error.userNotified = true;
   };
 
-  const handleApproveStageGateCheck = async (id, reviewer) => {
+  const handleApproveStageGateCheck = async (id, reviewer, nextFollowUpDate) => {
     try {
-      await approveStageGateCheck(id, reviewer);
+      await approveStageGateCheck(id, reviewer, nextFollowUpDate);
       await reloadState('deals', 'leads', 'tasks', 'activities', 'stageGateChecks', 'auditLogs');
       toast.success('Approval completed');
     } catch (err) {
@@ -903,9 +918,9 @@ export default function App() {
     }
   };
 
-  const handleRejectStageGateCheck = async (id, reviewer, reason) => {
+  const handleRejectStageGateCheck = async (id, reviewer, reason, nextFollowUpDate) => {
     try {
-      await rejectStageGateCheck(id, reviewer, reason);
+      await rejectStageGateCheck(id, reviewer, reason, nextFollowUpDate);
       await reloadState('deals', 'leads', 'tasks', 'activities', 'stageGateChecks', 'auditLogs');
       toast.success('Request rejected');
     } catch (err) {
@@ -1205,6 +1220,7 @@ export default function App() {
                 currentUser={currentUser}
                 onCreateTask={handleCreateTask}
                 onUpdateTask={handleUpdateTask}
+                onUpdateLeadFollowUpTask={handleUpdateLeadFollowUpTask}
                 onDeleteTask={handleDeleteTask}
                 onApproveStageGateCheck={handleApproveStageGateCheck}
                 onRejectStageGateCheck={handleRejectStageGateCheck}

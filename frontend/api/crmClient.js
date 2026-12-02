@@ -416,6 +416,15 @@ export async function updateTask(id, task) {
   return res.json();
 }
 
+export async function submitLeadFollowUpUpdate(taskId, data) {
+  const res = await apiFetch(`${BASE_URL}/tasks/${encodeURIComponent(taskId)}/follow-up-update`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  return res.json();
+}
+
 export async function deleteTask(id) {
   const res = await apiFetch(`${BASE_URL}/tasks/${id}`, { method: 'DELETE' });
   const data = await res.json();
@@ -481,8 +490,11 @@ export async function createStageGateCheck(check) {
   return data;
 }
 
-export async function approveStageGateCheck(id, _reviewer) {
-  const res = await apiFetch(`${BASE_URL}/stage-gate-checks/${encodeURIComponent(id)}/approve`, { method: 'POST' });
+export async function approveStageGateCheck(id, _reviewer, nextFollowUpDate) {
+  const res = await apiFetch(`${BASE_URL}/stage-gate-checks/${encodeURIComponent(id)}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(nextFollowUpDate ? { nextFollowUpDate } : {}),
+  });
   return res.json();
 }
 
@@ -529,9 +541,9 @@ export async function fetchReportAuditPage(rep, action, cursor = '', pipeline = 
   return fetchCachedQuery('report-audit', { rep, action, cursor, pipeline }, `${BASE_URL}/reports/audit?${query}`);
 }
 
-export async function rejectStageGateCheck(id, _reviewer, reason) {
+export async function rejectStageGateCheck(id, _reviewer, reason, nextFollowUpDate) {
   const res = await apiFetch(`${BASE_URL}/stage-gate-checks/${encodeURIComponent(id)}/reject`, {
-    method: 'POST', body: JSON.stringify({ reason })
+    method: 'POST', body: JSON.stringify({ reason, ...(nextFollowUpDate ? { nextFollowUpDate } : {}) })
   });
   return res.json();
 }

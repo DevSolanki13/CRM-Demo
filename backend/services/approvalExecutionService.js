@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../prisma.js';
-import { getLocalDateString } from '../utils/dateUtils.js';
+import { getLocalDateString, getLocalDateStringAfterDays } from '../utils/dateUtils.js';
 import { executeStageTransition } from './stageTransitionExecution.js';
-import { allowedStageTargets, isLostStage } from '../constants/stageConstants.js';
+import { allowedStageTargets, isLostStage, isWonStage } from '../constants/stageConstants.js';
 import { requirePipelineQualification } from './pipelineRules.js';
 import { isTransactionConflict } from './transactionRetry.js';
 import { validatedInput, approvalRequestSchema } from '../middleware/validation.js';
 
 const fail = (message, statusCode) => Object.assign(new Error(message), { statusCode });
 
-export const decideApproval = async (id, reviewer, decision, reason) => {
+export const decideApproval = async (id, reviewer, decision, reason, nextFollowUpDate) => {
   if (!id || !reviewer?.id) throw fail('A request ID and reviewer are required.', 400);
   if (!['approved', 'rejected'].includes(decision)) throw fail('Choose approve or reject.', 400);
   if (decision === 'rejected' && !reason?.trim()) throw fail('A rejection reason is required.', 400);
@@ -90,6 +90,42 @@ export const decideApproval = async (id, reviewer, decision, reason) => {
       data: { status: 'completed', reviewedByName: actor.name,
         resolution: approved ? 'Approved' : 'Rejected', ...(!approved ? { note: reason } : {}) }
     });
+
+    const isTerminalApproval = approved && (isWonStage(nextStage) || isLostStage(nextStage));
+    if (!isTerminalApproval) {
+      const followUpDate = (typeof nextFollowUpDate === 'string' && nextFollowUpDate.trim())
+        ? nextFollowUpDate.trim()
+        : getLocalDateStringAfterDays(2);
+      if (current.leadId) {
+        await tx.lead.updateMany({
+          where: { id: current.leadId },
+          data: { nextFollowUpDate: followUpDate },
+        });
+      }
+      await tx.task.upsert({
+        where: { id: `tsk-decision-fu-${id}` },
+        create: {
+          id: `tsk-decision-fu-${id}`,
+          title: `Follow up on ${current.title}`,
+          dueDate: followUpDate,
+          type: 'Call',
+          linkedType: current.leadId ? 'Lead' : 'Deal',
+          linkedId: current.leadId || current.id,
+          linkedTitle: current.title,
+          ownerId: current.ownerId,
+          ownerName: current.ownerName,
+          status: followUpDate < today ? 'overdue' : 'pending',
+          note: approved
+            ? `Follow-up scheduled after approval to ${nextStage.name}.`
+            : `Follow-up scheduled after rejection: ${reason}`,
+          createdAt: today,
+        },
+        update: {
+          dueDate: followUpDate,
+          status: followUpDate < today ? 'overdue' : 'pending',
+        },
+      });
+    }
 
     if (!approved) {
     await tx.activity.create({ data: {
