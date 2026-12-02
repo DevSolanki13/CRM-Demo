@@ -23,7 +23,7 @@ import {
   Filter,
   Check
 } from 'lucide-react';
-import { formatDateTime, getLocalDateInputValue, isMockTask } from '../utils/crmHelpers.js';
+import { formatDate, formatDateTime, getLocalDateInputValue, getLocalDateInputValueAfterDays, isMockTask } from '../utils/crmHelpers.js';
 import { isRecurringTask } from '../../shared/leadRecurrence.js';
 
 export const TasksView = ({
@@ -92,26 +92,40 @@ export const TasksView = ({
     return tasks.filter(t => t.type !== 'Approval' && !t.stageGateCheckId);
   }, [tasks]);
 
+  const dueWindowDays = Number.isInteger(branding?.recurringFollowUpDueDays) ? branding.recurringFollowUpDueDays : 2;
+  const duePeriodEndStr = getLocalDateInputValueAfterDays(dueWindowDays);
+
   const filteredFollowups = useMemo(() => {
     return repFollowups.filter(t => {
+      if (t.id?.startsWith('recurrence-review:')) return false;
       const matchesScope = activeScope === 'my' ? t.ownerId === currentUser?.id : true;
       const matchesType = typeFilter === 'All' || t.type === typeFilter;
       return matchesScope && matchesType;
     });
   }, [repFollowups, activeScope, currentUser, typeFilter]);
 
-  // Grouped Follow-ups by Urgency
+  const isPreCycleReminder = t => /^recurrence:[^:]+:\d{4}-\d{2}-\d{2}:\d+$/.test(t.id || '');
+
+  // Grouped Follow-ups by Urgency (1: Overdue past 2-day window, 2: Current Due, 3: Upcoming)
   const overdueTasks = useMemo(() => {
-    return filteredFollowups.filter(t => ['pending', 'overdue'].includes(t.status) && (t.status === 'overdue' || t.dueDate?.split('T')[0] < todayStr));
+    return filteredFollowups.filter(t => !isPreCycleReminder(t) && ['pending', 'overdue'].includes(t.status) && (t.status === 'overdue' || t.dueDate?.split('T')[0] < todayStr));
   }, [filteredFollowups, todayStr]);
 
   const dueTodayTasks = useMemo(() => {
-    return filteredFollowups.filter(t => t.status === 'pending' && t.dueDate?.split('T')[0] === todayStr);
-  }, [filteredFollowups, todayStr]);
+    return filteredFollowups.filter(t => {
+      if (isPreCycleReminder(t)) return false;
+      const due = t.dueDate?.split('T')[0];
+      return t.status === 'pending' && Boolean(due) && due >= todayStr && due <= duePeriodEndStr;
+    });
+  }, [filteredFollowups, todayStr, duePeriodEndStr]);
 
   const upcomingTasks = useMemo(() => {
-    return filteredFollowups.filter(t => t.status === 'pending' && (!t.dueDate || t.dueDate?.split('T')[0] > todayStr));
-  }, [filteredFollowups, todayStr]);
+    return filteredFollowups.filter(t => {
+      if (isPreCycleReminder(t)) return ['pending', 'overdue'].includes(t.status);
+      const due = t.dueDate?.split('T')[0];
+      return t.status === 'pending' && (!due || due > duePeriodEndStr);
+    });
+  }, [filteredFollowups, duePeriodEndStr]);
 
   const completedTasks = useMemo(() => {
     return filteredFollowups.filter(t => t.status === 'completed');
@@ -225,7 +239,7 @@ export const TasksView = ({
               isOverdue ? 'text-[#922D27]' : isDueToday ? 'text-[#965700]' : 'text-[#255B40]'
             }`}>
               <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{formatDateTime(task.dueDate)}</span>
+              <span>{formatDate(task.dueDate)}</span>
             </div>
             <div className="text-[11px] text-[#5B6472] font-medium">Assigned: {task.ownerName || 'Rep'}</div>
           </div>
@@ -391,15 +405,15 @@ export const TasksView = ({
             </div>
           )}
 
-          {/* Due Today Section */}
+          {/* Current Due Section */}
           {dueTodayTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--warning-text)] flex items-center gap-1.5">
                   <Clock className="w-4 h-4" aria-hidden="true" />
-                  <span>Due Today ({dueTodayTasks.length})</span>
+                  <span>Current Due ({dueTodayTasks.length})</span>
                 </h3>
-                <span className="text-[11px] font-mono text-[var(--warning-text)] font-semibold">Scheduled for completion today</span>
+                <span className="text-[11px] font-mono text-[var(--warning-text)] font-semibold">{dueWindowDays > 0 ? `Today & ${dueWindowDays}-day due period` : 'Scheduled for completion today'}</span>
               </div>
               <div className="space-y-2.5">
                 {dueTodayTasks.map(t => renderTaskCard(t, false, true))}

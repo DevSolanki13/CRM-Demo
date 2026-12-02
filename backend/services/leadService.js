@@ -9,6 +9,7 @@ import { logAudit } from './activityNoteService.js';
 import { triggerFollowUp } from './followUpEngine.js';
 import { deleteUnlinkedCustomerRecord } from './deletionPolicy.js';
 import { syncRecurringLead } from './leadRecurrenceService.js';
+import { createFollowUpForCycle } from './recurringFollowUpService.js';
 import { recordRecurringLeadReassignment, recordRecurringLeadStatusChange } from './recurringFollowUpService.js';
 
 import {
@@ -177,10 +178,10 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await prisma.$transaction(async tx => {
+      const { importedResult, importedIds } = await prisma.$transaction(async tx => {
         const currentPreview = await getRecurringLeadImportPreview(rows, tx);
         const currentRowsToImport = currentPreview.rows.filter(row => row.status === 'ready');
-        if (currentRowsToImport.length === 0) return currentPreview;
+        if (currentRowsToImport.length === 0) return { importedResult: currentPreview, importedIds: [] };
 
         const now = getLocalDateString();
         const ids = currentRowsToImport.map(() => `ld-${randomUUID()}`);
@@ -250,7 +251,7 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
           });
         }
 
-        return {
+        const importedResult = {
           ...currentPreview,
           rows: currentPreview.rows.map(row => row.status === 'ready'
             ? { ...row, status: 'imported' }
@@ -262,7 +263,16 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
             failedRecords: 0,
           },
         };
+        return { importedResult, importedIds: owner?.id ? ids : [] };
       }, { isolationLevel: 'Serializable' });
+      if (importedIds.length) {
+        const importedLeads = await prisma.lead.findMany({ where: { id: { in: importedIds } } });
+        for (const importedLead of importedLeads) {
+          const cycle = await prisma.$transaction(tx => syncRecurringLead(tx, importedLead), { isolationLevel: 'Serializable', timeout: 15000 });
+          if (cycle?.id) await createFollowUpForCycle(cycle.id);
+        }
+      }
+      return importedResult;
     } catch (error) {
       if ((error.code === 'P2034' || error.cause?.code === 'P2034') && attempt < 2) continue;
       const currentStats = error.importStats || {
@@ -484,18 +494,22 @@ export const createLead = async (lead) => {
       : lead.lastActivityDate || todayStr,
   };
 
-  if (isRecurring) return prisma.$transaction(async tx => {
-    const saved = await tx.lead.create({ data: newLead });
-    await syncRecurringLead(tx, saved);
-    await tx.auditLog.create({ data: {
-      id: `aud-${randomUUID()}`, timestamp: new Date().toISOString(),
-      actorId: actorContext.getStore()?.id || saved.ownerId || 'system',
-      actorName: actorContext.getStore()?.name || saved.ownerName || 'System',
-      action: 'LEAD_CREATED', entityType: 'Lead', entityId: saved.id, entityTitle: saved.title,
-      reason: 'Recurring lead created with a purchase schedule.',
-    } });
-    return tx.lead.findUnique({ where: { id: saved.id } });
-  }, { isolationLevel: 'Serializable', timeout: 15000 });
+  if (isRecurring) {
+    const created = await prisma.$transaction(async tx => {
+      const saved = await tx.lead.create({ data: newLead });
+      const cycle = await syncRecurringLead(tx, saved);
+      await tx.auditLog.create({ data: {
+        id: `aud-${randomUUID()}`, timestamp: new Date().toISOString(),
+        actorId: actorContext.getStore()?.id || saved.ownerId || 'system',
+        actorName: actorContext.getStore()?.name || saved.ownerName || 'System',
+        action: 'LEAD_CREATED', entityType: 'Lead', entityId: saved.id, entityTitle: saved.title,
+        reason: 'Recurring lead created with a purchase schedule.',
+      } });
+      return { record: await tx.lead.findUnique({ where: { id: saved.id } }), cycleId: cycle?.id };
+    }, { isolationLevel: 'Serializable', timeout: 15000 });
+    if (created.cycleId) await createFollowUpForCycle(created.cycleId);
+    return created.record;
+  }
 
   const savedLead = await prisma.lead.upsert({
     where: {
@@ -669,11 +683,14 @@ export const updateLead = async (id, lead) => {
   }
 
   if (isRecurring) {
-    await syncRecurringLead(tx, updated);
-    return tx.lead.findUnique({ where: { id } });
+    const cycle = await syncRecurringLead(tx, updated);
+    return { record: await tx.lead.findUnique({ where: { id } }), cycleId: cycle?.id || null };
   }
-  return updated;
-  }, { isolationLevel: 'Serializable', timeout: 15000 });
+  return { record: updated, cycleId: null };
+  }, { isolationLevel: 'Serializable', timeout: 15000 }).then(async result => {
+    if (result.cycleId) await createFollowUpForCycle(result.cycleId);
+    return result.record;
+  });
 };
 
 export const deleteLead = async (id, actor) => {

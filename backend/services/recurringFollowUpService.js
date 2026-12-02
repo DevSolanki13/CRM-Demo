@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../prisma.js';
+import { getLocalDateString, localDateInTimeZone as resolveLocalDateInTimeZone } from '../utils/dateUtils.js';
 import { shiftDate, getNextLeadRecurrenceDate } from '../../shared/leadRecurrence.js';
-import { withRecurringLead } from './leadRecurrenceService.js';
+import { withRecurringLead, syncRecurringLead } from './leadRecurrenceService.js';
 
 const MANAGERS = ['Admin', 'Manager'];
 const CLOSED_CYCLE_STATUSES = ['purchased', 'not_buying'];
@@ -142,7 +143,7 @@ async function reassignFollowUp(tx, followUp, lead, owner, actor, now = new Date
   return updated;
 }
 
-async function createFollowUpForCycle(cycleId, now, database) {
+export async function createFollowUpForCycle(cycleId, now = new Date(), database = prisma) {
   return database.$transaction(async tx => {
     const cycle = await tx.leadRecurrenceCycle.findUnique({
       where: { id: cycleId },
@@ -155,7 +156,7 @@ async function createFollowUpForCycle(cycleId, now, database) {
       : null;
     if (!owner) return false;
     const timeZone = owner.timeZone || 'UTC';
-    const localToday = localDateInTimeZone(now, timeZone);
+    const localToday = timeZone !== 'UTC' ? resolveLocalDateInTimeZone(now, timeZone) : getLocalDateString(now);
     if (!CLOSED_CYCLE_STATUSES.includes(cycle.status) && cycle.expectedDate > localToday) return false;
 
     const settings = await tx.branding.findUnique({ where: { id: 'default' } });
@@ -417,7 +418,7 @@ export async function getRecurringFollowUp(leadId, followUpId, actor) {
 }
 
 export async function submitRecurringFollowUp(leadId, followUpId, input, actor, now = new Date()) {
-  return withRecurringLead(leadId, actor, async (tx, lead) => {
+  const result = await withRecurringLead(leadId, actor, async (tx, lead) => {
     if (lead.archivedAt) fail(409, 'This recurring lead is archived.');
     const { followUp } = await visibleFollowUp(tx, leadId, followUpId, actor, true);
     if (actor.id !== followUp.assigneeId) fail(403, 'Only the assigned person can submit this follow-up.');
@@ -467,12 +468,13 @@ export async function submitRecurringFollowUp(leadId, followUpId, input, actor, 
     let statusFrom = followUp.cycle.status;
     let statusTo;
     let updatedLead;
+    let nextCycleId = null;
     if (outcome === 'completed') {
       const nextDate = getNextLeadRecurrenceDate(
         lead.recurrenceDate,
         lead.recurrenceFrequency,
         lead.recurrenceInterval || 1,
-        input.completionDate > followUp.cycle.expectedDate ? input.completionDate : followUp.cycle.expectedDate,
+        followUp.cycle.expectedDate,
         lead.recurrenceDays || [],
       );
       if (!nextDate) fail(400, 'The schedule cannot produce a next cycle. Ask a manager to correct it.');
@@ -489,6 +491,8 @@ export async function submitRecurringFollowUp(leadId, followUpId, input, actor, 
         lastRecurringReviewDate: today,
         lastActivityDate: today,
       } });
+      const nextCycle = await syncRecurringLead(tx, updatedLead, today);
+      nextCycleId = nextCycle?.id || null;
     } else if (input.currentStatus === 'Lost') {
       statusTo = 'not_buying';
       await tx.leadRecurrenceCycle.update({
@@ -576,8 +580,10 @@ export async function submitRecurringFollowUp(leadId, followUpId, input, actor, 
       });
     }
 
-    return { followUp: savedFollowUp, lead: updatedLead };
+    return { followUp: savedFollowUp, lead: updatedLead, nextCycleId };
   });
+  if (result?.nextCycleId) await createFollowUpForCycle(result.nextCycleId, now);
+  return { followUp: result.followUp, lead: result.lead };
 }
 
 export async function listLeadHistory(leadId, actor, { cycleNumber, outcome } = {}) {

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../prisma.js';
 import { validatedInput, recurrenceUpdateSchema, recurrenceControlSchema } from '../middleware/validation.js';
-import { getLocalDateString } from '../utils/dateUtils.js';
+import { getLocalDateString, localDateInTimeZone } from '../utils/dateUtils.js';
 import { isTransactionConflict } from './transactionRetry.js';
 import { CLOSED_CYCLE_STATUSES, CYCLE_OUTCOMES, getNextLeadRecurrenceDate, reminderOffsets, shiftDate } from '../../shared/leadRecurrence.js';
 
@@ -38,8 +38,17 @@ async function task(tx, lead, id, title, dueDate, note, today) {
   } });
 }
 
-export async function syncRecurringLead(tx, lead, today = getLocalDateString()) {
+export async function syncRecurringLead(tx, lead, explicitToday = null) {
   if (!lead.isRecurring || lead.recurrencePaused || lead.archivedAt) return null;
+  let today = explicitToday;
+  if (!today) {
+    const owner = lead.ownerId
+      ? await tx.user.findUnique({ where: { id: lead.ownerId }, select: { timeZone: true } })
+      : null;
+    today = owner?.timeZone && owner.timeZone !== 'UTC'
+      ? localDateInTimeZone(new Date(), owner.timeZone)
+      : getLocalDateString();
+  }
   let cycle = await tx.leadRecurrenceCycle.findFirst({ where: { leadId: lead.id, ...activeWhere }, orderBy: { cycleNumber: 'asc' } });
   if (!cycle) {
     const expectedDate = lead.nextRecurrenceDate || lead.recurrenceDate || today;
@@ -70,20 +79,28 @@ export async function syncRecurringLead(tx, lead, today = getLocalDateString()) 
       },
       data: { status: 'cancelled', resolution: 'Cycle date reached; use the recurring follow-up form.' },
     });
-  } else if (cycle.status !== 'confirmed') {
+  } else if (cycle.status !== 'confirmed' && !cycle.reviewedAt) {
     const [first, second] = reminderOffsets(lead);
-    for (const offset of [...new Set([first, second])]) {
-      const due = shiftDate(cycle.expectedDate, -offset);
-      if (due <= today) await task(tx, lead, `recurrence:${cycle.id}:${cycle.expectedDate}:${offset}`,
-        `Confirm rebuy: ${lead.title} (${cycle.expectedDate})`, due,
-        `${offset}-day reminder. Expected purchase: ${cycle.expectedDate}. Open Leads → Recurring Leads → Update cycle to record the outcome.`, today);
+    const firstDue = shiftDate(cycle.expectedDate, -first);
+    const secondDue = second !== first ? shiftDate(cycle.expectedDate, -second) : null;
+    if (secondDue && secondDue <= today) {
+      await tx.task.updateMany({
+        where: {
+          linkedType: 'Lead',
+          linkedId: lead.id,
+          id: `recurrence:${cycle.id}:${cycle.expectedDate}:${first}`,
+          status: { in: ['pending', 'overdue'] },
+        },
+        data: { status: 'cancelled', resolution: 'Superseded by closer reminder.' },
+      });
+      await task(tx, lead, `recurrence:${cycle.id}:${cycle.expectedDate}:${second}`,
+        `Confirm rebuy: ${lead.title} (${cycle.expectedDate})`, secondDue,
+        `${second}-day reminder. Expected purchase: ${cycle.expectedDate}. Open Leads → Recurring Leads → Update cycle to record the outcome.`, today);
+    } else if (firstDue <= today) {
+      await task(tx, lead, `recurrence:${cycle.id}:${cycle.expectedDate}:${first}`,
+        `Confirm rebuy: ${lead.title} (${cycle.expectedDate})`, firstDue,
+        `${first}-day reminder. Expected purchase: ${cycle.expectedDate}. Open Leads → Recurring Leads → Update cycle to record the outcome.`, today);
     }
-  }
-  const month = today.slice(0, 7);
-  if (!lead.lastRecurringReviewDate || lead.lastRecurringReviewDate.slice(0, 7) < month) {
-    const lastDay = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate();
-    await task(tx, lead, `recurrence-review:${lead.id}:${month}`, `Monthly lead review: ${lead.title}`,
-      `${month}-${lastDay}`, 'Record a meaningful cycle update this month, even when the next purchase is several months away.', today);
   }
   return cycle;
 }
@@ -137,10 +154,6 @@ export async function updateRecurringCycle(id, input, actor, today = getLocalDat
         ...(privileged(actor) ? {} : { ownerId: actor.id }) } });
       if (!deal) fail(400, 'Choose a deal linked to this lead that you can access.');
     }
-    if (data.outcome === 'purchased' && (!deal || deal.status !== 'Won')) fail(400, 'Select the linked won deal to record an actual purchase.');
-    if (data.outcome === 'purchased' && await tx.leadRecurrenceCycle.findFirst({ where: {
-      confirmedDealId: deal.id, status: 'purchased', id: { not: cycle.id },
-    } })) fail(409, 'This won deal was already recorded for another purchase cycle. Choose the deal for this purchase.');
     const timestamp = new Date(Math.max(Date.now(), cycle.reviewedAt ? Date.parse(cycle.reviewedAt) + 1 : 0)).toISOString();
     const expectedDate = data.outcome === 'postponed' ? data.expectedDate : cycle.expectedDate;
     const saved = await tx.leadRecurrenceCycle.update({ where: { id: cycle.id }, data: {
@@ -152,7 +165,7 @@ export async function updateRecurringCycle(id, input, actor, today = getLocalDat
       OR: [{ id: { startsWith: `recurrence:${cycle.id}:` } }, { id: `recurrence-action:${cycle.id}` }, { id: { startsWith: `recurrence-review:${id}:` } }] },
     data: { status: 'completed', resolution: `${CYCLE_OUTCOMES[data.outcome]}: ${data.note}` } });
     const nextDate = closed ? getNextLeadRecurrenceDate(lead.recurrenceDate, lead.recurrenceFrequency,
-      lead.recurrenceInterval || 1, expectedDate > today ? expectedDate : today, lead.recurrenceDays) : expectedDate;
+      lead.recurrenceInterval || 1, expectedDate, lead.recurrenceDays) : expectedDate;
     if (!nextDate) fail(400, 'The schedule cannot produce a next purchase date. Ask a manager to correct it.');
     const updated = await tx.lead.update({ where: { id }, data: {
       nextRecurrenceDate: nextDate, recurrenceState: closed ? 'awaiting' : data.outcome,

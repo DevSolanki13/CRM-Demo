@@ -25,7 +25,7 @@ export function recordFacets(resource, actor) {
     count(*) FILTER (WHERE r.status NOT IN ('Won', 'Lost') AND r."expectedCloseDate" < ${today})::int AS "Overdue",
     count(*) FILTER (WHERE r.status = 'Renewal Due' OR r."isRecurring" OR EXISTS (SELECT 1 FROM "Stage" fs WHERE fs.id = r."stageId" AND fs.category = 'Buy Again'))::int AS "Renewals"`;
   if (resource === 'tasks') return Prisma.sql`
-    count(*) FILTER (WHERE r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."stageGateCheckId" IS NULL)::int AS followups,
+    count(*) FILTER (WHERE r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."stageGateCheckId" IS NULL AND r.id NOT LIKE 'recurrence-review:%')::int AS followups,
     count(*) FILTER (WHERE r.status = 'pending' AND (r.type = 'Approval' OR r."stageGateCheckId" IS NOT NULL))::int AS approvals,
     count(*) FILTER (WHERE r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."dueDate" < ${today})::int AS overdue,
     count(*) FILTER (WHERE r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND left(r."dueDate", 10) = ${today})::int AS today,

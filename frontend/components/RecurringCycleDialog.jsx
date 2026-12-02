@@ -12,7 +12,7 @@ const outcomeOptions = [
   ['awaiting', 'Waiting for a decision', 'You spoke, and the customer has not decided yet.'],
   ['confirmed', 'Plans to buy', 'The customer expects to buy. This cycle stays open.'],
   ['postponed', 'Purchase date changed', 'The customer expects to buy later. Set the new date.'],
-  ['purchased', 'Purchase received', 'The customer bought. Link the won deal to close this cycle.'],
+  ['purchased', 'Purchase received', 'The customer bought. This closes the current cycle and schedules the next one.'],
   ['not_buying', 'Not buying this cycle', 'The customer will not buy this time. The next cycle will be scheduled.'],
 ];
 
@@ -25,7 +25,6 @@ export function RecurringCycleDialog({ lead, currentUser, onClose, onChanged }) 
   const [note, setNote] = useState('');
   const [nextActionDate, setNextActionDate] = useState(shiftDate(getLocalDateInputValue(), 1));
   const [expectedDate, setExpectedDate] = useState('');
-  const [dealId, setDealId] = useState('');
   const [reason, setReason] = useState('');
   const [reload, setReload] = useState(0);
   useEffect(() => {
@@ -56,7 +55,7 @@ export function RecurringCycleDialog({ lead, currentUser, onClose, onChanged }) 
     try {
       await updateLeadRecurrence(lead.id, { cycleId: data.current.id, expectedReviewedAt: data.current.reviewedAt,
         outcome, note, nextActionDate: closed ? null : nextActionDate,
-        expectedDate: outcome === 'postponed' ? expectedDate : null, dealId: dealId || null });
+        expectedDate: outcome === 'postponed' ? expectedDate : null });
       await onChanged(); onClose();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -112,9 +111,6 @@ export function RecurringCycleDialog({ lead, currentUser, onClose, onChanged }) 
                 <input className={fieldClass} type="date" min={getLocalDateInputValue()} required value={expectedDate} onChange={event => setExpectedDate(event.target.value)} />
               </label>}
             </fieldset>}
-            {['confirmed', 'purchased'].includes(outcome) && <label className="block text-sm font-medium">{outcome === 'purchased' ? 'Which won deal was purchased?' : 'Link a deal (optional)'}<select className={fieldClass} required={outcome === 'purchased'} value={dealId} onChange={event => setDealId(event.target.value)}>
-              <option value="">{outcome === 'purchased' ? 'Choose the won deal' : 'No deal selected'}</option>{data.deals.filter(deal => outcome !== 'purchased' || deal.status === 'Won').map(deal => <option key={deal.id} value={deal.id}>{deal.title} — {deal.status}</option>)}
-            </select><span className="mt-1 block text-xs text-[#5B6472]">Deals can be created from this lead’s details or the Pipeline.</span></label>}
             <p className="rounded-lg bg-[#EFF6F9] p-3 text-xs leading-relaxed text-[#1D4E63]">
               {outcome === 'purchased' || outcome === 'not_buying'
                 ? 'This closes the current cycle and schedules the next one.'

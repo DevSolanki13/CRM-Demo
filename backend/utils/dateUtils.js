@@ -13,3 +13,18 @@ export const getLocalDateStringAfterDays = (days) => {
 };
 
 export const followUpOffsetDays = value => value == null ? 1 : Number(value);
+
+export function localDateInTimeZone(value = new Date(), timeZone = 'UTC') {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone || 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(value);
+    const part = type => parts.find(item => item.type === type)?.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  } catch {
+    return getLocalDateString(value);
+  }
+}

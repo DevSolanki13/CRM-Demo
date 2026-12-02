@@ -134,20 +134,24 @@ describe('recurring lead accountability', () => {
     await controlRecurringLead(row.id, { paused: false, reason: 'Customer ready for contact' }, manager);
     expect((await sync(row.id)).id).toBe(cycle.id);
   }, 30000);
-  it('records confirmation separately and requires a linked won deal for a received purchase', async () => {
+  it('records confirmation separately and closes a received purchase without requiring a won deal', async () => {
     const row = await lead(); const cycle = await sync(row.id);
     const confirmed = await updateRecurringCycle(row.id, report(cycle, { outcome: 'confirmed' }), actor);
     expect(confirmed.cycle.status).toBe('confirmed');
     expect(confirmed.lead.nextRecurrenceDate).toBe(row.nextRecurrenceDate);
-    await expect(updateRecurringCycle(row.id, report(confirmed.cycle, { outcome: 'purchased' }), actor)).rejects.toMatchObject({ statusCode: 400 });
-    const stage = await prisma.stage.findFirst();
-    const dealId = `recurrence-deal-${randomUUID()}`; dealIds.push(dealId);
-    await prisma.deal.create({ data: { id: dealId, title: 'QA purchase', leadId: row.id,
-      ownerId: actor.id, ownerName: actor.name, stageId: stage.id, stageName: stage.name, pipelineId: stage.pipelineId, status: 'Won' } });
-    const purchased = await updateRecurringCycle(row.id, report(confirmed.cycle, { outcome: 'purchased', dealId }), actor);
-    expect(purchased.cycle.confirmedDealId).toBe(dealId);
+    const purchased = await updateRecurringCycle(row.id, report(confirmed.cycle, { outcome: 'purchased' }), actor);
+    expect(purchased.cycle.status).toBe('purchased');
+    expect(purchased.cycle.confirmedDealId).toBeNull();
     expect(purchased.lead.nextRecurrenceDate > row.nextRecurrenceDate).toBe(true);
     expect(await prisma.leadRecurrenceCycle.count({ where: { leadId: row.id } })).toBe(2);
+  }, 30000);
+  it('immediately creates due follow-up tasks without end-of-month review tasks when creating a recurring lead due today', async () => {
+    const row = await createLead({ title: `Instant ${suffix}`, isRecurring: true, recurrenceFrequency: 'monthly',
+      recurrenceDate: today, ownerId: actor.id, ownerName: actor.name });
+    leadIds.push(row.id);
+    const tasks = await prisma.task.findMany({ where: { linkedType: 'Lead', linkedId: row.id } });
+    expect(tasks.some(t => t.id.endsWith(':follow-up') && t.type === 'Follow-up')).toBe(true);
+    expect(tasks.some(t => t.id.startsWith(`recurrence-review:${row.id}:`))).toBe(false);
   }, 30000);
   it('does not allow ordinary task completion or deletion to bypass required cycle updates', async () => {
     const row = await lead(); const cycle = await sync(row.id);
