@@ -14,6 +14,7 @@ const fields = z.object({
     try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
     catch { return false; }
   }, 'Choose a valid IANA time zone').optional(),
+  monthlyTarget: z.number().finite().nonnegative().nullable().optional(),
   password: z.string().min(12).max(128).optional(),
 });
 

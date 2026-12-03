@@ -26,7 +26,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.userNotification.deleteMany({
-    where: { userId: { in: [rep.id, repTwo.id, admin.id] } },
+    where: {
+      OR: [
+        { userId: { in: [rep.id, repTwo.id, admin.id] } },
+        ...leadIds.map(id => ({ href: { contains: id } })),
+        ...taskIds.map(id => ({ dedupeKey: { contains: id } })),
+        { body: { contains: suffix } },
+      ],
+    },
   });
   await prisma.task.deleteMany({ where: { id: { in: taskIds } } });
   await cleanupTestRecords({ leadIds, dealIds });
@@ -202,8 +209,7 @@ describe('Regular lead follow-up lifecycle', () => {
     expect(task.id).toContain(':');
     taskIds.push(task.id);
 
-    let nextErr;
-    await authorizeCRM(
+    const nextErr = await new Promise(resolve => authorizeCRM(
       {
         path: `/tasks/${encodeURIComponent(task.id)}/follow-up-update`,
         method: 'POST',
@@ -212,8 +218,8 @@ describe('Regular lead follow-up lifecycle', () => {
         query: {},
       },
       {},
-      (err) => { nextErr = err; },
-    );
+      resolve,
+    ));
     expect(nextErr).toBeUndefined();
   }, 30000);
 
@@ -286,5 +292,30 @@ describe('Regular lead follow-up lifecycle', () => {
 
     const updatedLeadReject = await prisma.lead.findUnique({ where: { id: leadReject.id } });
     expect(updatedLeadReject.nextFollowUpDate).toBe(customAdminDate);
+  }, 30000);
+
+  it('enforces Sales Rep ownership on regular lead assignment when active Sales Reps exist', async () => {
+    const adminOwnerErr = await new Promise(resolve => authorizeCRM(
+      {
+        path: '/leads',
+        method: 'POST',
+        user: admin,
+        body: { title: `Admin Rejected Owner ${suffix}`, contactName: 'Test', ownerId: admin.id },
+        query: {},
+      },
+      {},
+      resolve,
+    ));
+    expect(adminOwnerErr?.statusCode).toBe(400);
+
+    const autoBody = { title: `Auto Sales Rep Owner ${suffix}`, contactName: 'Test' };
+    const autoErr = await new Promise(resolve => authorizeCRM(
+      { path: '/leads', method: 'POST', user: admin, body: autoBody, query: {} },
+      {},
+      resolve,
+    ));
+    expect(autoErr).toBeUndefined();
+    const assignedUser = await prisma.user.findUnique({ where: { id: autoBody.ownerId } });
+    expect(assignedUser?.role).toBe('Sales Rep');
   }, 30000);
 });

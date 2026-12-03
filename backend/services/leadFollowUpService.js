@@ -14,22 +14,22 @@ export function resolveLeadFollowUpDate(explicitDate) {
   return optionalValue(explicitDate) || getLocalDateStringAfterDays(DEFAULT_LEAD_FOLLOW_UP_DAYS);
 }
 
-async function notifyAdmins(tx, { eventType, title, body, href, dedupePrefix }) {
-  const admins = await tx.user.findMany({
-    where: { active: true, role: 'Admin' },
+async function notifyManagement(tx, { eventType, title, body, href, dedupePrefix }) {
+  const recipients = await tx.user.findMany({
+    where: { active: true, role: { in: ['Admin', 'Manager'] } },
     select: { id: true },
   });
-  for (const admin of admins) {
+  for (const recipient of recipients) {
     await tx.userNotification.upsert({
-      where: { dedupeKey: `${dedupePrefix}:${admin.id}` },
+      where: { dedupeKey: `${dedupePrefix}:${recipient.id}` },
       create: {
         id: `ntf-${randomUUID()}`,
-        userId: admin.id,
+        userId: recipient.id,
         eventType,
         title,
         body,
         href,
-        dedupeKey: `${dedupePrefix}:${admin.id}`,
+        dedupeKey: `${dedupePrefix}:${recipient.id}`,
       },
       update: {},
     });
@@ -125,7 +125,7 @@ export async function processOverdueLeadFollowUps(now = new Date(), database = p
       if (!updated.count) return;
       overdueCount++;
 
-      await notifyAdmins(tx, {
+      await notifyManagement(tx, {
         eventType: 'lead_follow_up_overdue',
         title: 'Follow-up task overdue',
         body: `${task.ownerName || 'Employee'} missed the follow-up deadline (${dueDate}) for ${task.linkedTitle || task.title}.`,
@@ -268,7 +268,7 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
         note: noteText || (contactDone ? 'Contact done via follow-up update.' : 'Contact not done; stage movement submitted for verification.'),
       });
 
-      await notifyAdmins(tx, {
+      await notifyManagement(tx, {
         eventType: 'stage_verification_requested',
         title: 'Stage movement pending verification',
         body: `${actor.name} updated follow-up (${resolution}) for ${lead?.title || deal.title} and requested stage move to ${targetStage.name}${passedSummary}.`,
@@ -296,7 +296,7 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
     });
 
     if (!contactDone || !shouldMoveStage) {
-      await notifyAdmins(tx, {
+      await notifyManagement(tx, {
         eventType: 'lead_no_activity_movement',
         title: 'No movement in lead activity',
         body: `${actor.name} updated follow-up for ${lead?.title || deal?.title || task.linkedTitle}: ${!contactDone ? 'Contact not done' : 'No stage movement happened'}.${noteText ? ` (${noteText})` : ''}`,

@@ -10,6 +10,8 @@ import {
   dealSchema,
   dealTransitionSchema,
   taskSchema,
+  userSchema,
+  updateUserSchema,
 } from '../backend/middleware/validation.js';
 
 describe('Zod Request Body Validation', () => {
@@ -124,5 +126,11 @@ describe('Partial update safety', () => {
   it('does not inject creation defaults into partial edits', () => {
     for (const schema of [updateLeadSchema, updateDealSchema]) expect(schema.parse({ title: 'Changed' })).toEqual({ title: 'Changed' });
     for (const schema of [updateCompanySchema, updateContactSchema]) expect(schema.parse({ name: 'Changed' })).toEqual({ name: 'Changed' });
+  });
+
+  it('validates optional non-negative monthlyTarget on userSchema', () => {
+    expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', monthlyTarget: 500000 }).success).toBe(true);
+    expect(updateUserSchema.safeParse({ monthlyTarget: null }).success).toBe(true);
+    expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', monthlyTarget: -100 }).success).toBe(false);
   });
 });

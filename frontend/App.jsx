@@ -119,6 +119,7 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   const [recurringTaskLead, setRecurringTaskLead] = useState(null);
   const [selectedPipelineId, setSelectedPipelineId] = useUrlParamState('pipeline', 'pipeline-sales');
+  const [dashboardSource, setDashboardSource] = useState('all');
 
   useEffect(() => {
     const brandName = state?.branding?.appName;
@@ -458,7 +459,7 @@ export default function App() {
     const requested = collections.filter(key => key !== 'auditLogs');
     if (collections.length && !requested.length) return;
     clearRecordsCache();
-    const [data, overview] = await Promise.all([fetchCRMState(requested), fetchWorkspaceSummary()]);
+    const [data, overview] = await Promise.all([fetchCRMState(requested), fetchWorkspaceSummary({ source: dashboardSource })]);
     const updated = normalizeStateStages({ ...data, overview });
     setState(prev => requested.length && prev ? { ...prev, ...updated } : updated);
     if (requested.includes('users')) {
@@ -468,6 +469,16 @@ export default function App() {
       setWorkspaceAccounts(authMode === 'shared' ? accounts : []);
     }
     setRevision(value => value + 1);
+  };
+
+  const handleDashboardSourceChange = async nextSource => {
+    setDashboardSource(nextSource);
+    try {
+      const overview = await fetchWorkspaceSummary({ source: nextSource });
+      setState(prev => prev ? { ...prev, overview } : prev);
+    } catch (err) {
+      toast.error(err.message || 'Could not filter dashboard metrics.');
+    }
   };
 
   const handleTriggerRenewalCheck = async () => {
@@ -1075,12 +1086,16 @@ export default function App() {
               <DashboardView revision={revision} onOpenRecurringTask={handleOpenRecurringTask}
                 state={state}
                 currentUser={currentUser}
+                dashboardSource={dashboardSource}
+                onChangeDashboardSource={handleDashboardSourceChange}
                 onNavigateTab={handleNavigateTab}
+                onNavigateHref={href => navigate(href)}
                 onTriggerRenewalCheck={handleTriggerRenewalCheck}
                 onOpenLeadModal={() => handleQuickAction('lead')}
                 onOpenDrawer={handleOpenDrawer}
                 onUpdateTask={handleUpdateTask}
                 onApproveStageGateCheck={handleApproveStageGateCheck}
+                onRejectStageGateCheck={handleRejectStageGateCheck}
               />
             )}
 

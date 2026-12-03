@@ -12,9 +12,21 @@ export function StatusBadge({ children, tone = 'info' }) {
   return <span className={'dashboard-badge dashboard-badge--' + tone}>{children}</span>;
 }
 
-export function MetricCard({ label, value, context, icon: Icon, danger = false, onClick, title }) {
+export function MetricCard({ label, value, context, icon: Icon, danger = false, progress = null, onClick, title }) {
+  const pct = progress ? Math.max(0, Math.min(100, Math.round(progress.percent || 0))) : 0;
   const content = <><div className="dashboard-metric-copy"><span className="dashboard-metric-label">{label}</span>
-    <strong className="dashboard-metric-value" title={title}>{value}</strong><span className="dashboard-metric-context">{context}</span></div>
+    <strong className="dashboard-metric-value" title={title}>{value}</strong>
+    <span className="dashboard-metric-context">{context}</span>
+    {progress && <div className="dashboard-metric-progress">
+      <div className="dashboard-metric-progress-track" aria-hidden="true">
+        <span className="dashboard-metric-progress-fill" style={{ width: pct + '%' }} />
+      </div>
+      <div className="dashboard-metric-progress-meta">
+        <span>{progress.label}</span>
+        <span>{pct}%</span>
+      </div>
+    </div>}
+    </div>
     <span className="dashboard-metric-icon"><Icon size={18} strokeWidth={1.7} aria-hidden="true" /></span></>;
   const className = 'dashboard-metric' + (danger ? ' dashboard-metric--danger' : '');
   return onClick ? <button type="button" className={className} onClick={onClick}>{content}</button> : <div className={className}>{content}</div>;

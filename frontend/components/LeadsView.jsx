@@ -132,6 +132,7 @@ export const LeadsView = ({
   const [recurrenceView, setRecurrenceView] = useUrlParamState('rView', 'All', { pageKeyPrefix: 'recurring' });
   const [recurringSort, setRecurringSort] = useUrlParamState('rSort', 'recurrence-asc', { pageKeyPrefix: 'recurring' });
   const isAdmin = currentUser.role === 'Admin';
+  const salesReps = useMemo(() => users.filter(u => u.active !== false && u.role === 'Sales Rep'), [users]);
 
   // 3-Dots Menu & Action Modals State
   const [openLeadMenu, setOpenLeadMenu] = useState(null);
@@ -156,6 +157,14 @@ export const LeadsView = ({
   // Modal state for Edit/Add Lead
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
+  const assignableLeadOwners = useMemo(() => {
+    const base = salesReps.length > 0 ? salesReps : users.filter(u => u.active !== false);
+    if (editingLead?.ownerId && !base.some(u => u.id === editingLead.ownerId)) {
+      const currentOwner = users.find(u => u.id === editingLead.ownerId);
+      return currentOwner ? [currentOwner, ...base] : base;
+    }
+    return base;
+  }, [users, salesReps, editingLead]);
   const [formValidationError, setFormValidationError] = useState('');
   const [isSavingLead, setIsSavingLead] = useState(false);
   const [customFieldsText, setCustomFieldsText] = useState('{}');
@@ -344,7 +353,7 @@ export const LeadsView = ({
       source: isRecurring ? '' : 'Website',
       isOutbound: isRecurring ? null : false,
       status: isRecurring ? '' : 'New',
-      ownerId: isRecurring ? '' : currentUser.id,
+      ownerId: isRecurring ? '' : (currentUser.role === 'Sales Rep' ? currentUser.id : (assignableLeadOwners[0]?.id || currentUser.id)),
       notes: '',
       isRecurring,
       recurrenceFrequency: isRecurring ? DEFAULT_LEAD_RECURRENCE_FREQUENCY : null,
@@ -1119,12 +1128,19 @@ export const LeadsView = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[#5B6472] font-semibold mb-1">Source</label>
                   <select
                     value={formData.source}
-                    onChange={(e) => setFormData({ ...formData, source: e.target.value })}
+                    onChange={(e) => {
+                      const nextSource = e.target.value;
+                      setFormData({
+                        ...formData,
+                        source: nextSource,
+                        ...(!editingLead && !formData.isRecurring ? { isOutbound: nextSource === 'Cold Outbound' } : {}),
+                      });
+                    }}
                     className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
                   >
                     {formData.isRecurring && <option value="">Unavailable</option>}
@@ -1138,36 +1154,6 @@ export const LeadsView = ({
                 </div>
 
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Status</label>
-                  <select
-                    value={formData.status || ''}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
-                  >
-                    {formData.isRecurring ? (
-                      <>
-                        <option value="Buy Again (Renewal)">Buy Again (Renewal)</option>
-                        <option value="Contact Attempted">Contact Attempted</option>
-                        <option value="Purchase Confirmed">Purchase Confirmed</option>
-                        <option value="Renewal Postponed">Renewal Postponed</option>
-                        <option value="Paused">Paused</option>
-                      </>
-                    ) : (
-                      <>
-                        {!formData.status && <option value="">Select status</option>}
-                        <option value="New">New</option>
-                        <option value="Working">Working</option>
-                        <option value="Qualified">Qualified</option>
-                        <option value="Unqualified">Unqualified</option>
-                        <option value="Converted">Converted</option>
-                        <option value="Follow up">Follow up</option>
-                        <option value="Pending Review">Pending Review</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-
-                <div>
                   <label htmlFor="lead-owner" className="block text-[#5B6472] font-semibold mb-1">Assigned Owner</label>
                   <select
                     id="lead-owner"
@@ -1176,95 +1162,25 @@ export const LeadsView = ({
                     className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
                   >
                     {formData.isRecurring && <option value="">Unassigned</option>}
-                    {users.map(u => (
+                    {assignableLeadOwners.map(u => (
                       <option key={u.id} value={u.id}>{u.name}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Alternate Phone</label>
-                  <input
-                    type="text"
-                    value={formData.alternatePhone || ''}
-                    onChange={event => setFormData({ ...formData, alternatePhone: event.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Lead Category</label>
-                  <input
-                    type="text"
-                    value={formData.category || ''}
-                    onChange={event => setFormData({ ...formData, category: event.target.value })}
-                    placeholder="Optional"
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Location</label>
-                  <input
-                    type="text"
-                    value={formData.location || ''}
-                    onChange={event => setFormData({ ...formData, location: event.target.value })}
-                    placeholder="Optional"
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Lead Type</label>
-                  <select
-                    value={formData.isOutbound == null ? '' : formData.isOutbound ? 'outbound' : 'inbound'}
-                    onChange={event => setFormData({ ...formData, isOutbound: event.target.value === '' ? null : event.target.value === 'outbound' })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                  >
-                    {(formData.isRecurring || formData.isOutbound == null) && <option value="">Unavailable</option>}
-                    <option value="inbound">Inbound</option>
-                    <option value="outbound">Outbound</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Last Contacted</label>
-                  <input
-                    type="date"
-                    value={formData.lastContactedDate || ''}
-                    onChange={event => setFormData({ ...formData, lastContactedDate: event.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Next Follow-up</label>
-                  <input
-                    type="date"
-                    readOnly={Boolean(editingLead?.isRecurring)}
-                    value={formData.nextFollowUpDate || ''}
-                    onChange={event => setFormData({ ...formData, nextFollowUpDate: event.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                  />
-                </div>
+              <div>
+                <label className="block text-[#5B6472] font-semibold mb-1">Next Follow-up</label>
+                <input
+                  type="date"
+                  readOnly={Boolean(editingLead?.isRecurring)}
+                  value={formData.nextFollowUpDate || ''}
+                  onChange={event => setFormData({ ...formData, nextFollowUpDate: event.target.value })}
+                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                />
               </div>
 
               {formData.isRecurring && <LeadScheduleFields value={formData} onChange={setFormData} existingSchedule={Boolean(editingLead?.isRecurring)} />}
-
-              <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Additional custom fields (JSON)</label>
-                <textarea
-                  rows={3}
-                  value={customFieldsText}
-                  onChange={event => setCustomFieldsText(event.target.value)}
-                  spellCheck="false"
-                  placeholder="{}"
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 font-mono text-[11px] text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
-                />
-              </div>
 
               <div>
                 <label className="block text-[#5B6472] font-semibold mb-1">{formData.isRecurring ? 'Notes and remarks' : 'Initial Notes'}</label>
@@ -1276,6 +1192,103 @@ export const LeadsView = ({
                   className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] resize-none"
                 />
               </div>
+
+              {(editingLead || formData.isRecurring) && (
+                <details className="rounded-xl border border-[#E3E6EA] bg-[#F6F7F8]/60 p-3">
+                  <summary className="cursor-pointer font-semibold text-[#5B6472] select-none">
+                    More details (status, category, location)
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[#5B6472] font-semibold mb-1">Status</label>
+                        <select
+                          value={formData.status || ''}
+                          onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                        >
+                          {formData.isRecurring ? (
+                            <>
+                              <option value="Buy Again (Renewal)">Buy Again (Renewal)</option>
+                              <option value="Contact Attempted">Contact Attempted</option>
+                              <option value="Purchase Confirmed">Purchase Confirmed</option>
+                              <option value="Renewal Postponed">Renewal Postponed</option>
+                              <option value="Paused">Paused</option>
+                            </>
+                          ) : (
+                            <>
+                              {!formData.status && <option value="">Select status</option>}
+                              <option value="New">New</option>
+                              <option value="Working">Working</option>
+                              <option value="Qualified">Qualified</option>
+                              <option value="Unqualified">Unqualified</option>
+                              <option value="Converted">Converted</option>
+                              <option value="Follow up">Follow up</option>
+                              <option value="Pending Review">Pending Review</option>
+                            </>
+                          )}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[#5B6472] font-semibold mb-1">Lead Type</label>
+                        <select
+                          value={formData.isOutbound == null ? '' : formData.isOutbound ? 'outbound' : 'inbound'}
+                          onChange={event => setFormData({ ...formData, isOutbound: event.target.value === '' ? null : event.target.value === 'outbound' })}
+                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                        >
+                          {(formData.isRecurring || formData.isOutbound == null) && <option value="">Unavailable</option>}
+                          <option value="inbound">Inbound</option>
+                          <option value="outbound">Outbound</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[#5B6472] font-semibold mb-1">Alternate Phone</label>
+                        <input
+                          type="text"
+                          value={formData.alternatePhone || ''}
+                          onChange={event => setFormData({ ...formData, alternatePhone: event.target.value })}
+                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[#5B6472] font-semibold mb-1">Lead Category</label>
+                        <input
+                          type="text"
+                          value={formData.category || ''}
+                          onChange={event => setFormData({ ...formData, category: event.target.value })}
+                          placeholder="Optional"
+                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[#5B6472] font-semibold mb-1">Location</label>
+                        <input
+                          type="text"
+                          value={formData.location || ''}
+                          onChange={event => setFormData({ ...formData, location: event.target.value })}
+                          placeholder="Optional"
+                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[#5B6472] font-semibold mb-1">Last Contacted</label>
+                        <input
+                          type="date"
+                          value={formData.lastContactedDate || ''}
+                          onChange={event => setFormData({ ...formData, lastContactedDate: event.target.value })}
+                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3E6EA]">
                 <button

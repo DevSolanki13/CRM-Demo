@@ -175,8 +175,11 @@ export async function fetchRecord(resource, id) {
 
 export async function fetchWorkspaceSummary(params = {}) {
   const showMockData = params.showMockData ?? (typeof window !== 'undefined' ? localStorage.getItem('crm.showMockData') : undefined);
-  const query = showMockData !== undefined && showMockData !== null ? `?showMockData=${showMockData}` : '';
-  return (await apiFetch(`${BASE_URL}/workspace-summary${query}`)).json();
+  const query = new URLSearchParams();
+  if (showMockData !== undefined && showMockData !== null) query.set('showMockData', String(showMockData));
+  if (params.source && params.source !== 'all') query.set('source', params.source);
+  const qs = query.toString();
+  return (await apiFetch(`${BASE_URL}/workspace-summary${qs ? `?${qs}` : ''}`)).json();
 }
 
 export async function fetchIntegrationStatus() {

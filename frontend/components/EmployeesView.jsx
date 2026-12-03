@@ -28,28 +28,36 @@ export const EmployeesView = ({
     role: 'Sales Rep',
     active: true,
     timeZone: 'UTC',
+    monthlyTarget: '',
   });
 
   const handleOpenAdd = () => {
     setEditingUser(null);
-    setFormData({ name: '', email: '', role: 'Sales Rep', active: true, timeZone: 'UTC' });
+    setFormData({ name: '', email: '', role: 'Sales Rep', active: true, timeZone: 'UTC', monthlyTarget: '' });
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (user) => {
     setEditingUser(user);
-    setFormData({ ...user, password: '' });
+    setFormData({ ...user, password: '', monthlyTarget: user.monthlyTarget ?? '' });
     setIsModalOpen(true);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.email) return;
+    const rawTarget = String(formData.monthlyTarget ?? '').trim();
+    const monthlyTarget = rawTarget === '' ? null : Number(rawTarget);
+    const payload = {
+      ...formData,
+      monthlyTarget: Number.isFinite(monthlyTarget) ? monthlyTarget : null,
+      password: formData.password || undefined,
+    };
     try {
       if (editingUser) {
-        await onUpdateUser(editingUser.id, { ...formData, password: formData.password || undefined });
+        await onUpdateUser(editingUser.id, payload);
       } else {
-        const issued = await onCreateUser(formData);
+        const issued = await onCreateUser(payload);
         if (issued) setInvitation({
           url: `${window.location.origin}${window.location.pathname}#invite=${issued.token}`,
           expiresAt: issued.expiresAt,
@@ -166,6 +174,12 @@ export const EmployeesView = ({
                   <span>Pipeline Value:</span>
                   <span className="font-extrabold text-[#255B40]">{formatCurrency(totalDealVal)}</span>
                 </div>
+                {Number(u.monthlyTarget) > 0 && (
+                  <div className="flex items-center justify-between text-[#5B6472]">
+                    <span>Monthly Target:</span>
+                    <span className="font-bold text-[#1D4E63]">{formatCurrency(u.monthlyTarget)}</span>
+                  </div>
+                )}
               </div>
 
             </div>
@@ -237,6 +251,14 @@ export const EmployeesView = ({
                   placeholder="e.g. Asia/Kolkata"
                   className="w-full rounded-xl border border-[#E3E6EA] bg-[#F6F7F8] p-2.5 text-[#12161C] focus-visible:outline-2 focus-visible:outline-[#1D4E63]" />
                 <p className="mt-1 text-[11px] text-[#5B6472]">Use an IANA zone such as America/Los_Angeles or Europe/London.</p>
+              </div>
+
+              <div>
+                <label className="block text-[#5B6472] font-semibold mb-1" htmlFor="member-monthly-target">Monthly revenue target (optional)</label>
+                <input id="member-monthly-target" type="number" min="0" step="1000" value={formData.monthlyTarget ?? ''}
+                  onChange={event => setFormData({ ...formData, monthlyTarget: event.target.value })}
+                  placeholder="Leave blank if no quota"
+                  className="w-full rounded-xl border border-[#E3E6EA] bg-[#F6F7F8] p-2.5 text-[#12161C] font-mono focus:outline-none focus:border-[#1D4E63]" />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3E6EA]">

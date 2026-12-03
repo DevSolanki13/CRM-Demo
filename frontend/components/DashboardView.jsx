@@ -1,19 +1,31 @@
 import { DashboardQueueSkeleton, DashboardActivitySkeleton } from './skeletons/DashboardSkeleton.jsx';
-import { Skeleton } from './skeletons/primitives.jsx';
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, Layers, Mail, Package, Phone, Plus, RefreshCw, RotateCcw, ShieldCheck, Trophy, Users, Wallet } from 'lucide-react';
+import {
+  AlertTriangle, Archive, ArrowRight, CalendarClock, CheckCircle2, Clock,
+  Layers, Mail, Package, Phone, Plus, RefreshCw, RotateCcw, Settings,
+  ShieldCheck, Trophy, Users2, Wallet, XCircle,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
 import { RecordPagination } from './RecordPagination.jsx';
 import { Avatar, DashboardEmptyState, DashboardPanel, MetricCard, StatusBadge } from './DashboardPrimitives.jsx';
-import { formatCurrency, formatDate, getLocalDateInputValue, getLocalDateInputValueAfterDays, isMockDeal, isMockTask, isMockActivity } from '../utils/crmHelpers.js';
+import {
+  formatCurrency, formatDate, getLocalDateInputValue,
+  getLocalDateInputValueAfterDays, isMockDeal, isMockTask, isMockActivity,
+} from '../utils/crmHelpers.js';
 import { isRecurringTask } from '../../shared/leadRecurrence.js';
+import { canManageTeam } from '../../shared/accessPolicy.js';
 
-const queueFilters = [
-  ['all', 'All', 'all'], ['overdue', 'Overdue', 'overdue'], ['approvals', 'Approvals', 'approval'],
-  ['closing', 'Closing', 'closing'], ['renewals', 'Renewals', 'renewal'], ['stale', 'Stale', 'stale'],
+const REP_QUEUE_FILTERS = [
+  ['all', 'All', 'all'], ['overdue', 'Overdue', 'overdue'],
+  ['closing', 'Closing', 'closing'], ['renewals', 'Renewals', 'renewal'],
 ];
+const TEAM_QUEUE_FILTERS = [
+  ['all', 'All', 'all'], ['approvals', 'Approvals', 'approval'],
+  ['overdue', 'Overdue', 'overdue'], ['renewals', 'Renewals', 'renewal'], ['stale', 'Stale', 'stale'],
+];
+const SOURCE_OPTIONS = [['all', 'All Sources'], ['inbound', 'Inbound'], ['outbound', 'Outbound']];
 const queueTone = { overdue: 'danger', approval: 'warning', closing: 'info', renewal: 'warning', stale: 'danger' };
 
 function taskDueLabel(value) {
@@ -25,120 +37,128 @@ function taskDueLabel(value) {
   return formatDate(value);
 }
 
+function getDealHealth(deal, leadById, openTaskByDealId, today) {
+  const lead = deal.leadId ? leadById.get(deal.leadId) : null;
+  const task = openTaskByDealId.get(deal.id);
+  const nextDate = (task?.dueDate || lead?.nextFollowUpDate || deal.expectedCloseDate || '').slice(0, 10);
+  const lastTouch = (deal.lastActivityDate || deal.updatedAt || deal.createdAt || '').slice(0, 10);
+  const idleDays = lastTouch
+    ? Math.max(0, Math.floor((new Date(today + 'T00:00:00') - new Date(lastTouch + 'T00:00:00')) / 86400000))
+    : null;
+  if (nextDate && nextDate < today) {
+    return { idleDays, nextLabel: 'Next: Overdue (' + formatDate(nextDate) + ')', badge: 'Overdue', tone: 'danger', score: 4 };
+  }
+  if (!nextDate) {
+    return { idleDays, nextLabel: 'Next: No Next Step', badge: 'No Next Step', tone: 'warning', score: 3 };
+  }
+  if (idleDays != null && idleDays >= 10) {
+    return { idleDays, nextLabel: 'Next: ' + taskDueLabel(nextDate), badge: idleDays + 'd idle', tone: 'warning', score: 2 };
+  }
+  return { idleDays, nextLabel: 'Next: ' + taskDueLabel(nextDate), badge: 'On Track', tone: 'success', score: 1 };
+}
+
 export const DashboardView = ({
-  revision = 0, state, currentUser, onNavigateTab, onTriggerRenewalCheck,
-  onOpenLeadModal, onOpenDrawer, onUpdateTask, onApproveStageGateCheck,
-  onOpenRecurringTask,
+  revision = 0, state, currentUser, dashboardSource = 'all', onChangeDashboardSource,
+  onNavigateTab, onNavigateHref, onTriggerRenewalCheck, onOpenLeadModal, onOpenDrawer,
+  onUpdateTask, onApproveStageGateCheck, onRejectStageGateCheck, onOpenRecurringTask,
 }) => {
-  const { leads = [], deals = [], stages = [], pipelines = [], users = [], branding = {} } = state || {};
+  const { leads = [], deals = [], tasks = [], stages = [], pipelines = [], users = [], branding = {} } = state || {};
+  const isManagerView = canManageTeam(currentUser);
   const summary = state?.overview || {}, counts = summary.queueCounts || {};
   const [activeQueueFilter, setActiveQueueFilter] = useUrlParamState('queueFilter', 'all', { pageKeyPrefix: 'queue' });
   const [activeViewMode, setActiveViewMode] = useUrlParamState('view', 'queue', { clearPagination: false });
   const [busyActions, setBusyActions] = useState(new Set());
-  const [completingTasks, setCompletingTasks] = useState(new Set());
   const [checkingRenewals, setCheckingRenewals] = useState(false);
   const actionLocks = useRef(new Set());
   const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
-  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, limit: 4, showMockData: String(showMockData) }, revision, true, 'queue');
-  const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 4, showMockData: String(showMockData) }, revision, activeViewMode === 'activity', 'activity');
-  const taskPage = useUrlRecordsPage('tasks', { owner: currentUser.id, queue: 'followups', showCompleted: 'false', limit: 4, showMockData: String(showMockData) }, revision, true, 'followups');
+  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, limit: 5, showMockData: String(showMockData) }, revision, true, 'queue');
+  const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 5, showMockData: String(showMockData) }, revision, activeViewMode === 'activity', 'activity');
 
-  const queueItems = useMemo(() => {
-    return showMockData ? queuePage.items : queuePage.items.filter(item => {
-      if (item.type === 'overdue' || item.type === 'approval') return !isMockTask(item.raw || item);
-      return !isMockDeal(item.raw || item);
-    });
-  }, [queuePage.items, showMockData]);
+  const queueItems = useMemo(() => (showMockData ? queuePage.items : queuePage.items.filter(item =>
+    (['overdue', 'approval'].includes(item.type) ? !isMockTask(item.raw || item) : !isMockDeal(item.raw || item))
+  )), [queuePage.items, showMockData]);
 
-  const taskItems = useMemo(() => {
-    return showMockData ? taskPage.items : taskPage.items.filter(task => !isMockTask(task));
-  }, [taskPage.items, showMockData]);
-
-  const activityItems = useMemo(() => {
-    return showMockData ? activityPage.items : activityPage.items.filter(activity => !isMockActivity(activity));
-  }, [activityPage.items, showMockData]);
+  const activityItems = useMemo(() => (showMockData ? activityPage.items : activityPage.items.filter(a => !isMockActivity(a))), [activityPage.items, showMockData]);
 
   const currency = branding.currency || 'INR';
   const money = value => formatCurrency(value || 0, currency);
   const compactMoney = value => new Intl.NumberFormat('en-IN', {
     style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1,
   }).format(value || 0);
-  const visibleDeals = useMemo(() => {
-    return showMockData ? deals : deals.filter(deal => !isMockDeal(deal));
-  }, [deals, showMockData]);
 
+  const visibleDeals = useMemo(() => (showMockData ? deals : deals.filter(d => !isMockDeal(d))), [deals, showMockData]);
   const activeDeals = useMemo(() => visibleDeals.filter(d => d.status === 'Active'), [visibleDeals]);
   const wonDeals = useMemo(() => visibleDeals.filter(d => d.status === 'Won'), [visibleDeals]);
+  const lostDeals = useMemo(() => visibleDeals.filter(d => d.status === 'Lost'), [visibleDeals]);
+  const recurringLeads = useMemo(() => leads.filter(l => l.isRecurring && !l.archivedAt && (showMockData || !l.id.match(/^ld-\d+$/))), [leads, showMockData]);
 
-  const recurringLeads = useMemo(() => (leads || []).filter(l => l.isRecurring && (showMockData || !l.id.match(/^ld-\d+$/))), [leads, showMockData]);
-  const activeRecurringCount = useMemo(() => {
-    return recurringLeads.filter(l => !l.recurrencePaused && !['purchased', 'not_buying'].includes(l.recurrenceState) && !visibleDeals.some(d => d.leadId === l.id)).length;
-  }, [recurringLeads, visibleDeals]);
+  const activeDealCount = summary.activeDealCount ?? (activeDeals.length + recurringLeads.filter(l => !l.recurrencePaused && !['purchased', 'not_buying'].includes(l.recurrenceState) && !visibleDeals.some(d => d.leadId === l.id)).length);
+  const totalPipelineValue = summary.totalPipelineValue ?? activeDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+  const currentMonth = getLocalDateInputValue().slice(0, 7);
+  const monthlyWonDeals = useMemo(() => wonDeals.filter(d => (d.actualCloseDate || d.updatedAt || d.createdAt || '').slice(0, 7) === currentMonth), [wonDeals, currentMonth]);
+  const monthlyWonCount = summary.monthlyWonCount ?? monthlyWonDeals.length;
+  const monthlyWonRevenue = summary.monthlyWonRevenue ?? monthlyWonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+  const wonTotal = summary.wonCount ?? wonDeals.length;
+  const lostTotal = summary.lostCount ?? lostDeals.length;
+  const winRate = wonTotal + lostTotal > 0 ? Math.round((wonTotal / (wonTotal + lostTotal)) * 100) : 0;
 
-  const activeDealCount = summary.activeDealCount != null
-    ? summary.activeDealCount
-    : (activeDeals.length + activeRecurringCount);
-
-  const totalPipelineValue = summary.totalPipelineValue != null 
-    ? summary.totalPipelineValue 
-    : activeDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
-
-  const wonCount = summary.wonCount != null ? summary.wonCount : wonDeals.length;
-  const wonRevenue = summary.wonRevenue != null 
-    ? summary.wonRevenue 
-    : wonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+  const repTarget = Number(currentUser.monthlyTarget) > 0 ? Number(currentUser.monthlyTarget) : 0;
+  const repTargetProgress = repTarget > 0
+    ? { percent: (monthlyWonRevenue / repTarget) * 100, label: 'Target: ' + compactMoney(repTarget) }
+    : null;
 
   const availablePipelines = useMemo(() => {
-    const sales = pipelines.filter(pipeline => pipeline.id === 'pipeline-sales' || pipeline.name?.toLowerCase() === 'sales');
+    const sales = pipelines.filter(p => p.id === 'pipeline-sales' || p.name?.toLowerCase() === 'sales');
     return sales.length > 0 ? sales : [{ id: 'pipeline-sales', name: 'Sales' }];
   }, [pipelines]);
   const pipelineId = availablePipelines[0]?.id || 'pipeline-sales';
 
   const stageRows = useMemo(() => {
-    const relevantStages = stages.filter(stage => !pipelineId || stage.pipelineId === pipelineId)
-      .sort((a, b) => a.order - b.order);
-
+    const relevantStages = stages.filter(s => !pipelineId || s.pipelineId === pipelineId).sort((a, b) => a.order - b.order);
     return relevantStages.map(stage => {
-      const isRenewal = stage.category === 'Buy Again' || stage.id === 'stg-7' || stage.name === 'Buy Again (Renewal)';
-      const isWon = stage.category === 'Won' || stage.id === 'stg-6';
-      const isLost = stage.category === 'Lost' || stage.id === 'stg-8';
-
+      const found = summary.stageTotals?.find(t => t.stageId === stage.id);
       const matchingDeals = visibleDeals.filter(d => d.stageId === stage.id && (!pipelineId || d.pipelineId === pipelineId));
-      
-      const unlinkedRecurring = recurringLeads.filter(l => !visibleDeals.some(d => d.leadId === l.id));
-      const recurringCount = isRenewal
-        ? unlinkedRecurring.filter(l => !l.recurrencePaused && !['purchased', 'not_buying'].includes(l.recurrenceState)).length
-        : isWon
-          ? unlinkedRecurring.filter(l => l.recurrenceState === 'purchased').length
-          : isLost
-            ? unlinkedRecurring.filter(l => l.recurrenceState === 'not_buying').length
-            : 0;
-
-      const found = summary.stageTotals?.find(total => total.stageId === stage.id);
-      const computedCount = matchingDeals.length + recurringCount;
-      const count = found?.count != null ? found.count : computedCount;
-      const value = found?.value != null ? found.value : matchingDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
-
       return {
         stage,
-        count,
-        value
+        count: found?.count ?? matchingDeals.length,
+        value: found?.value ?? matchingDeals.reduce((sum, d) => sum + Number(d.value || 0), 0),
       };
     });
-  }, [stages, pipelineId, deals, visibleDeals, recurringLeads, summary.stageTotals, showMockData]);
+  }, [stages, pipelineId, visibleDeals, summary.stageTotals]);
 
-  const maxStageCount = Math.max(...stageRows.map(row => row.count), 1);
-  const pipelineDealCount = stageRows.reduce((total, row) => total + row.count, 0);
+  const totalFunnelCount = Math.max(stageRows.reduce((sum, r) => sum + r.count, 0), 1);
+
+  const openDealsHealth = useMemo(() => {
+    const today = getLocalDateInputValue();
+    const leadById = new Map(leads.map(l => [l.id, l]));
+    const openTaskByDealId = new Map();
+    for (const t of tasks) {
+      if (['pending', 'overdue'].includes(t.status) && t.linkedType === 'Deal' && t.linkedId && !openTaskByDealId.has(t.linkedId)) {
+        openTaskByDealId.set(t.linkedId, t);
+      }
+    }
+    return activeDeals
+      .map(deal => ({ deal, health: getDealHealth(deal, leadById, openTaskByDealId, today) }))
+      .sort((a, b) => b.health.score - a.health.score || Number(b.deal.value || 0) - Number(a.deal.value || 0))
+      .slice(0, 5);
+  }, [activeDeals, leads, tasks]);
+
+  const repPacingRows = useMemo(() => {
+    const statsById = new Map((summary.ownerStats || []).map(row => [row.id, row]));
+    return users
+      .filter(u => u.active !== false && u.role === 'Sales Rep')
+      .map(rep => ({ rep, stat: statsById.get(rep.id) || {} }));
+  }, [users, summary.ownerStats]);
+
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const firstName = currentUser.name?.trim().split(/\s+/)[0] || 'there';
-  const canApprove = ['Admin', 'Manager'].includes(currentUser.role);
 
   const handleItemClick = item => {
     if (item.type === 'overdue' || item.type === 'approval') {
       const linked = item.raw;
       const records = linked?.linkedType === 'Lead' ? leads : deals;
-      const record = records.find(record => record.id === linked?.linkedId);
+      const record = records.find(r => r.id === linked?.linkedId);
       if (record && onOpenDrawer && ['Lead', 'Deal'].includes(linked.linkedType)) onOpenDrawer(linked.linkedType.toLowerCase(), record);
       else onNavigateTab('tasks');
     } else if (item.type === 'renewal' && (item.raw?.isRecurring || item.raw?.linkedType === 'Lead')) {
@@ -154,27 +174,31 @@ export const DashboardView = ({
     setBusyActions(new Set(actionLocks.current));
     try { await callback(); if (success) toast.success(success); }
     catch (error) { if (!error.userNotified) toast.error(error.message || failure); }
-    finally {
-      actionLocks.current.delete(id);
-      setBusyActions(new Set(actionLocks.current));
-    }
+    finally { actionLocks.current.delete(id); setBusyActions(new Set(actionLocks.current)); }
   };
-  const completeTask = async task => {
-    if (isRecurringTask(task.raw || task)) return onOpenRecurringTask?.(task.raw || task);
-    setCompletingTasks(previous => new Set(previous).add(task.id));
-    try {
-      await runAction('task-' + task.id, () => onUpdateTask(task.id, { status: 'completed' }),
-        'Completed: ' + task.title, 'Could not complete this task.');
-    } finally {
-      setCompletingTasks(previous => { const next = new Set(previous); next.delete(task.id); return next; });
-    }
-  };
-  const snoozeTask = task => isRecurringTask(task.raw || task) ? onOpenRecurringTask?.(task.raw || task) : runAction('task-' + task.id,
-    () => onUpdateTask(task.id, { dueDate: getLocalDateInputValueAfterDays(2) }),
-    'Rescheduled for ' + formatDate(getLocalDateInputValueAfterDays(2)), 'Could not reschedule this task.');
+
+  const completeTask = task => isRecurringTask(task.raw || task)
+    ? onOpenRecurringTask?.(task.raw || task)
+    : runAction('task-' + task.id, () => onUpdateTask(task.id, { status: 'completed' }), 'Completed: ' + task.title, 'Could not complete this task.');
+
+  const snoozeTask = task => isRecurringTask(task.raw || task)
+    ? onOpenRecurringTask?.(task.raw || task)
+    : runAction('task-' + task.id, () => onUpdateTask(task.id, { dueDate: getLocalDateInputValueAfterDays(2) }),
+      'Rescheduled for ' + formatDate(getLocalDateInputValueAfterDays(2)), 'Could not reschedule this task.');
+
   const approveTask = item => runAction('approval-' + item.raw.stageGateCheckId,
-    () => onApproveStageGateCheck(item.raw.stageGateCheckId),
-    null, 'Could not approve this request.');
+    () => onApproveStageGateCheck(item.raw.stageGateCheckId), null, 'Could not approve this request.');
+
+  const rejectTask = item => {
+    const checkId = item.raw?.stageGateCheckId;
+    if (!checkId || !onRejectStageGateCheck) return;
+    const reason = window.prompt('Enter rejection reason for this stage change request:', 'Requirements incomplete');
+    if (reason === null) return;
+    return runAction('approval-' + checkId,
+      () => onRejectStageGateCheck(checkId, currentUser, reason, getLocalDateInputValueAfterDays(2)),
+      null, 'Could not reject this request.');
+  };
+
   const checkRenewals = async () => {
     if (checkingRenewals) return;
     setCheckingRenewals(true);
@@ -182,127 +206,249 @@ export const DashboardView = ({
     catch (error) { toast.error(error.message || 'Could not check renewal cycles.'); }
     finally { setCheckingRenewals(false); }
   };
-  const showRenewals = () => {
-    setActiveViewMode('queue');
-    setActiveQueueFilter('renewals');
-    document.getElementById('work-queue')?.scrollIntoView({ block: 'nearest' });
-  };
+
+  const filters = isManagerView ? TEAM_QUEUE_FILTERS : REP_QUEUE_FILTERS;
   const page = activeViewMode === 'queue' ? queuePage : activityPage;
+  const sourceLabel = SOURCE_OPTIONS.find(([key]) => key === dashboardSource)?.[1] || 'All Sources';
+  const showingNoMovement = isManagerView && activeViewMode === 'queue' && ['all', 'overdue'].includes(activeQueueFilter) && (summary.noMovementAlerts?.length || 0) > 0;
+
+  const renderQueuePanel = (title, description) => (
+    <DashboardPanel title={title} description={description} id="work-queue"
+      action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('tasks')}>View all <ArrowRight size={16} aria-hidden="true" /></button>}>
+      <div className="dashboard-queue-controls">
+        <div className="dashboard-view-switch" aria-label="Work queue view">
+          <button type="button" aria-pressed={activeViewMode === 'queue'} onClick={() => setActiveViewMode('queue')}>Queue</button>
+          <button type="button" aria-pressed={activeViewMode === 'activity'} onClick={() => setActiveViewMode('activity')}>Live Feed</button>
+        </div>
+        {activeViewMode === 'queue' && <div className="dashboard-filters" aria-label="Work queue filters">
+          {filters.map(([id, label, countKey]) => <button type="button" key={id} aria-pressed={activeQueueFilter === id}
+            onClick={() => setActiveQueueFilter(id)}>{label} <span>{counts[countKey] || 0}</span></button>)}
+        </div>}
+      </div>
+
+      {showingNoMovement && (
+        <div aria-label="No-movement escalations">
+          {summary.noMovementAlerts.slice(0, 3).map(alert => (
+            <div key={alert.id} className="dashboard-alert-row">
+              <div className="dashboard-alert-copy">
+                <strong>{alert.title}</strong>
+                <p>{alert.body}</p>
+              </div>
+              <button type="button" className="dashboard-text-button" onClick={() => onNavigateHref ? onNavigateHref(alert.href) : onNavigateTab('leads')}>
+                Inspect <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {page.loading ? (activeViewMode === 'queue' ? <DashboardQueueSkeleton /> : <DashboardActivitySkeleton />)
+        : page.error ? null : activeViewMode === 'queue' ? <>
+          {queueItems.length > 0 ? <>
+            <div className="dashboard-queue-labels" aria-hidden="true"><span>Item / customer</span><span>Status</span><span>Owner</span><span>Action</span></div>
+            <ul className="dashboard-queue-list">
+              {queueItems.map(item => {
+                const owner = users.find(u => u.id === item.raw?.ownerId);
+                const ownerName = owner?.name || item.raw?.ownerName || 'Unassigned';
+                const busy = busyActions.has(item.type === 'approval' ? 'approval-' + item.raw?.stageGateCheckId : 'task-' + item.id);
+                return <li key={item.key || item.type + '-' + item.id} className="dashboard-queue-row" aria-busy={busy}>
+                  <button type="button" className="dashboard-queue-item" onClick={() => handleItemClick(item)} title={item.title}>
+                    <strong>{item.title}</strong><span>{item.subtitle || item.meta}</span>
+                  </button>
+                  <div className="dashboard-queue-status"><StatusBadge tone={queueTone[item.type]}>{item.categoryLabel}</StatusBadge><span>{item.meta}</span></div>
+                  <div className="dashboard-queue-owner"><Avatar name={ownerName} src={owner?.avatarUrl} size="small" /></div>
+                  <div className="dashboard-queue-actions">
+                    {item.type === 'overdue' && onUpdateTask ? <>
+                      <button type="button" className="dashboard-text-button" disabled={busy} onClick={() => completeTask(item)}>
+                        {busy ? 'Saving…' : isRecurringTask(item.raw || item) ? 'Update cycle' : 'Done'}<CheckCircle2 size={15} aria-hidden="true" />
+                      </button>
+                      <button type="button" className="dashboard-icon-button" disabled={busy} onClick={() => snoozeTask(item)}
+                        aria-label={'Reschedule ' + item.title + ' by two days'} title="Reschedule +2 days"><RotateCcw size={15} aria-hidden="true" /></button>
+                    </> : item.type === 'approval' && isManagerView && item.raw?.stageGateCheckId && onApproveStageGateCheck ? <>
+                      {onRejectStageGateCheck && <button type="button" className="dashboard-action-reject" disabled={busy} onClick={() => rejectTask(item)} aria-label={'Reject: ' + item.title}>
+                        <XCircle size={14} aria-hidden="true" />Reject</button>}
+                      <button type="button" className="dashboard-action-approve" disabled={busy} onClick={() => approveTask(item)} aria-label={'Approve: ' + item.title}>
+                        <ShieldCheck size={14} aria-hidden="true" />{busy ? 'Saving…' : 'Approve'}</button>
+                    </> : <button type="button" className="dashboard-text-button" onClick={() => handleItemClick(item)}>Inspect <ArrowRight size={15} aria-hidden="true" /></button>}
+                  </div>
+                </li>;
+              })}
+            </ul>
+          </> : !showingNoMovement && <DashboardEmptyState title="All clear in this queue" icon={CheckCircle2}>No items in this category need attention.</DashboardEmptyState>}
+        </> : activityItems.length ? <ul className="dashboard-activity-list">
+          {activityItems.map(activity => <li key={activity.id}><span className="dashboard-activity-icon"><Clock size={16} aria-hidden="true" /></span>
+            <div><strong>{activity.type}</strong><p>{activity.description}</p><span>{activity.authorName}{activity.timestamp ? ' · ' + formatDate(activity.timestamp) : ''}</span></div>
+          </li>)}
+        </ul> : <DashboardEmptyState title="No activity recorded yet" icon={Clock}>Calls, emails and customer updates will appear here.</DashboardEmptyState>}
+      <div className="dashboard-pagination"><RecordPagination page={page} retryLabel="Try again" label={activeViewMode === 'queue' ? 'work items' : 'activities'} /></div>
+    </DashboardPanel>
+  );
 
   return <div className="crm-dashboard">
     <div className="dashboard-welcome">
-      <div><h1>{greeting}, {firstName}</h1><p>Here’s your pipeline, priorities and next steps.</p></div>
+      <div>
+        <h1>{greeting}, {firstName}</h1>
+        <p>{isManagerView ? 'Team pipeline conversion, rep pacing, and escalations.' : 'Your daily follow-ups, target pace, and deal health.'}</p>
+      </div>
       <div className="dashboard-welcome-actions">
-        <button type="button" className="crm-button crm-button--secondary" onClick={checkRenewals}
-          disabled={checkingRenewals || currentUser.role === 'Sales Rep' || !onTriggerRenewalCheck}
-          title={currentUser.role === 'Sales Rep' ? 'Renewal checks are managed by your manager or administrator.' : 'Check recurring order cycles'}>
-          <RefreshCw size={17} aria-busy={checkingRenewals} aria-hidden="true" />
-          {checkingRenewals ? 'Checking…' : 'Renewal cycle'}
-        </button>
+        {isManagerView && onChangeDashboardSource && (
+          <div className="dashboard-source-switch" role="group" aria-label="Filter metrics by lead source">
+            {SOURCE_OPTIONS.map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={dashboardSource === key} onClick={() => onChangeDashboardSource(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {isManagerView && (
+          <button type="button" className="crm-button crm-button--secondary" onClick={checkRenewals}
+            disabled={checkingRenewals || !onTriggerRenewalCheck} title="Check recurring order cycles">
+            <RefreshCw size={17} aria-busy={checkingRenewals} aria-hidden="true" />
+            {checkingRenewals ? 'Checking…' : 'Renewal cycle'}
+          </button>
+        )}
         <button type="button" className="crm-button crm-button--primary" onClick={onOpenLeadModal}><Plus size={18} aria-hidden="true" />Add lead</button>
       </div>
     </div>
-    <div className="dashboard-metrics" aria-label="Sales overview">
-      <MetricCard label="Pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
-        context={activeDealCount + ' active opportunities'} icon={Wallet} />
-      <MetricCard label="Revenue won" value={compactMoney(wonRevenue)} title={money(wonRevenue)}
-        context={wonCount + ' closed-won deals'} icon={Trophy} />
-      <MetricCard label="Active deals" value={activeDealCount.toLocaleString()} context="Across your sales workspace" icon={Users} />
-      <MetricCard label="Overdue follow-ups" value={(counts.overdue || 0).toLocaleString()}
-        context={counts.overdue ? 'Needs your attention' : 'Your follow-ups are on track'} icon={Clock} danger={counts.overdue > 0}
-        onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('overdue'); }} />
-    </div>
-    <div className="dashboard-grid">
-      <DashboardPanel title="Prioritized Work Queue" description="Follow-ups, approvals and deals that need action" id="work-queue"
-        action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('tasks')}>View all <ArrowRight size={16} aria-hidden="true" /></button>}>
-        <div className="dashboard-queue-controls">
-          <div className="dashboard-view-switch" aria-label="Work queue view">
-            <button type="button" aria-pressed={activeViewMode === 'queue'} onClick={() => setActiveViewMode('queue')}>Queue</button>
-            <button type="button" aria-pressed={activeViewMode === 'activity'} onClick={() => setActiveViewMode('activity')}>Live Feed</button>
-          </div>
-          {activeViewMode === 'queue' && <div className="dashboard-filters" aria-label="Work queue filters">
-            {queueFilters.map(([id, label, countKey]) => <button type="button" key={id} aria-pressed={activeQueueFilter === id}
-              onClick={() => setActiveQueueFilter(id)}>{label} <span>{counts[countKey] || 0}</span></button>)}
-          </div>}
+
+    {currentUser.role === 'Admin' && (
+      <div className="dashboard-admin-strip" role="region" aria-label="Admin controls">
+        <span>Admin shortcuts</span>
+        <div className="dashboard-admin-links">
+          <button type="button" onClick={() => onNavigateTab('employees')}><Users2 size={15} aria-hidden="true" />Team &amp; targets</button>
+          <button type="button" onClick={() => onNavigateTab('settings')}><Settings size={15} aria-hidden="true" />Workspace settings</button>
+          <button type="button" onClick={() => onNavigateHref ? onNavigateHref('/leads/archived') : onNavigateTab('leads')}><Archive size={15} aria-hidden="true" />Archived leads</button>
         </div>
-        {page.loading ? (activeViewMode === 'queue' ? <DashboardQueueSkeleton /> : <DashboardActivitySkeleton />)
-          : page.error ? null : activeViewMode === 'queue' ? <>
-            {queueItems.length > 0 ? <>
-              <div className="dashboard-queue-labels" aria-hidden="true"><span>Item / customer</span><span>Status</span><span>Owner</span><span>Action</span></div>
-              <ul className="dashboard-queue-list">
-                {queueItems.map(item => {
-                  const owner = users.find(user => user.id === item.raw?.ownerId);
-                  const ownerName = owner?.name || item.raw?.ownerName || 'Unassigned';
-                  const busy = busyActions.has(item.type === 'approval'
-                    ? 'approval-' + item.raw?.stageGateCheckId : 'task-' + item.id);
-                  return <li key={item.key || item.type + '-' + item.id} className="dashboard-queue-row" aria-busy={busy}>
-                    <button type="button" className="dashboard-queue-item" onClick={() => handleItemClick(item)} title={item.title}>
-                      <strong>{item.title}</strong><span>{item.subtitle || item.meta}</span>
-                    </button>
-                    <div className="dashboard-queue-status"><StatusBadge tone={queueTone[item.type]}>{item.categoryLabel}</StatusBadge><span>{item.meta}</span></div>
-                    <div className="dashboard-queue-owner"><Avatar name={ownerName} src={owner?.avatarUrl} size="small" /></div>
-                    <div className="dashboard-queue-actions">
-                      {item.type === 'overdue' && onUpdateTask ? <>
-                        <button type="button" className="dashboard-text-button" disabled={busy} onClick={() => completeTask(item)} aria-label={(isRecurringTask(item.raw || item) ? 'Update cycle: ' : 'Complete task: ') + item.title}>
-                          {busy ? 'Saving…' : isRecurringTask(item.raw || item) ? 'Update cycle' : 'Done'}<CheckCircle2 size={15} aria-hidden="true" />
-                        </button>
-                        <button type="button" className="dashboard-icon-button" disabled={busy} onClick={() => snoozeTask(item)}
-                          aria-label={'Reschedule ' + item.title + ' by two days'} title="Reschedule +2 days"><RotateCcw size={15} aria-hidden="true" /></button>
-                      </> : item.type === 'approval' && canApprove && item.raw?.stageGateCheckId && onApproveStageGateCheck
-                        ? <button type="button" className="dashboard-text-button" disabled={busy} onClick={() => approveTask(item)} aria-label={'Approve: ' + item.title}>
-                          {busy ? 'Saving…' : 'Approve'}<ShieldCheck size={15} aria-hidden="true" /></button>
-                        : <button type="button" className="dashboard-text-button" onClick={() => handleItemClick(item)}>Inspect <ArrowRight size={15} aria-hidden="true" /></button>}
+      </div>
+    )}
+
+    {isManagerView ? (
+      <>
+        <div className="dashboard-metrics" aria-label="Team Pulse overview">
+          <MetricCard label="Team pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
+            context={activeDealCount + ' active opportunities · ' + sourceLabel} icon={Wallet} />
+          <MetricCard label="Won revenue (month)" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
+            context={monthlyWonCount + ' won this month · ' + winRate + '% win rate'} icon={Trophy} />
+          <MetricCard label="Pending approvals" value={(counts.approval || 0).toLocaleString()}
+            context="Stage requests awaiting review" icon={ShieldCheck}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('approvals'); }} />
+          <MetricCard label="Overdue & no-movement" value={((counts.overdue || 0) + (summary.noMovementCount || 0)).toLocaleString()}
+            context={(counts.overdue || 0) + ' overdue · ' + (summary.noMovementCount || 0) + ' no-movement'}
+            icon={AlertTriangle} danger={(counts.overdue || 0) + (summary.noMovementCount || 0) > 0}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('overdue'); }} />
+        </div>
+
+        <div className="dashboard-grid">
+          {renderQueuePanel('Approvals & Escalations', 'Verify rep stage checks and review overdue or stalled follow-ups')}
+          <DashboardPanel title="Stage Conversion Funnel" description={'Current stage distribution · ' + sourceLabel} className="dashboard-pipeline"
+            action={<StatusBadge tone={winRate > 0 ? 'success' : 'info'}>{winRate}% win rate</StatusBadge>}>
+            {stageRows.length ? <ul className="dashboard-stage-list">
+              {stageRows.map(({ stage, count, value }) => {
+                const pct = Math.round((count / totalFunnelCount) * 100);
+                return <li key={stage.id} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
+                  <span className="dashboard-stage-name">{stage.name}</span>
+                  <span className="dashboard-stage-track" aria-hidden="true"><span style={{ width: pct + '%', backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
+                  <strong>{count} ({pct}%)</strong>
+                </li>;
+              })}
+            </ul> : <DashboardEmptyState title="No pipeline stages yet" icon={Layers}>Your configured stages will appear here.</DashboardEmptyState>}
+            <div className="dashboard-panel-footer"><span>{availablePipelines[0]?.name || 'Sales'} pipeline</span><button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('pipeline', pipelineId)}>View board <ArrowRight size={16} aria-hidden="true" /></button></div>
+          </DashboardPanel>
+        </div>
+
+        <div className="dashboard-table-section">
+          <DashboardPanel title="Sales Rep Pacing & Rebuys" description="Track monthly won revenue vs target, follow-up discipline, and recurring customer renewals"
+            action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('employees')}>Manage targets <ArrowRight size={15} aria-hidden="true" /></button>}>
+            {repPacingRows.length > 0 ? <div className="dashboard-table-wrap">
+              <table className="dashboard-pacing-table">
+                <thead>
+                  <tr>
+                    <th>Sales Rep</th>
+                    <th className="is-num">Assigned Leads</th>
+                    <th className="is-num">Open Deals</th>
+                    <th className="is-num">Won (Month) vs Target</th>
+                    <th className="is-num">Overdue</th>
+                    <th className="is-num">Rebuys Due</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {repPacingRows.map(({ rep, stat }) => {
+                    const target = Number(rep.monthlyTarget ?? stat.monthlyTarget) || 0;
+                    const wonMonth = Number(stat.monthlyWonRevenue || 0);
+                    const pct = target > 0 ? Math.round((wonMonth / target) * 100) : null;
+                    const overdueCount = Number(stat.overdueCount || 0);
+                    const rebuysDue = Number(stat.rebuysDueCount || 0);
+                    return <tr key={rep.id}>
+                      <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}</strong><small>{rep.email}</small></div></div></td>
+                      <td className="is-num">{Number(stat.leads || 0).toLocaleString()}</td>
+                      <td className="is-num">{Number(stat.deals || 0).toLocaleString()} ({compactMoney(stat.value || 0)})</td>
+                      <td className="is-num">
+                        {compactMoney(wonMonth)}
+                        {target > 0 && <> / {compactMoney(target)} <StatusBadge tone={pct >= 100 ? 'success' : 'info'}>{pct}%</StatusBadge></>}
+                      </td>
+                      <td className="is-num">{overdueCount > 0 ? <StatusBadge tone="danger">{overdueCount} overdue</StatusBadge> : '0'}</td>
+                      <td className="is-num">{rebuysDue > 0 ? rebuysDue + ' due' : '0'}</td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div> : <DashboardEmptyState title="No active sales reps yet" icon={Users2}>Add a Sales Rep in Team Management to track pacing here.</DashboardEmptyState>}
+          </DashboardPanel>
+        </div>
+      </>
+    ) : (
+      <>
+        <div className="dashboard-metrics" aria-label="My Desk overview">
+          <MetricCard label="My pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
+            context={activeDealCount + ' active opportunities'} icon={Wallet} />
+          <MetricCard label="Revenue won (month)" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
+            context={monthlyWonCount + ' closed won this month'} icon={Trophy} progress={repTargetProgress} />
+          <MetricCard label="Due within 2 days" value={(summary.dueSoonCount || 0).toLocaleString()}
+            context="Default 2-day follow-up SLA" icon={CalendarClock}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('all'); }} />
+          <MetricCard label="Overdue follow-ups" value={(summary.myOverdueCount ?? counts.overdue ?? 0).toLocaleString()}
+            context={(summary.myOverdueCount ?? counts.overdue) ? 'Needs your attention now' : 'Your follow-ups are on track'}
+            icon={Clock} danger={(summary.myOverdueCount ?? counts.overdue ?? 0) > 0}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('overdue'); }} />
+        </div>
+
+        <div className="dashboard-grid">
+          {renderQueuePanel('My Follow-up Queue', 'Overdue, due soon, and repeat rebuy follow-ups in one list')}
+          <div className="dashboard-side-stack">
+            <DashboardPanel title="Open Deals Health" description="Spots silent deals, idle days, and missing next steps"
+              action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('pipeline', pipelineId)}>View board <ArrowRight size={15} aria-hidden="true" /></button>}>
+              {openDealsHealth.length > 0 ? <div className="dashboard-health-list">
+                {openDealsHealth.map(({ deal, health }) => (
+                  <button key={deal.id} type="button" className="dashboard-health-row" onClick={() => onOpenDrawer ? onOpenDrawer('deal', deal) : onNavigateTab('pipeline')}>
+                    <div className="dashboard-health-main">
+                      <strong>{deal.title}</strong>
+                      <span>{deal.stageName} · {compactMoney(deal.value)} · {health.idleDays != null ? health.idleDays + 'd idle' : 'New'} · {health.nextLabel}</span>
                     </div>
-                  </li>;
-                })}
-              </ul>
-            </> : <DashboardEmptyState title="All clear in this queue" icon={CheckCircle2}>No items in this category need your attention.</DashboardEmptyState>}
-          </> : activityItems.length ? <ul className="dashboard-activity-list">
-            {activityItems.map(activity => <li key={activity.id}><span className="dashboard-activity-icon"><Clock size={16} aria-hidden="true" /></span>
-              <div><strong>{activity.type}</strong><p>{activity.description}</p><span>{activity.authorName}{activity.timestamp ? ' · ' + formatDate(activity.timestamp) : ''}</span></div>
-            </li>)}
-          </ul> : <DashboardEmptyState title="No activity recorded yet" icon={Clock}>Calls, emails and customer updates will appear here.</DashboardEmptyState>}
-        <div className="dashboard-pagination"><RecordPagination page={page} retryLabel="Try again" label={activeViewMode === 'queue' ? 'work items' : 'activities'} /></div>
-      </DashboardPanel>
-      <DashboardPanel title="Pipeline overview" description="Opportunity distribution by stage" className="dashboard-pipeline" action={<Layers size={18} aria-hidden="true" />}>
-        <div className="dashboard-pipeline-scope">
-          <span className="font-semibold text-xs text-[#1D4E63]">{availablePipelines[0]?.name || 'Sales'}</span>
-          <StatusBadge>{pipelineDealCount.toLocaleString()} total</StatusBadge>
+                    <StatusBadge tone={health.tone}>{health.badge}</StatusBadge>
+                  </button>
+                ))}
+              </div> : <DashboardEmptyState title="No active deals yet" icon={Layers}>Deals you own will surface idle and next-step alerts here.</DashboardEmptyState>}
+            </DashboardPanel>
+
+            <DashboardPanel title="Today’s Outreach & Rebuys" description="Recorded activity today" action={<StatusBadge>Today</StatusBadge>}>
+              <dl className="dashboard-outreach-list">
+                {[[Phone, 'Outbound calls', summary.outboundCalls], [Mail, 'Outbound emails', summary.outboundEmails], [Package, 'Samples dispatched', summary.samplesSent]].map(([Icon, label, count]) => <div key={label}>
+                  <dt><Icon size={17} strokeWidth={1.7} aria-hidden="true" />{label}</dt><dd>{(count || 0).toLocaleString()}</dd>
+                </div>)}
+              </dl>
+              <button type="button" className={'dashboard-renewal-note' + (summary.renewalsDueCount ? ' has-renewals' : '')}
+                onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('renewals'); }}>
+                <RefreshCw size={17} aria-hidden="true" /><span>{summary.renewalsDueCount ? summary.renewalsDueCount + ' recurring orders need follow-up' : 'No recurring orders due'}</span><ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </DashboardPanel>
+          </div>
         </div>
-        {stageRows.length ? <ul className="dashboard-stage-list">
-          {stageRows.map(({ stage, count, value }) => <li key={stage.id} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
-            <span className="dashboard-stage-name">{stage.name}</span>
-            <span className="dashboard-stage-track" aria-hidden="true"><span style={{ width: count / maxStageCount * 100 + '%', backgroundColor: stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)' }} /></span>
-            <strong>{count.toLocaleString()}</strong>
-          </li>)}
-        </ul> : <DashboardEmptyState title="No pipeline stages yet" icon={Layers}>Your configured stages will appear here.</DashboardEmptyState>}
-        <div className="dashboard-panel-footer"><span>Counts for selected pipeline</span><button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('pipeline', pipelineId)}>View board <ArrowRight size={16} aria-hidden="true" /></button></div>
-      </DashboardPanel>
-      <DashboardPanel title="Your follow-ups" description="Pending tasks assigned to you" className="dashboard-tasks"
-        action={<StatusBadge>{taskPage.loading ? <Skeleton className="h-4 w-16" /> : (showMockData ? taskPage.total : taskItems.length) + ' pending'}</StatusBadge>}>
-        {taskPage.loading ? <DashboardQueueSkeleton followups />
-          : taskPage.error ? null : taskItems.length ? <ul className="dashboard-task-list">
-            {taskItems.map(task => <li key={task.id}>
-              {isRecurringTask(task) ? <button type="button" className="dashboard-text-button" onClick={() => onOpenRecurringTask?.(task)}>Update cycle</button> : <input type="checkbox" checked={completingTasks.has(task.id)} disabled={!onUpdateTask || busyActions.has('task-' + task.id)}
-                aria-label={'Mark ' + task.title + ' complete'} onChange={() => completeTask(task)} />}
-              <button type="button" className="dashboard-task-detail" onClick={() => onNavigateTab('tasks')}><strong>{task.title}</strong><span>{task.linkedTitle || task.type || 'Follow-up'}</span></button>
-              <span className={'dashboard-task-date' + (task.dueDate?.slice(0, 10) < getLocalDateInputValue() ? ' is-overdue' : '')}>{taskDueLabel(task.dueDate)}</span>
-            </li>)}
-          </ul> : <DashboardEmptyState title="You’re all caught up" icon={CheckCircle2}>Your pending follow-ups will appear here.</DashboardEmptyState>}
-        <div className="dashboard-pagination"><RecordPagination page={taskPage} label="follow-ups" /></div>
-      </DashboardPanel>
-      <DashboardPanel title="Today’s outreach" description="Recorded sales activity today" className="dashboard-outreach" action={<StatusBadge>Today</StatusBadge>}>
-        <dl className="dashboard-outreach-list">
-          {[[Phone, 'Outbound calls', summary.outboundCalls], [Mail, 'Outbound emails', summary.outboundEmails], [Package, 'Samples dispatched', summary.samplesSent]].map(([Icon, label, count]) => <div key={label}>
-            <dt><Icon size={17} strokeWidth={1.7} aria-hidden="true" />{label}</dt><dd>{(count || 0).toLocaleString()}</dd>
-          </div>)}
-        </dl>
-        <button type="button" className={'dashboard-renewal-note' + (summary.renewalsDueCount ? ' has-renewals' : '')} onClick={showRenewals}>
-          <RefreshCw size={17} aria-hidden="true" /><span>{summary.renewalsDueCount ? summary.renewalsDueCount + ' recurring orders need follow-up' : 'No recurring orders due'}</span><ArrowRight size={16} aria-hidden="true" />
-        </button>
-        {summary.renewalsDueCount > 0 && <p className="dashboard-renewal-value">Renewal pipeline: {money(summary.renewalsDueValue)}</p>}
-      </DashboardPanel>
+      </>
+    )}
+
+    <div className="dashboard-footer">
+      <span>{isManagerView ? 'Team Pulse · All pipelines' : 'My Desk · Assigned pipeline'}</span>
+      <span>{(summary.totalLeads || 0).toLocaleString()} leads · {(summary.outboundLeadsCount || 0).toLocaleString()} outbound</span>
     </div>
-    <div className="dashboard-footer"><span>Workspace overview · All pipelines</span><span>{(summary.totalLeads || 0).toLocaleString()} leads · {(summary.outboundLeadsCount || 0).toLocaleString()} outbound</span></div>
   </div>;
 };

@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
+const port = process.env.PLAYWRIGHT_PORT || '3000';
+const baseURL = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 30 * 1000,
@@ -12,7 +15,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL,
     trace: 'on-first-retry',
     headless: true,
   },
@@ -28,7 +31,8 @@ export default defineConfig({
   webServer: {
     command: 'node backend/server.js',
     cwd: fileURLToPath(new URL('.', import.meta.url)),
-    url: 'http://localhost:3000',
+    env: { ...process.env, PORT: port },
+    url: baseURL,
     reuseExistingServer: true,
     timeout: 120 * 1000,
   },

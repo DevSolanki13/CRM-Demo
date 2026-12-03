@@ -172,7 +172,7 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
       req.body.ownerId = null;
       req.body.ownerName = null;
     } else {
-      await assignOwner(req.body, req.user, !id);
+      await assignOwner(req.body, req.user, !id, resource === 'leads');
     }
   }
   if (!id && req.method === 'POST' && !['pipelines', 'attachments'].includes(resource)) req.body.id = randomUUID();
@@ -182,17 +182,26 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
   next();
 });
 
-async function assignOwner(body, user, creating) {
+async function assignOwner(body, user, creating, salesRepOnly = false) {
   if (!managed(user)) {
     body.ownerId = user.id;
     body.ownerName = user.name;
     if ('assignedToId' in body) body.assignedToId = user.id;
     if ('assignedToName' in body) body.assignedToName = user.name;
   } else if (creating || 'ownerId' in body || 'assignedToId' in body) {
-    const owner = await prisma.user.findFirst({ where: {
-      id: body.ownerId || body.assignedToId || user.id, active: true,
-    }, select: { id: true, name: true } });
-    if (!owner) fail(400, 'Choose an active record owner');
+    const requestedId = body.ownerId || body.assignedToId;
+    const hasSalesRep = salesRepOnly && await prisma.user.count({ where: { active: true, role: 'Sales Rep' } }) > 0;
+    const owner = hasSalesRep
+      ? await prisma.user.findFirst({
+          where: requestedId ? { id: requestedId, active: true, role: 'Sales Rep' } : { active: true, role: 'Sales Rep' },
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true },
+        })
+      : await prisma.user.findFirst({
+          where: { id: requestedId || user.id, active: true },
+          select: { id: true, name: true },
+        });
+    if (!owner) fail(400, hasSalesRep ? 'Leads must be assigned to an active Sales Rep' : 'Choose an active record owner');
     body.ownerId = owner.id;
     body.ownerName = owner.name;
     if ('assignedToId' in body) body.assignedToId = owner.id;
