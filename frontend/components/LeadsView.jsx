@@ -845,7 +845,7 @@ export const LeadsView = ({
                           <p className="font-bold text-xs text-[#12161C]">No leads match your active filters</p>
                           <p className="text-[11px] text-[#5B6472]">Try clearing search or switch to another filter chip.</p>
                           <button
-                            onClick={handleOpenAddModal}
+                            onClick={() => handleOpenAddModal(false)}
                             className="mt-1 px-3 py-1.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" />

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { getLocalDateInputValue, getLocalDateInputValueAfterDays } from '../frontend/utils/crmHelpers.js';
 
 // Intercept every API call: these UI regression checks never mutate workspace data.
-async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = false, shared = false, failSwitch = false, approvalConflict = false } = {}) {
+async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = false, emptyLeads = false, shared = false, failSwitch = false, approvalConflict = false } = {}) {
   const today = getLocalDateInputValue();
   const user = { id: 'user-dev', name: 'Dev Solanki', email: 'dev@example.test', role, active: true };
   const accounts = [user,
@@ -22,7 +22,7 @@ async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = 
   const deal = { id: 'deal-1', title: 'Website redesign', companyName: 'Acme Technologies', value: 420000, stageId: 'stage-new', stageName: 'New Lead', pipelineId: 'pipeline-sales', status: 'Active', ownerId: user.id, expectedCloseDate: today, lastActivityDate: today, daysInStage: 1, customFields: {} };
   const state = {
     branding: { appName: 'ClientDesk', primaryColor: '#111111', currency: 'INR', customFields: {} },
-    users: accounts, leads: [{ id: 'lead-1', title: 'Acme inquiry', contactName: 'Maya Shah', companyName: 'Acme Technologies', ownerId: user.id, status: 'New', source: 'Website' }],
+    users: accounts, leads: emptyLeads ? [] : [{ id: 'lead-1', title: 'Acme inquiry', contactName: 'Maya Shah', companyName: 'Acme Technologies', ownerId: user.id, status: 'New', source: 'Website' }],
     deals: [deal], tasks, stages, activities: [], contacts: [], companies: [], notes: [], stageGateChecks: [], auditLogs: [],
     pipelines: [{ id: 'pipeline-sales', name: 'Sales', active: true }, { id: 'pipeline-custom', name: 'Custom pipeline', active: true }],
   };
@@ -102,7 +102,7 @@ async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = 
         items = getQueue().filter(item => category === 'all' || item.type === category);
       } else if (resource === 'tasks') items = empty ? [] : tasks.filter(task => task.status === 'pending' && task.type !== 'Approval');
       else if (resource === 'activities') items = empty ? [] : [{ id: 'activity-1', type: 'Outbound Call', description: 'Spoke with Acme procurement.', timestamp: today, authorName: user.name }];
-      else if (resource === 'leads') items = params.has('q') ? [{ ...state.leads[0], id: 'lead-outside-initial-page', title: 'Server search result' }] : state.leads;
+      else if (resource === 'leads') items = params.has('q') && state.leads.length ? [{ ...state.leads[0], id: 'lead-outside-initial-page', title: 'Server search result' }] : state.leads;
       else if (resource === 'deals') items = params.has('q') || params.get('pipeline') === 'pipeline-custom' ? [] : [deal];
       if (params.has('id')) items = items.filter(item => item.id === params.get('id'));
       return send({ items, total: items.length, facets: {}, stageTotals: [], nextCursor: null });
@@ -220,6 +220,23 @@ test('Add Lead opens the existing form and keyboard search queries records beyon
   await expect(page.getByRole('region', { name: 'Search results' })).toContainText('Server search result');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Search results' })).toHaveCount(0);
+});
+
+test('empty lead results open a regular lead form without serializing the click event', async ({ page }) => {
+  const { writes } = await mockDashboard(page, { emptyLeads: true });
+  await page.goto('/leads/new');
+  await page.getByPlaceholder('Search name, contact or company').fill('no matching lead');
+  await page.getByRole('button', { name: 'Create New Lead', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Create New Lead Opportunity' })).toBeVisible();
+
+  const form = page.locator('form').filter({ has: page.getByPlaceholder('e.g. AeroTech Circuit Thermal Pads Supply') });
+  await form.getByPlaceholder('e.g. AeroTech Circuit Thermal Pads Supply').fill('Regression lead');
+  await form.getByPlaceholder('e.g. David Miller').fill('Regression contact');
+  await form.getByRole('button', { name: 'Save Lead', exact: true }).click();
+  await expect.poll(() => writes.find(write => write.path === '/api/leads')?.body).toMatchObject({
+    title: 'Regression lead',
+    isRecurring: false,
+  });
 });
 
 test('mobile My Desk layout stays within the viewport and hides admin controls', async ({ page }) => {
