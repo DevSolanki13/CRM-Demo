@@ -1,0 +1,242 @@
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload, X } from 'lucide-react';
+import { previewNonRecurringLeadImport } from '../api/crmClient.js';
+import { parseNonRecurringLeadWorkbook } from '../utils/nonRecurringLeadWorkbook.js';
+import { downloadLeadImportTemplate, formatLeadImportError } from '../utils/leadWorkbook.js';
+import { LeadImportPreviewTable } from './LeadImportPreviewTable.jsx';
+
+function Summary({ stats, completed }) {
+  const entries = [
+    ['Total rows', stats.totalRows],
+    [completed ? 'Imported' : 'Ready to import', completed ? stats.successfullyImported : stats.readyToImport],
+    ['Duplicate rows', stats.duplicateEntriesInWorkbook],
+    ['Already exist', stats.alreadyExisting],
+    ['Invalid or empty', stats.invalidRows],
+    ...(stats.missingOwnerRows ? [['Missing owner', stats.missingOwnerRows]] : []),
+    ...(stats.unmatchedOwnerRows ? [['Owner account not found', stats.unmatchedOwnerRows]] : []),
+    ...(completed ? [
+      ['Failed', stats.failedRecords],
+      ['Follow-up setup failures', stats.followUpFailures],
+    ] : []),
+  ];
+
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-[#F6F7F8] p-4 sm:grid-cols-3">
+      {entries.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-[10px] font-semibold text-[#5B6472]">{label}</dt>
+          <dd className="mt-0.5 text-sm font-bold tabular-nums text-[#12161C]">{Number(value || 0).toLocaleString()}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function NonRecurringLeadImportModal({ isOpen, onClose, onImport, onImported }) {
+  const inputRef = useRef(null);
+  const dialogRef = useRef(null);
+  const busyRef = useRef(false);
+  const [fileName, setFileName] = useState('');
+  const [rows, setRows] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  busyRef.current = busy;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const previousFocus = document.activeElement;
+    const focusable = () => [...(dialogRef.current?.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) || [])];
+    focusable()[0]?.focus();
+    const handleKeyDown = event => {
+      if (event.key === 'Escape' && !busyRef.current) {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const elements = focusable();
+      if (!elements.length) return;
+      if (event.shiftKey && document.activeElement === elements[0]) {
+        event.preventDefault();
+        elements.at(-1).focus();
+      } else if (!event.shiftKey && document.activeElement === elements.at(-1)) {
+        event.preventDefault();
+        elements[0].focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus?.();
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleFile = async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setFileName(file.name);
+    setRows([]);
+    setPreview(null);
+    setResult(null);
+    setError('');
+    setBusy(true);
+    try {
+      const importedRows = await parseNonRecurringLeadWorkbook(file);
+      setRows(importedRows);
+      setPreview(await previewNonRecurringLeadImport(importedRows));
+    } catch (readError) {
+      setError(formatLeadImportError(readError, 'Could not read this workbook.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    setError('');
+    setBusy(true);
+    setIsDownloadingTemplate(true);
+    try {
+      await downloadLeadImportTemplate('nonRecurring');
+    } catch (downloadError) {
+      setError(formatLeadImportError(downloadError, 'Could not download the workbook template.'));
+    } finally {
+      setIsDownloadingTemplate(false);
+      setBusy(false);
+    }
+  };
+
+  const handleImport = async () => {
+    if (!rows.length || !onImport) return;
+    setError('');
+    setBusy(true);
+    try {
+      const imported = await onImport(rows);
+      setResult(imported);
+      onImported?.(imported);
+    } catch (importError) {
+      setError(formatLeadImportError(importError, 'Import failed. No lead changes were made.'));
+      if (importError.stats) setResult({ rows: preview?.rows || [], stats: importError.stats });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stats = result?.stats || preview?.stats;
+  const reset = () => {
+    setFileName('');
+    setRows([]);
+    setPreview(null);
+    setResult(null);
+    setError('');
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 sm:p-5"
+      onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="non-recurring-import-title"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E3E6EA] bg-white text-[#12161C] shadow-[0_8px_24px_rgba(18,22,28,0.16)]">
+        <header className="flex items-center justify-between border-b border-[#E3E6EA] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFF6F9] text-[#1D4E63]">
+              <FileSpreadsheet size={18} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="non-recurring-import-title" className="text-sm font-bold">Import non-recurring leads</h2>
+              <p className="mt-0.5 text-[11px] text-[#5B6472]">Add customer records from a workbook.</p>
+            </div>
+          </div>
+          <button type="button" aria-label="Close import dialog" onClick={onClose} disabled={busy}
+            className="rounded-lg p-2 text-[#5B6472] hover:bg-[#F6F7F8] hover:text-[#12161C] focus-visible:outline-2 focus-visible:outline-[#1D4E63] disabled:opacity-40">
+            <X size={17} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="space-y-4 overflow-y-auto p-5">
+          <div className="flex flex-col gap-3 rounded-xl border border-[#E3E6EA] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold">Workbook</p>
+              <p className="mt-1 text-[11px] text-[#5B6472]">
+                Use Company Name and provide an owner name that matches an active CRM account on every row. Extra columns are saved as custom lead fields.
+              </p>
+              {fileName && <p className="mt-1 truncate text-[11px] font-medium text-[#1D4E63]">{fileName}</p>}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4E63] hover:bg-[#EFF6F9] focus-within:outline-2 focus-within:outline-[#1D4E63]">
+                <Upload size={14} aria-hidden="true" />
+                Choose file
+                <input ref={inputRef} type="file" accept=".xlsx,.xls" aria-label="Choose an Excel workbook"
+                  onChange={handleFile} disabled={busy} className="sr-only" />
+              </label>
+              <button type="button" onClick={handleDownloadTemplate} disabled={busy}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4E63] hover:bg-[#EFF6F9] disabled:opacity-50">
+                <Download size={14} aria-hidden="true" />
+                {isDownloadingTemplate ? 'Preparing…' : 'Download template'}
+              </button>
+            </div>
+          </div>
+
+          {error && <p role="alert" className="flex items-start gap-2 rounded-xl border border-[#F4C4C1] bg-[#FDF2F1] p-3 text-xs font-medium text-[#922D27]">
+            <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />{error}
+          </p>}
+
+          {stats && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold">{result ? 'Import results' : 'Preview'}</h3>
+                {result?.stats.successfullyImported > 0 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#255B40]">
+                  <CheckCircle2 size={14} aria-hidden="true" />Saved as non-recurring leads
+                </span>}
+              </div>
+              <Summary stats={stats} completed={Boolean(result)} />
+              {stats.missingOwnerRows > 0 && (
+                <p role="status" className="text-[11px] text-[#922D27]">
+                  Rows without an owner name cannot be imported. Add a name in Assigned To, Owner Name, Person Name, or Sales Rep.
+                </p>
+              )}
+              {stats.unmatchedOwnerRows > 0 && (
+                <p role="status" className="text-[11px] text-[#922D27]">
+                  Owner names must match an active CRM account. Add or activate that account, or correct the workbook name before importing.
+                </p>
+              )}
+              {stats.followUpFailures > 0 && (
+                <p role="alert" className="text-[11px] text-[#922D27]">
+                  Leads were saved, but follow-up setup failed for {stats.followUpFailures} item(s).
+                </p>
+              )}
+              <LeadImportPreviewTable importType="nonRecurring"
+                rows={result?.rows || preview?.rows || []} result={result} />
+            </div>
+          )}
+        </div>
+
+        <footer className="flex flex-col-reverse gap-2 border-t border-[#E3E6EA] bg-[#F6F7F8] px-5 py-4 sm:flex-row sm:justify-end">
+          {result ? (
+            <>
+              <button type="button" onClick={reset} className="rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4E63]">
+                Import another workbook
+              </button>
+              <button type="button" onClick={onClose} className="rounded-lg bg-[#1D4E63] px-3 py-2 text-xs font-bold text-white">Done</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#5B6472]">Cancel</button>
+              <button type="button" onClick={handleImport} disabled={busy || !preview?.stats.readyToImport || !onImport}
+                className="rounded-lg bg-[#1D4E63] px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                {busy ? 'Working…' : `Import ${preview?.stats.readyToImport?.toLocaleString() || 0}`}
+              </button>
+            </>
+          )}
+        </footer>
+      </section>
+    </div>
+  );
+}

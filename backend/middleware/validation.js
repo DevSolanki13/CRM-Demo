@@ -133,12 +133,20 @@ export const recurrenceControlSchema = z.object({
   paused: z.boolean(), reason: z.string().trim().min(5).max(1000),
 }).strict();
 
+const importCustomFieldsSchema = z.record(
+  z.string().min(1).max(100),
+  z.string().max(2000)
+).refine(fields => Object.keys(fields).length <= 50, 'A row can contain at most 50 additional fields.');
+
 const recurringLeadImportRowSchema = z.object({
   companyName: z.string().max(300).nullable(),
   contactName: z.string().max(400).nullable().optional().default(null),
   contactEmail: z.string().max(320).nullable().optional().default(null),
   contactPhone: z.string().max(100).nullable().optional().default(null),
   alternatePhone: z.string().max(100).nullable().optional().default(null),
+  productName: z.string().max(300).nullable().optional().default(null),
+  ownerName: z.string().max(120).nullable().optional().default(null),
+  customFields: importCustomFieldsSchema.optional().default({}),
 }).strict();
 
 export const recurringLeadImportSchema = z.object({
@@ -149,6 +157,21 @@ export const recurringLeadImportSchema = z.object({
     days: z.array(z.number().int().min(1).max(31)).max(31).optional().default([]),
     ownerId: z.string().min(1).optional(),
   }).optional(),
+}).strict();
+
+const nonRecurringLeadImportRowSchema = z.object({
+  companyName: z.string().max(300).nullable(),
+  contactName: z.string().max(400).nullable().optional().default(null),
+  contactEmail: z.string().max(320).nullable().optional().default(null),
+  contactPhone: z.string().max(100).nullable().optional().default(null),
+  alternatePhone: z.string().max(100).nullable().optional().default(null),
+  productName: z.string().max(300).nullable().optional().default(null),
+  ownerName: z.string().max(120).nullable().optional().default(null),
+  customFields: importCustomFieldsSchema.optional().default({}),
+}).strict();
+
+export const nonRecurringLeadImportSchema = z.object({
+  rows: z.array(nonRecurringLeadImportRowSchema).max(10000, 'A workbook can contain at most 10,000 rows.'),
 }).strict();
 
 export const clearRecurringLeadsSchema = z.object({

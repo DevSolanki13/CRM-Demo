@@ -21,6 +21,9 @@ export const EmployeesView = ({
   const [editingUser, setEditingUser] = useState(null);
   const [invitation, setInvitation] = useState(null);
   const [creatingInvitation, setCreatingInvitation] = useState(false);
+  const [showInactiveUsers, setShowInactiveUsers] = useState(false);
+  const inactiveUserCount = users.filter(user => user.active === false).length;
+  const visibleUsers = showInactiveUsers ? users : users.filter(user => user.active !== false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -97,20 +100,28 @@ export const EmployeesView = ({
           </p>
         </div>
 
-        {currentUser.role === 'Admin' && (
-          <button
-            onClick={handleOpenAdd}
-            className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
-          >
-            <Plus className="w-4 h-4 text-white" />
-            <span>Add Team Member</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {inactiveUserCount > 0 && currentUser.role === 'Admin' && (
+            <button type="button" onClick={() => setShowInactiveUsers(value => !value)}
+              className="rounded-xl border border-[#E3E6EA] px-4 py-2 text-xs font-semibold text-[#5B6472] hover:bg-[#F6F7F8]">
+              {showInactiveUsers ? 'Hide inactive accounts' : `Show inactive accounts (${inactiveUserCount})`}
+            </button>
+          )}
+          {currentUser.role === 'Admin' && (
+            <button
+              onClick={handleOpenAdd}
+              className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
+            >
+              <Plus className="w-4 h-4 text-white" />
+              <span>Add Team Member</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Team Member Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {users.map(u => {
+        {visibleUsers.map(u => {
           const empLeads = leads.filter(l => l.ownerId === u.id);
           const empDeals = deals.filter(d => d.ownerId === u.id);
           const workload = ownerStats.find(row => row.id === u.id);
@@ -131,7 +142,10 @@ export const EmployeesView = ({
                       className="w-10 h-10 rounded-full object-cover ring-2 ring-[#E3E6EA]" 
                     />
                     <div>
-                      <h3 className="font-display font-bold text-sm text-[#12161C]">{u.name}</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display font-bold text-sm text-[#12161C]">{u.name}</h3>
+                        {u.active === false && <span className="rounded-full bg-[#F6F7F8] px-2 py-0.5 text-[9px] font-semibold text-[#5B6472]">Inactive</span>}
+                      </div>
                       <div className="text-[11px] text-[#5B6472] font-mono">{u.email}</div>
                     </div>
                   </div>

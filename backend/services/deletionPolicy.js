@@ -15,23 +15,26 @@ export async function deleteUnlinkedCustomerRecord(tx, type, id) {
   if (type === 'Deal') await tx.$queryRaw`SELECT id FROM "Deal" WHERE id = ${id} FOR UPDATE`;
   const record = await model.findUnique({ where: { id } });
   if (!record) return false;
-  const linked = await Promise.all([
-    tx.task.count({ where: { linkedType: type, linkedId: id } }),
-    tx.note.count({ where: { linkedType: type, linkedId: id } }),
-    tx.activity.count({ where: { linkedType: type, linkedId: id } }),
-    tx.attachment.count({ where: { recordType: type, recordId: id, deletedAt: null } }),
-    ...(type === 'Company' ? [
-      tx.contact.count({ where: { companyId: id } }),
-      tx.deal.count({ where: { companyId: id } }),
-    ] : []),
-    ...(type === 'Contact' ? [tx.deal.count({ where: { contactId: id } })] : []),
-    ...(type === 'Lead' ? [tx.deal.count({ where: { leadId: id } }), tx.leadRecurrenceCycle.count({ where: { leadId: id } })] : []),
-    ...(type === 'Deal' ? [
-      tx.deal.count({ where: { parentDealId: id } }),
-      tx.stageGateCheck.count({ where: { dealId: id } }),
-      tx.leadRecurrenceCycle.count({ where: { confirmedDealId: id } }),
-    ] : []),
-  ]);
+  const linked = [
+    await tx.task.count({ where: { linkedType: type, linkedId: id } }),
+    await tx.note.count({ where: { linkedType: type, linkedId: id } }),
+    await tx.activity.count({ where: { linkedType: type, linkedId: id } }),
+    await tx.attachment.count({ where: { recordType: type, recordId: id, deletedAt: null } }),
+  ];
+  if (type === 'Company') {
+    linked.push(await tx.contact.count({ where: { companyId: id } }));
+    linked.push(await tx.deal.count({ where: { companyId: id } }));
+  }
+  if (type === 'Contact') linked.push(await tx.deal.count({ where: { contactId: id } }));
+  if (type === 'Lead') {
+    linked.push(await tx.deal.count({ where: { leadId: id } }));
+    linked.push(await tx.leadRecurrenceCycle.count({ where: { leadId: id } }));
+  }
+  if (type === 'Deal') {
+    linked.push(await tx.deal.count({ where: { parentDealId: id } }));
+    linked.push(await tx.stageGateCheck.count({ where: { dealId: id } }));
+    linked.push(await tx.leadRecurrenceCycle.count({ where: { confirmedDealId: id } }));
+  }
   if (linked.some(Boolean)) {
     throw conflict(`${type} has related records or history. Reassign them before deleting it.`);
   }

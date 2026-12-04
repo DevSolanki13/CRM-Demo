@@ -5,11 +5,12 @@ import { authorizeCRM } from '../backend/auth/permissions.js';
 import {
   clearRecurringLeads,
   classifyRecurringLeadImport,
+  deleteLead,
   getRecurringLeadTitle,
   importRecurringLeads,
   previewRecurringLeadImport,
 } from '../backend/services/leadService.js';
-import { clearRecurringLeadsSchema, validatedInput } from '../backend/middleware/validation.js';
+import { clearRecurringLeadsSchema, recurringLeadImportSchema, validatedInput } from '../backend/middleware/validation.js';
 import { prisma } from '../backend/prisma.js';
 import { getDefaultLeadRecurrenceDate, shiftDate } from '../shared/leadRecurrence.js';
 import { parseRecurringLeadWorkbook } from '../frontend/utils/recurringLeadWorkbook.js';
@@ -63,21 +64,56 @@ describe('recurring lead workbook import', () => {
       .toBe('Acme Ltd');
   });
 
+  it('assigns every recurring row to an active owner and rejects unmatched names', () => {
+    const defaultOwner = { id: 'admin-apruv', name: 'Apruv', role: 'Admin', active: true };
+    const workbookOwner = { id: 'rep-vijay', name: 'Vijay', role: 'Sales Rep', active: true };
+    const preview = classifyRecurringLeadImport([
+      { companyName: 'Default Owner Ltd' },
+      { companyName: 'Named Owner Ltd', ownerName: 'Vijay sir' },
+      { companyName: 'Unmatched Owner Ltd', ownerName: 'Workbook Owner' },
+    ], [], [defaultOwner, workbookOwner], defaultOwner);
+
+    expect(preview.rows.map(row => ({ ownerId: row.ownerId, ownerName: row.ownerName }))).toEqual([
+      { ownerId: 'admin-apruv', ownerName: 'Apruv' },
+      { ownerId: 'rep-vijay', ownerName: 'Vijay' },
+      { ownerId: null, ownerName: 'Workbook Owner' },
+    ]);
+    expect(preview.rows.map(row => row.status)).toEqual(['ready', 'ready', 'invalid']);
+    expect(preview.rows[2]).toMatchObject({ validationIssue: 'owner-unmatched' });
+    expect(preview.stats).toMatchObject({ readyToImport: 2, invalidRows: 1, unmatchedOwnerRows: 1 });
+
+    const missingDefaultOwner = classifyRecurringLeadImport(
+      [{ companyName: 'No Apruv Ltd' }],
+      [],
+      [workbookOwner],
+      null
+    );
+    expect(missingDefaultOwner.rows[0]).toMatchObject({
+      status: 'invalid',
+      ownerId: null,
+      validationIssue: 'default-owner-unavailable',
+    });
+    expect(missingDefaultOwner.stats.defaultOwnerUnavailableRows).toBe(1);
+  });
+
   it.each(['xlsx', 'xls'])('reads the Name column and empty rows from .%s workbooks', async extension => {
     const file = workbookFile(extension, [
-      ['Company', ' NAME ', 'First Name', 'Last Name', 'Email', 'Phone', 'Mobile Phone'],
-      ['source', ' Acme Ltd ', 'Ada', 'Lovelace', 'ada@example.com', '555-0101', '555-0102'],
-      [null, null, null, null, null, null, null],
-      ['source', 'Beta Ltd', 'Grace', 'Hopper', 'grace@example.com', '555-0111', '555-0112'],
+      ['Source', ' NAME ', 'First Name', 'Last Name', 'Email', 'Phone', 'Mobile Phone', 'Industry', 'Assigned To'],
+      ['Website', ' Acme Ltd ', 'Ada', 'Lovelace', 'ada@example.com', '555-0101', '555-0102', 'Technology', 'Vijay sir'],
+      [null, null, null, null, null, null, null, null, null],
+      ['Referral', 'Beta Ltd', 'Grace', 'Hopper', 'grace@example.com', '555-0111', '555-0112', 'Retail', 'Ashutosh sir'],
     ]);
 
     await expect(parseRecurringLeadWorkbook(file)).resolves.toEqual([
       {
-        companyName: ' Acme Ltd ',
+        companyName: 'Acme Ltd',
         contactName: 'Ada Lovelace',
         contactEmail: 'ada@example.com',
         contactPhone: '555-0101',
         alternatePhone: '555-0102',
+        productName: null,
+        ownerName: 'Vijay sir',
+        customFields: { Source: 'Website', Industry: 'Technology' },
       },
       {
         companyName: null,
@@ -85,6 +121,9 @@ describe('recurring lead workbook import', () => {
         contactEmail: null,
         contactPhone: null,
         alternatePhone: null,
+        productName: null,
+        ownerName: null,
+        customFields: {},
       },
       {
         companyName: 'Beta Ltd',
@@ -92,6 +131,9 @@ describe('recurring lead workbook import', () => {
         contactEmail: 'grace@example.com',
         contactPhone: '555-0111',
         alternatePhone: '555-0112',
+        productName: null,
+        ownerName: 'Ashutosh sir',
+        customFields: { Source: 'Referral', Industry: 'Retail' },
       },
     ]);
   });
@@ -111,6 +153,15 @@ describe('recurring lead workbook import', () => {
     await expect(parseRecurringLeadWorkbook(missingCompanyName)).rejects.toThrow('in any worksheet');
   });
 
+  it('accepts additional custom fields within the import limits', () => {
+    expect(recurringLeadImportSchema.safeParse({
+      rows: [{ companyName: 'Acme Ltd', customFields: { Region: 'South' } }],
+    }).success).toBe(true);
+    expect(recurringLeadImportSchema.safeParse({
+      rows: [{ companyName: 'Acme Ltd', customFields: { Region: 'x'.repeat(2001) } }],
+    }).success).toBe(false);
+  });
+
   it('finds the data worksheet even when it is not named Sheet1 or the first tab', async () => {
     const file = workbookFile(
       'xlsx',
@@ -125,6 +176,9 @@ describe('recurring lead workbook import', () => {
       contactEmail: 'ada@example.com',
       contactPhone: null,
       alternatePhone: null,
+      productName: null,
+      ownerName: null,
+      customFields: {},
     }]);
   });
 
@@ -140,10 +194,14 @@ describe('recurring lead workbook import', () => {
       contactEmail: 'ada@example.com',
       contactPhone: '555-0101',
       alternatePhone: '555-0102',
+      productName: null,
+      ownerName: null,
+      customFields: {},
     }]);
   });
 
   it('trims names and classifies workbook and existing recurring duplicates case-insensitively', () => {
+    const defaultOwner = { id: 'admin-apruv', name: 'Apruv', role: 'Admin', active: true };
     const preview = classifyRecurringLeadImport(
       [
         { companyName: ' Acme Ltd ', contactEmail: 'ada@example.com' },
@@ -152,7 +210,9 @@ describe('recurring lead workbook import', () => {
         { companyName: '' },
         { companyName: null },
       ],
-      [{ title: 'Known Opportunity', companyName: ' Known Company ' }]
+      [{ title: 'Known Opportunity', companyName: ' Known Company ' }],
+      [defaultOwner],
+      defaultOwner
     );
 
     expect(preview.rows.map(row => row.status)).toEqual([
@@ -265,6 +325,7 @@ describe('recurring lead workbook import', () => {
     const importName = `Bulk Import ${suffix}`;
     const parallelName = `Concurrent Import ${suffix}`;
     const existingName = `Existing Import ${suffix}`;
+    const unmatchedOwnerName = `Unmatched Owner ${suffix}`;
     const existingId = `ld-existing-import-${suffix}`;
     const rows = [
       {
@@ -273,11 +334,14 @@ describe('recurring lead workbook import', () => {
         contactEmail: ' ada@example.com ',
         contactPhone: ' 555-0101 ',
         alternatePhone: ' 555-0102 ',
+        productName: 'Product A',
+        customFields: { Region: 'South' },
       },
       { companyName: ` ${importName.toLowerCase()} ` },
       { companyName: existingName },
       { companyName: null },
       { companyName: '  ' },
+      { companyName: unmatchedOwnerName, ownerName: 'Workbook Owner' },
     ];
     try {
       await prisma.lead.create({
@@ -294,20 +358,26 @@ describe('recurring lead workbook import', () => {
 
       const result = await importRecurringLeads(rows, { id: 'u-1', name: 'Admin', role: 'Admin' });
       expect(result.stats).toMatchObject({
-        totalRows: 5,
+        totalRows: 6,
         successfullyImported: 1,
         skippedDuplicates: 2,
         duplicateEntriesInWorkbook: 1,
         alreadyExisting: 1,
-        invalidRows: 2,
+        invalidRows: 3,
+        unmatchedOwnerRows: 1,
         failedRecords: 0,
       });
       expect(result.rows.find(row => row.companyName === importName).status).toBe('imported');
+      expect(result.rows.find(row => row.companyName === unmatchedOwnerName))
+        .toMatchObject({ status: 'invalid', validationIssue: 'owner-unmatched' });
+      await expect(prisma.lead.findFirst({ where: { companyName: unmatchedOwnerName } })).resolves.toBeNull();
       expect(result.rows.find(row => row.companyName === importName)).toMatchObject({
         contactName: 'Ada Lovelace',
         contactEmail: 'ada@example.com',
         contactPhone: '555-0101',
         alternatePhone: '555-0102',
+        productName: 'Product A',
+        customFields: { Region: 'South' },
       });
 
       const saved = await prisma.lead.findMany({ where: { companyName: importName } });
@@ -329,7 +399,9 @@ describe('recurring lead workbook import', () => {
         notes: null,
         lastContactedDate: null,
         nextFollowUpDate: shiftDate(getDefaultLeadRecurrenceDate(), -10),
-        ownerId: null,
+        ownerId: expect.any(String),
+        ownerName: 'Apruv',
+        customFields: { 'Product Name': 'Product A', Region: 'South' },
       });
 
       const existing = await prisma.lead.findUnique({ where: { id: existingId } });
@@ -358,15 +430,18 @@ describe('recurring lead workbook import', () => {
       const imported = await prisma.lead.findMany({
         where: {
           OR: [
-            { title: { in: [importName, importName.toLowerCase(), parallelName] } },
-            { companyName: { in: [importName, importName.toLowerCase(), parallelName] } },
+            { title: { in: [importName, importName.toLowerCase(), parallelName, unmatchedOwnerName] } },
+            { companyName: { in: [importName, importName.toLowerCase(), parallelName, unmatchedOwnerName] } },
           ],
         },
         select: { id: true },
       });
       const ids = [...imported.map(lead => lead.id), existingId];
+      await prisma.lead.updateMany({ where: { id: { in: ids } }, data: { archivedAt: new Date() } });
+      for (const id of ids) {
+        await deleteLead(id, { id: 'u-1', name: 'Test cleanup', role: 'Admin' });
+      }
       await prisma.auditLog.deleteMany({ where: { entityId: { in: ids } } });
-      await prisma.lead.deleteMany({ where: { id: { in: ids } } });
     }
   });
 });

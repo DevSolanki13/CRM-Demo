@@ -89,12 +89,15 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
   }
   const write = !['GET', 'HEAD'].includes(req.method);
   const recurringLeadImport = resource === 'leads' && id === 'recurring-import';
+  const nonRecurringLeadImport = resource === 'leads' && id === 'non-recurring-import';
+  const leadBulkImport = recurringLeadImport || nonRecurringLeadImport;
   const known = ['state', 'branding', 'companies', 'contacts', 'leads', 'stages', 'pipelines', 'deals', 'audit-logs', 'tasks', 'notes', 'activities', 'attachments', 'users', 'stage-gate-checks', 'import', 'timeline', 'settings', 'notifications'];
   if (!known.includes(resource)) fail(404, 'API endpoint not found');
   const adminOnly = (resource === 'state' && write) || resource === 'branding' || resource === 'settings' ||
     (resource === 'stages' && write) || (resource === 'pipelines' && write) ||
     (resource === 'users' && write) || (recurringLeadImport && write);
   if (adminOnly && req.user.role !== 'Admin') fail(403, 'Administrator permission required');
+  if (nonRecurringLeadImport && write && !managed(req.user)) fail(403, 'Manager permission required');
   if (((resource === 'stage-gate-checks' && ['approve', 'reject'].includes(action)) || (resource === 'deals' && id === 'check-renewals')) && !managed(req.user)) fail(403, 'Manager permission required');
 
   // Collection reads query only the requested collection. The timeline still
@@ -115,7 +118,7 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
     return record;
   };
   const resourceType = { companies: 'Company', contacts: 'Contact', leads: 'Lead', deals: 'Deal', tasks: 'Task' }[resource];
-  const resourceRecord = resourceType && id && id !== 'check-renewals' && id !== 'duplicates' && !recurringLeadImport
+  const resourceRecord = resourceType && id && id !== 'check-renewals' && id !== 'duplicates' && !leadBulkImport
     ? await assertVisible(resourceType, id) : null;
   if (resource === 'leads' && write && req.user.role !== 'Admin') {
     const recurringRecord = resourceRecord?.isRecurring === true;
@@ -162,7 +165,7 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
     if (linkedId) await assertVisible(linkedType, linkedId);
     if (resource === 'tasks' && !managed(req.user) && (old?.type === 'Approval' || req.body.type === 'Approval' || old?.stageGateCheckId || req.body.stageGateCheckId)) fail(403, 'Approval tasks are managed by the approval workflow');
   }
-  if (['contacts', 'leads', 'deals', 'companies', 'tasks'].includes(resource) && !action && id !== 'check-renewals' && !recurringLeadImport) {
+  if (['contacts', 'leads', 'deals', 'companies', 'tasks'].includes(resource) && !action && id !== 'check-renewals' && !leadBulkImport) {
     const isRecurringLead = resource === 'leads' &&
       (req.body.isRecurring === true || resourceRecord?.isRecurring === true);
     if (isRecurringLead && !id && !req.body.ownerId) {

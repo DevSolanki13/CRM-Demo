@@ -115,6 +115,20 @@ export async function importRecurringLeads(rows, schedule) {
   })).json();
 }
 
+export async function previewNonRecurringLeadImport(rows) {
+  return (await apiFetch(`${BASE_URL}/leads/non-recurring-import/preview`, {
+    method: 'POST',
+    body: JSON.stringify({ rows }),
+  })).json();
+}
+
+export async function importNonRecurringLeads(rows) {
+  return (await apiFetch(`${BASE_URL}/leads/non-recurring-import/import`, {
+    method: 'POST',
+    body: JSON.stringify({ rows }),
+  })).json();
+}
+
 export async function fetchLeadRecurrence(id) {
   return (await apiFetch(`${BASE_URL}/leads/${encodeURIComponent(id)}/recurrence`)).json();
 }

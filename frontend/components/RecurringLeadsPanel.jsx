@@ -28,7 +28,7 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
     <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[#E3E6EA] py-2">
       <label className="min-w-[190px] flex-1"><span className="sr-only">Search recurring leads</span><input aria-label="Search recurring leads" className={`${filterClass} block w-full`} type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Search name, contact or company" /></label>
       {managed && <select aria-label="Responsible rep" className={filterClass} value={owner} onChange={event => onOwner(event.target.value)}>
-        <option value="All">Owner: All</option><option value="__unassigned">Owner: Unassigned</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>Owner: {user.name}</option>)}
+        <option value="All">Owner: All</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>Owner: {user.name}</option>)}
       </select>}
       <select aria-label="Recurring lead view" className={filterClass} value={view} onChange={event => onView(event.target.value)}>
         {views.filter(([id]) => managed || id !== 'unassigned').map(([id, label]) => <option key={id} value={id}>{label}{page.facets?.[id] != null ? ` (${page.facets[id]})` : ''}</option>)}

@@ -12,6 +12,7 @@ import {
   leadSchema,
   updateLeadSchema,
   recurringLeadImportSchema,
+  nonRecurringLeadImportSchema,
   clearRecurringLeadsSchema,
   recurrenceUpdateSchema,
   recurrenceControlSchema,
@@ -87,6 +88,8 @@ crmRouter.post('/contacts/:id/merge', validateBody(mergeCustomerSchema), crmCont
 crmRouter.post('/leads', validateBody(leadSchema), crmController.createLead);
 crmRouter.post('/leads/recurring-import/preview', validateBody(recurringLeadImportSchema), crmController.previewRecurringLeadImport);
 crmRouter.post('/leads/recurring-import/import', validateBody(recurringLeadImportSchema), crmController.importRecurringLeads);
+crmRouter.post('/leads/non-recurring-import/preview', validateBody(nonRecurringLeadImportSchema), crmController.previewNonRecurringLeadImport);
+crmRouter.post('/leads/non-recurring-import/import', validateBody(nonRecurringLeadImportSchema), crmController.importNonRecurringLeads);
 crmRouter.post('/leads/recurring-import/clear', validateBody(clearRecurringLeadsSchema), crmController.clearRecurringLeads);
 crmRouter.put('/leads/:id', validateBody(updateLeadSchema), crmController.updateLead);
 crmRouter.get('/leads/:id/history', crmController.getLeadHistory);

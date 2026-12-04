@@ -1,21 +1,12 @@
 import { Skeleton, SkeletonStatus } from './skeletons/primitives.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Upload, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload, X } from 'lucide-react';
 import { previewRecurringLeadImport } from '../api/crmClient.js';
 import { parseRecurringLeadWorkbook } from '../utils/recurringLeadWorkbook.js';
+import { downloadLeadImportTemplate, formatLeadImportError } from '../utils/leadWorkbook.js';
+import { LeadImportPreviewTable } from './LeadImportPreviewTable.jsx';
 import { LeadScheduleFields } from './LeadScheduleFields.jsx';
 import { getDefaultLeadRecurrenceDate } from '../../shared/leadRecurrence.js';
-
-const previewLimit = 250;
-
-const rowStatus = {
-  ready: { label: 'Ready', className: 'bg-[#EFF6F9] text-[#1D4E63]' },
-  imported: { label: 'Imported', className: 'bg-[#EDF7F0] text-[#255B40]' },
-  'duplicate-workbook': { label: 'Duplicate in workbook', className: 'bg-[#FEF8EC] text-[#805500]' },
-  'already-exists': { label: 'Already recurring', className: 'bg-[#FEF8EC] text-[#805500]' },
-  invalid: { label: 'Empty or invalid', className: 'bg-[#F6F7F8] text-[#5B6472]' },
-  failed: { label: 'Failed', className: 'bg-[#FDF2F1] text-[#922D27]' },
-};
 
 function Summary({ stats, completed }) {
   const values = completed
@@ -24,7 +15,9 @@ function Summary({ stats, completed }) {
         ['Imported', stats.successfullyImported],
         ['Duplicate rows', stats.duplicateEntriesInWorkbook],
         ['Already recurring', stats.alreadyExisting],
-        ['Invalid / empty', stats.invalidRows],
+        ['Invalid or empty', stats.invalidRows],
+        ...(stats.unmatchedOwnerRows ? [['Owner account not found', stats.unmatchedOwnerRows]] : []),
+        ...(stats.defaultOwnerUnavailableRows ? [['Apruv unavailable', stats.defaultOwnerUnavailableRows]] : []),
         ['Failed', stats.failedRecords],
       ]
     : [
@@ -32,7 +25,9 @@ function Summary({ stats, completed }) {
         ['Ready to import', stats.readyToImport],
         ['Duplicate rows', stats.duplicateEntriesInWorkbook],
         ['Already recurring', stats.alreadyExisting],
-        ['Invalid / empty', stats.invalidRows],
+        ['Invalid or empty', stats.invalidRows],
+        ...(stats.unmatchedOwnerRows ? [['Owner account not found', stats.unmatchedOwnerRows]] : []),
+        ...(stats.defaultOwnerUnavailableRows ? [['Apruv unavailable', stats.defaultOwnerUnavailableRows]] : []),
       ];
 
   return (
@@ -60,10 +55,15 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
   const [error, setError] = useState('');
   const [isReading, setIsReading] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
   const [schedule, setSchedule] = useState({ recurrenceDate: getDefaultLeadRecurrenceDate(), recurrenceFrequency: 'monthly', recurrenceInterval: 1, recurrenceDays: [] });
-  const [ownerId, setOwnerId] = useState('');
+  const apruvOwner = users.find(user => user.active !== false &&
+    user.role === 'Admin' && user.name?.trim().toLowerCase() === 'apruv');
+  const rowsNeedDefaultOwner = (preview?.rows || rows).some(row =>
+    (!row.status || row.status === 'ready' || row.validationIssue === 'default-owner-unavailable') &&
+    !row.ownerName?.trim());
 
-  const busy = isReading || isImporting;
+  const busy = isReading || isImporting || isDownloadingTemplate;
   busyRef.current = busy;
 
   useEffect(() => {
@@ -110,6 +110,18 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
     if (inputRef.current) inputRef.current.value = '';
   };
 
+  const handleDownloadTemplate = async () => {
+    setError('');
+    setIsDownloadingTemplate(true);
+    try {
+      await downloadLeadImportTemplate('recurring');
+    } catch (downloadError) {
+      setError(formatLeadImportError(downloadError, 'Could not download the workbook template.'));
+    } finally {
+      setIsDownloadingTemplate(false);
+    }
+  };
+
   const handleFile = async event => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -126,7 +138,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
       setRows(importedRows);
       setPreview(await previewRecurringLeadImport(importedRows));
     } catch (readError) {
-      setError(readError.message || 'Could not read this workbook.');
+      setError(formatLeadImportError(readError, 'Could not read this workbook.'));
     } finally {
       setIsReading(false);
     }
@@ -137,10 +149,11 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
     setError('');
     setIsImporting(true);
     try {
+      if (rowsNeedDefaultOwner && !apruvOwner) throw new Error('Add an assignee to every row or activate Apruv as the default owner.');
       if (!schedule.recurrenceDate || !Number.isInteger(Number(schedule.recurrenceInterval)) || Number(schedule.recurrenceInterval) < 1) throw new Error('Choose a start date and a positive repeat interval.');
       if (schedule.recurrenceFrequency === 'monthly_dates' && !schedule.recurrenceDays.length) throw new Error('Choose at least one day of the month.');
       const imported = await onImport(rows, { startDate: schedule.recurrenceDate, frequency: schedule.recurrenceFrequency,
-        interval: Number(schedule.recurrenceInterval), days: schedule.recurrenceDays, ...(ownerId ? { ownerId } : {}) });
+        interval: Number(schedule.recurrenceInterval), days: schedule.recurrenceDays, ownerId: apruvOwner?.id });
       setResult(imported);
       onImported?.(imported);
     } catch (importError) {
@@ -150,13 +163,11 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
           : row);
         setResult({ rows, stats: importError.stats });
       }
-      setError(importError.message || 'Import failed. No lead changes were made.');
+      setError(formatLeadImportError(importError, 'Import failed. No lead changes were made.'));
     } finally {
       setIsImporting(false);
     }
   };
-
-  const displayedRows = (result?.rows || preview?.rows || []).slice(0, previewLimit);
 
   return (
     <div
@@ -170,7 +181,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
         role="dialog"
         aria-modal="true"
         aria-labelledby="recurring-import-title"
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E3E6EA] bg-[#FFFFFF] text-[#12161C] shadow-[0_8px_24px_rgba(18,22,28,0.16)]"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E3E6EA] bg-[#FFFFFF] text-[#12161C] shadow-[0_8px_24px_rgba(18,22,28,0.16)]"
       >
         <header className="flex items-center justify-between border-b border-[#E3E6EA] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -178,8 +189,8 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
               <FileSpreadsheet size={18} aria-hidden="true" />
             </span>
             <div>
-              <h2 id="recurring-import-title" className="text-sm font-bold">Import companies</h2>
-              <p className="mt-0.5 text-[11px] text-[#5B6472]">Add company names as recurring leads</p>
+              <h2 id="recurring-import-title" className="text-sm font-bold">Import recurring leads</h2>
+              <p className="mt-0.5 text-[11px] text-[#5B6472]">Add recurring customer records from a workbook.</p>
             </div>
           </div>
           <button
@@ -196,30 +207,38 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
         <div className="space-y-4 overflow-y-auto p-5">
           {!result && <fieldset disabled={busy} className="space-y-3">
             <LeadScheduleFields value={schedule} onChange={setSchedule} />
-            <label className="block text-sm font-semibold">Responsible rep
-              <select className="mt-1 block w-full rounded-lg border border-[#E3E6EA] p-2.5" value={ownerId} onChange={event => setOwnerId(event.target.value)}>
-                <option value="">Unassigned — assign before reps can act</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
-              </select>
-            </label>
+            <div className="block text-sm font-semibold">Default assignee
+              <p className="mt-1 rounded-lg border border-[#E3E6EA] bg-[#F6F7F8] p-2.5 font-normal">
+                {apruvOwner ? `${apruvOwner.name} (Admin)` : 'Apruv account unavailable'}
+              </p>
+              <p className="mt-1 text-[11px] font-normal text-[#5B6472]">
+                Apruv is assigned when no workbook assignee is provided. A listed name overrides the default only when it matches an active CRM account; unmatched names cannot be imported.
+              </p>
+            </div>
+            {!apruvOwner && rowsNeedDefaultOwner && <p role="alert" className="text-xs font-medium text-[#922D27]">
+              Add an assignee to every row or activate Apruv as the default owner.
+            </p>}
           </fieldset>}
           <div className="flex flex-col gap-3 rounded-xl border border-[#E3E6EA] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-semibold">Choose an Excel workbook</p>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold">Workbook</p>
               <p className="mt-1 text-[11px] text-[#5B6472]">
-                A worksheet needs a Name or Company Name column. First/last name, email, phone, and mobile phone columns are mapped automatically.
+                Use Company Name as the required column. Standard headers are matched regardless of capitalization; extra columns are saved as custom lead fields.
               </p>
               {fileName && <p className="mt-1 truncate text-[11px] font-medium text-[#1D4E63]">{fileName}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <input
-                ref={inputRef}
-                type="file"
-                accept=".xlsx,.xls"
-                aria-label="Choose an Excel workbook"
-                onChange={handleFile}
-                disabled={busy}
-                className="block min-w-0 max-w-full text-[11px] text-[#5B6472] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EFF6F9] file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-[#1D4E63] hover:file:bg-[#D8E8EF] focus-visible:outline-2 focus-visible:outline-[#1D4E63] disabled:opacity-50"
-              />
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4E63] hover:bg-[#EFF6F9] focus-within:outline-2 focus-within:outline-[#1D4E63]">
+                <Upload size={14} aria-hidden="true" />
+                Choose file
+                <input ref={inputRef} type="file" accept=".xlsx,.xls" aria-label="Choose an Excel workbook"
+                  onChange={handleFile} disabled={busy} className="sr-only" />
+              </label>
+              <button type="button" onClick={handleDownloadTemplate} disabled={busy}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4E63] hover:bg-[#EFF6F9] disabled:opacity-50">
+                <Download size={14} aria-hidden="true" />
+                {isDownloadingTemplate ? 'Preparing…' : 'Download template'}
+              </button>
               {isReading && <SkeletonStatus label="workbook"><Skeleton className="h-4 w-16" /></SkeletonStatus>}
             </div>
           </div>
@@ -247,63 +266,25 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
                   {stats.skippedDuplicates.toLocaleString()} duplicate row(s) will be skipped.
                 </p>
               )}
-              <div className="overflow-hidden rounded-xl border border-[#E3E6EA]">
-                <div className="max-h-64 overflow-auto">
-                  <table className="w-full min-w-[760px] text-left text-xs">
-                    <thead className="sticky top-0 bg-[#F6F7F8] text-[10px] uppercase tracking-wide text-[#5B6472]">
-                      <tr>
-                        <th scope="col" className="px-3 py-2.5">Row</th>
-                        <th scope="col" className="px-3 py-2.5">Lead name</th>
-                        <th scope="col" className="px-3 py-2.5">Company</th>
-                        <th scope="col" className="px-3 py-2.5">Email</th>
-                        <th scope="col" className="px-3 py-2.5">Phone</th>
-                        <th scope="col" className="px-3 py-2.5">Mobile</th>
-                        <th scope="col" className="px-3 py-2.5">Import status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E3E6EA]">
-                      {displayedRows.map(row => {
-                        const status = result && row.status === 'ready'
-                          ? result.stats.failedRecords > 0 ? 'failed' : 'imported'
-                          : row.status;
-                        const appearance = rowStatus[status] || rowStatus.invalid;
-                        return (
-                          <tr key={`${row.rowNumber}-${row.companyName}`} className="bg-white">
-                            <td className="px-3 py-2 text-[#5B6472] tabular-nums">{row.rowNumber}</td>
-                            <td className="max-w-[240px] truncate px-3 py-2 font-medium text-[#12161C]">
-                              {row.contactName || row.companyName || '—'}
-                            </td>
-                            <td className="max-w-[240px] truncate px-3 py-2 text-[#5B6472]">{row.companyName || '—'}</td>
-                            <td className="max-w-[200px] truncate px-3 py-2 text-[#5B6472]">{row.contactEmail || '—'}</td>
-                            <td className="whitespace-nowrap px-3 py-2 text-[#5B6472]">{row.contactPhone || '—'}</td>
-                            <td className="whitespace-nowrap px-3 py-2 text-[#5B6472]">{row.alternatePhone || '—'}</td>
-                            <td className="px-3 py-2">
-                              <span className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${appearance.className}`}>
-                                {appearance.label}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      {displayedRows.length === 0 && (
-                        <tr><td colSpan={7} className="px-3 py-6 text-center text-[#5B6472]">No company rows found.</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                {(result?.rows || preview?.rows || []).length > previewLimit && (
-                  <p className="border-t border-[#E3E6EA] bg-[#F6F7F8] px-3 py-2 text-[10px] text-[#5B6472]">
-                    Showing the first {previewLimit} rows; counts include every row in the workbook.
-                  </p>
-                )}
-              </div>
+              {stats.unmatchedOwnerRows > 0 && (
+                <p role="status" className="text-[11px] text-[#922D27]">
+                  Owner names must match an active CRM account. Add or activate that account, or correct the workbook name before importing.
+                </p>
+              )}
+              {stats.defaultOwnerUnavailableRows > 0 && (
+                <p role="alert" className="text-[11px] text-[#922D27]">
+                  Rows without a listed owner need Apruv active as the default owner.
+                </p>
+              )}
+              <LeadImportPreviewTable importType="recurring"
+                rows={result?.rows || preview?.rows || []} result={result} />
             </div>
           )}
         </div>
 
         <footer className="flex flex-col-reverse gap-2 border-t border-[#E3E6EA] bg-[#F6F7F8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[10px] text-[#5B6472]">
-            New entries recur monthly from December 1, 2026. Mapped contact details are saved with each lead.
+            Leads start on {schedule.recurrenceDate}. Optional workbook columns are saved with each lead.
           </p>
           <div className="flex shrink-0 justify-end gap-2">
             {result ? (
@@ -328,7 +309,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
               <button
                 type="button"
                 onClick={handleImport}
-                disabled={busy || !preview?.stats.readyToImport || !onImport}
+                disabled={busy || !preview?.stats.readyToImport || !onImport || (rowsNeedDefaultOwner && !apruvOwner)}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#1D4E63] px-3 py-2 text-xs font-bold text-white hover:bg-[#153B4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4E63] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isImporting && <Skeleton className="h-3.5 w-3.5" />}

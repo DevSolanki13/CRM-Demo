@@ -29,6 +29,7 @@ import {
   deleteLead,
   archiveRecurringLead,
   importRecurringLeads as importRecurringLeadCompanies,
+  importNonRecurringLeads as importNonRecurringLeadRows,
   clearRecurringLeads as clearRecurringLeadRecords,
   createStage,
   updateStage,
@@ -665,6 +666,26 @@ export default function App() {
     }
   };
 
+  const handleImportNonRecurringLeads = async rows => {
+    try {
+      const result = await importNonRecurringLeadRows(rows);
+      await reloadState('leads', 'tasks', 'auditLogs');
+      if (result.stats.successfullyImported > 0) {
+        toast.success(`Imported ${result.stats.successfullyImported} non-recurring leads`);
+      } else {
+        toast.info('No new non-recurring leads to import');
+      }
+      if (result.stats.followUpFailures > 0) {
+        toast.error(`Follow-up setup failed for ${result.stats.followUpFailures} imported lead(s)`);
+      }
+      return result;
+    } catch (err) {
+      console.error('Error importing non-recurring leads', err);
+      toast.error(err.message || 'Could not import non-recurring leads');
+      throw err;
+    }
+  };
+
   const handleClearRecurringLeadRecords = async () => {
     try {
       const result = await clearRecurringLeadRecords();
@@ -1131,6 +1152,7 @@ export default function App() {
                   currentUser={currentUser}
                   branding={state.branding}
                   onCreateLead={handleCreateLead}
+                  onImportNonRecurringLeads={handleImportNonRecurringLeads}
                   onImportRecurringLeads={handleImportRecurringLeadCompanies}
                   onRecurringChanged={() => reloadState('leads', 'tasks', 'activities', 'auditLogs')}
                   onClearRecurringLeads={handleClearRecurringLeadRecords}

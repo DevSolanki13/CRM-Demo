@@ -32,6 +32,7 @@ import { LeadScheduleFields } from './LeadScheduleFields.jsx';
 import { RecurringLeadsPanel } from './RecurringLeadsPanel.jsx';
 import { ArchivedLeadsPanel } from './ArchivedLeadsPanel.jsx';
 import { RecurringLeadImportModal } from './RecurringLeadImportModal.jsx';
+import { NonRecurringLeadImportModal } from './NonRecurringLeadImportModal.jsx';
 import { LeadsBoard } from './LeadsBoard.jsx';
 import {
   DEFAULT_LEAD_RECURRENCE_FREQUENCY,
@@ -99,6 +100,7 @@ export const LeadsView = ({
   currentUser,
   branding,
   onCreateLead,
+  onImportNonRecurringLeads,
   onImportRecurringLeads,
   onRecurringChanged,
   onClearRecurringLeads,
@@ -169,6 +171,7 @@ export const LeadsView = ({
   const [isSavingLead, setIsSavingLead] = useState(false);
   const [customFieldsText, setCustomFieldsText] = useState('{}');
   const [isRecurringImportOpen, setIsRecurringImportOpen] = useState(false);
+  const [isNonRecurringImportOpen, setIsNonRecurringImportOpen] = useState(false);
   const [isClearingRecurring, setIsClearingRecurring] = useState(false);
   const [recurringClearError, setRecurringClearError] = useState('');
 
@@ -603,6 +606,16 @@ export const LeadsView = ({
             >
               <Trash2 className="w-4 h-4" />
               <span>Delete Selected ({selectedLeadIds.length})</span>
+            </button>
+          )}
+          {leadSection === 'regular' && ['Admin', 'Manager'].includes(currentUser.role) && (
+            <button
+              type="button"
+              onClick={() => setIsNonRecurringImportOpen(true)}
+              className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#1D4E63] border border-[#D8E8EF] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
+            >
+              <Upload className="w-4 h-4" aria-hidden="true" />
+              <span>Import Leads</span>
             </button>
           )}
 
@@ -1321,6 +1334,13 @@ export const LeadsView = ({
           onImport={onImportRecurringLeads}
           users={users}
           onImported={handleRecurringImportComplete}
+        />
+      )}
+      {isNonRecurringImportOpen && (
+        <NonRecurringLeadImportModal
+          isOpen
+          onClose={() => setIsNonRecurringImportOpen(false)}
+          onImport={onImportNonRecurringLeads}
         />
       )}
 

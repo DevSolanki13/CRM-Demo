@@ -227,6 +227,24 @@ export const importRecurringLeads = asyncHandler(async (req, res) => {
   }
 });
 
+export const previewNonRecurringLeadImport = asyncHandler(async (req, res) => {
+  res.json(await leadService.previewNonRecurringLeadImport(req.body.rows));
+});
+
+export const importNonRecurringLeads = asyncHandler(async (req, res) => {
+  try {
+    res.status(201).json(await leadService.importNonRecurringLeads(req.body.rows, req.user));
+  } catch (error) {
+    if (error.importStats) {
+      return res.status(error.statusCode || 500).json({
+        error: error.message,
+        stats: error.importStats,
+      });
+    }
+    throw error;
+  }
+});
+
 export const clearRecurringLeads = asyncHandler(async (req, res) => {
   res.json(await leadService.clearRecurringLeads(req.user));
 });
