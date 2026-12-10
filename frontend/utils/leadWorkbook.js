@@ -4,7 +4,7 @@ const MAX_CUSTOM_FIELD_NAME_LENGTH = 100;
 const MAX_CUSTOM_FIELD_VALUE_LENGTH = 2000;
 const ignoredColumns = new Set(['index', 'row', 'rownumber', 'serialno', 'serialnumber', 'sno']);
 
-export const leadImportTemplateHeaders = [
+export const recurringLeadImportTemplateHeaders = [
   'Company Name',
   'Contact Name',
   'Email',
@@ -12,7 +12,23 @@ export const leadImportTemplateHeaders = [
   'Alternate Phone',
   'Product Name',
   'Assigned To',
+  'Recurrence Start Date',
+  'Recurrence Frequency',
+  'Recurrence Interval',
 ];
+
+export const nonRecurringLeadImportTemplateHeaders = [
+  'Company Name',
+  'Contact Name',
+  'Email',
+  'Phone',
+  'Alternate Phone',
+  'Product Name',
+  'Assigned To',
+  'Stage',
+];
+
+export const leadImportTemplateHeaders = recurringLeadImportTemplateHeaders;
 
 export function formatLeadImportError(error, fallback) {
   const details = Array.isArray(error?.details)
@@ -41,6 +57,43 @@ const getColumn = (headers, aliases) => {
   return -1;
 };
 
+const normalizeRecurrenceFrequency = value => {
+  const normalized = normalizeHeader(value);
+  if (['everyyear', 'yearly'].includes(normalized)) return 'yearly';
+  if (['selecteddateseachmonth', 'monthlydates', 'monthlydatesofthemonth'].includes(normalized)) return 'monthly_dates';
+  if (['everynumberofweeks', 'weekly'].includes(normalized)) return 'weekly';
+  if (['everynumberofdays', 'custom', 'daily'].includes(normalized)) return 'custom';
+  if (['everynumberofmonths', 'monthly'].includes(normalized)) return 'monthly';
+  return null;
+};
+
+const normalizeRecurrenceDate = value => {
+  const text = cleanCell(value);
+  if (!text) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (match) {
+    const [, first, second, year] = match;
+    let month;
+    let day;
+    if (Number(first) > 12) {
+      day = Number(first);
+      month = Number(second);
+    } else {
+      month = Number(first);
+      day = Number(second);
+    }
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+  const parsed = new Date(text);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return text;
+};
+
 const columnDefinitions = {
   recurring: {
     companyName: ['companyname', 'businessname', 'customername', 'name'],
@@ -52,6 +105,9 @@ const columnDefinitions = {
     alternatePhone: ['alternatephone', 'alternatephonenumber', 'mobilephone', 'mobile', 'cellphone', 'cell'],
     productName: ['productname', 'product'],
     ownerName: ['assignedto', 'ownername', 'personname', 'salesrep', 'salesperson', 'salespersonname', 'assignedowner'],
+    recurrenceDate: ['recurrencestartdate', 'startdate', 'firstpurchasedate', 'nextpurchasedate'],
+    recurrenceFrequency: ['recurrencefrequency', 'frequency', 'repeat', 'recurringon'],
+    recurrenceInterval: ['recurrenceinterval', 'repeatinterval', 'interval', 'repeatevery'],
   },
   nonRecurring: {
     companyName: ['companyname', 'customername', 'businessname', 'name'],
@@ -63,6 +119,7 @@ const columnDefinitions = {
     alternatePhone: ['alternatephone', 'alternatephonenumber', 'mobilephone', 'mobile', 'cellphone', 'cell'],
     productName: ['productname', 'product'],
     ownerName: ['assignedto', 'ownername', 'personname', 'salesrep'],
+    stageName: ['stage', 'leadstage', 'salesstage', 'pipelinestage', 'dealstage', 'stagename'],
   },
 };
 
@@ -140,6 +197,20 @@ export async function parseLeadWorkbook(file, type) {
       const lastName = columns.lastName === -1 ? null : cleanCell(row[columns.lastName]);
       const directContactName = columns.contactName === -1 ? null : cleanCell(row[columns.contactName]);
       const customFields = customFieldsForRow(headers, row, usedColumns, index + 2);
+      const recurrenceDate = type === 'recurring' && columns.recurrenceDate !== -1
+        ? normalizeRecurrenceDate(row[columns.recurrenceDate])
+        : null;
+      const recurrenceFrequencyValue = type === 'recurring' && columns.recurrenceFrequency !== -1
+        ? cleanCell(row[columns.recurrenceFrequency])
+        : null;
+      const recurrenceIntervalValue = type === 'recurring' && columns.recurrenceInterval !== -1
+        ? cleanCell(row[columns.recurrenceInterval])
+        : null;
+      const recurrenceColumnsPresent = type === 'recurring' && [
+        columns.recurrenceDate,
+        columns.recurrenceFrequency,
+        columns.recurrenceInterval,
+      ].some(index => index !== -1);
       return {
         companyName: cleanCell(row[columns.companyName]),
         contactName: directContactName || [firstName, lastName].filter(Boolean).join(' ') || null,
@@ -148,6 +219,14 @@ export async function parseLeadWorkbook(file, type) {
         alternatePhone: columns.alternatePhone === -1 ? null : cleanCell(row[columns.alternatePhone]),
         productName: columns.productName === -1 ? null : cleanCell(row[columns.productName]),
         ownerName: columns.ownerName === -1 ? null : cleanCell(row[columns.ownerName]),
+        ...(recurrenceColumnsPresent ? {
+          recurrenceDate,
+          recurrenceFrequency: normalizeRecurrenceFrequency(recurrenceFrequencyValue),
+          recurrenceInterval: recurrenceIntervalValue == null ? null : Number(recurrenceIntervalValue),
+        } : {}),
+        ...(type === 'nonRecurring' && columns.stageName !== -1 ? {
+          stageName: columns.stageName === -1 ? null : cleanCell(row[columns.stageName]),
+        } : {}),
         customFields,
       };
     });
@@ -161,9 +240,10 @@ export async function downloadLeadImportTemplate(type) {
   const importType = type === 'recurring' ? 'recurring' : 'non-recurring';
   const XLSX = await import('@e965/xlsx');
   const workbook = XLSX.utils.book_new();
-  const dataSheet = XLSX.utils.aoa_to_sheet([leadImportTemplateHeaders]);
-  dataSheet['!cols'] = leadImportTemplateHeaders.map(header => ({ wch: Math.max(header.length + 4, 18) }));
-  dataSheet['!autofilter'] = { ref: `A1:${XLSX.utils.encode_col(leadImportTemplateHeaders.length - 1)}1` };
+  const headers = type === 'recurring' ? recurringLeadImportTemplateHeaders : nonRecurringLeadImportTemplateHeaders;
+  const dataSheet = XLSX.utils.aoa_to_sheet([headers]);
+  dataSheet['!cols'] = headers.map(header => ({ wch: Math.max(header.length + 4, 18) }));
+  dataSheet['!autofilter'] = { ref: `A1:${XLSX.utils.encode_col(headers.length - 1)}1` };
   XLSX.utils.book_append_sheet(workbook, dataSheet, 'Lead Import');
 
   const instructions = [
@@ -173,6 +253,14 @@ export async function downloadLeadImportTemplate(type) {
     ['Standard columns', 'Use the headers in the Lead Import worksheet; header capitalization does not matter.'],
     ['Extra information', 'Add optional columns to the right. Values in these columns are saved as custom lead fields.'],
     ['Unavailable values', 'Leave cells blank or enter “Not available”.'],
+    ...(type === 'recurring' ? [
+      ['Recurring defaults', 'Blank recurrence cells use the values selected above the workbook import dialog.'],
+      ['Recurring Start Date', 'Enter a valid date such as 2026-12-15.'],
+      ['Recurring Frequency', 'Use Monthly, Weekly, Custom (every number of days), Monthly Dates, or Yearly.'],
+      ['Recurring Interval', 'Enter a positive number, such as 1 or 3. This is the repeat every value.'],
+    ] : [
+      ['Stage', 'Enter a stage name from the Sales pipeline. Blank Stage defaults to New Lead. Unknown stage names are rejected.'],
+    ]),
     ['Recurring owner', 'Blank assignees default to Apruv. Listed assignees must match an active CRM account.'],
     ['Non-recurring owner', 'Provide Assigned To, Owner Name, Person Name, or Sales Rep for every row. The name must match an active CRM account.'],
   ];

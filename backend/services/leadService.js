@@ -121,6 +121,9 @@ export function classifyRecurringLeadImport(rows, existingLeads = [], users = []
     const productName = optionalValue(value?.productName);
     const customFields = normalizeImportCustomFields(value?.customFields);
     const sourceOwnerName = optionalValue(value?.ownerName);
+    const recurrenceDate = optionalValue(value?.recurrenceDate);
+    const recurrenceFrequency = value?.recurrenceFrequency || null;
+    const recurrenceInterval = value?.recurrenceInterval == null ? null : Number(value.recurrenceInterval);
     const ownerMatches = sourceOwnerName ? ownersByName.get(normalizeAssignedOwner(sourceOwnerName)) || [] : [];
     const owner = ownerMatches.length === 1 ? ownerMatches[0] : null;
     const rowDefaultOwner = sourceOwnerName ? null : defaultOwner;
@@ -133,6 +136,9 @@ export function classifyRecurringLeadImport(rows, existingLeads = [], users = []
       alternatePhone,
       productName,
       customFields: customFields || {},
+      recurrenceDate,
+      recurrenceFrequency,
+      recurrenceInterval,
       ownerId: owner?.id || rowDefaultOwner?.id || null,
       ownerName: owner?.name || sourceOwnerName || rowDefaultOwner?.name || null,
     };
@@ -261,12 +267,23 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
 
         const now = getLocalDateString();
         const ids = currentRowsToImport.map(() => `ld-${randomUUID()}`);
-        const nextRecurrenceDate = recurringImportFrequency === 'monthly_dates'
-          ? getNextLeadRecurrenceDate(recurringImportStartDate, recurringImportFrequency, recurringImportInterval, shiftDate(recurringImportStartDate, -1), recurrenceDays)
-          : recurringImportStartDate;
+        const effectiveSchedules = currentRowsToImport.map(row => {
+          const startDate = row.recurrenceDate || recurringImportStartDate;
+          const frequency = row.recurrenceFrequency || recurringImportFrequency;
+          const interval = row.recurrenceInterval || recurringImportInterval;
+          const days = recurrenceDays;
+          validateRecurrence(frequency, interval, days);
+          const nextRecurrenceDate = frequency === 'monthly_dates'
+            ? getNextLeadRecurrenceDate(startDate, frequency, interval, shiftDate(startDate, -1), days)
+            : startDate;
+          if (!nextRecurrenceDate) throw Object.assign(new Error(`Invalid recurrence schedule for ${row.companyName}.`), { statusCode: 400 });
+          return { startDate, frequency, interval, days, nextRecurrenceDate };
+        });
         try {
           await tx.lead.createMany({
-            data: currentRowsToImport.map((row, index) => ({
+            data: currentRowsToImport.map((row, index) => {
+              const scheduleForRow = effectiveSchedules[index];
+              return ({
               id: ids[index],
               title: getRecurringLeadTitle(row),
               companyName: row.companyName,
@@ -281,13 +298,13 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
               isOutbound: null,
               status: null,
               isRecurring: true,
-              recurrenceFrequency: recurringImportFrequency,
-              recurrenceDate: recurringImportStartDate,
-              recurrenceInterval: recurringImportInterval,
-              recurrenceDays,
-              nextRecurrenceDate,
+              recurrenceFrequency: scheduleForRow.frequency,
+              recurrenceDate: scheduleForRow.startDate,
+              recurrenceInterval: scheduleForRow.interval,
+              recurrenceDays: scheduleForRow.days,
+              nextRecurrenceDate: scheduleForRow.nextRecurrenceDate,
               lastContactedDate: null,
-              nextFollowUpDate: shiftDate(nextRecurrenceDate, -reminderOffsets({ recurrenceFrequency: recurringImportFrequency, recurrenceInterval: recurringImportInterval, recurrenceDays })[0]),
+              nextFollowUpDate: shiftDate(scheduleForRow.nextRecurrenceDate, -reminderOffsets({ recurrenceFrequency: scheduleForRow.frequency, recurrenceInterval: scheduleForRow.interval, recurrenceDays: scheduleForRow.days })[0]),
               ownerId: row.ownerId,
               ownerName: row.ownerName,
               createdAt: now,
@@ -296,7 +313,8 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
               customFields: Object.keys(row.customFields).length || row.productName
                 ? { ...row.customFields, ...(row.productName ? { 'Product Name': row.productName } : {}) }
                 : Prisma.DbNull,
-            })),
+              });
+            }),
           });
           await tx.auditLog.createMany({
             data: currentRowsToImport.map((row, index) => ({
@@ -311,8 +329,10 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
               reason: 'Recurring lead imported from company workbook',
               metadata: {
                 importSource: 'recurring-company-workbook',
-                recurrenceDate: recurringImportStartDate,
-                recurrenceFrequency: recurringImportFrequency,
+                recurrenceDate: effectiveSchedules[index].startDate,
+                recurrenceFrequency: effectiveSchedules[index].frequency,
+                recurrenceInterval: effectiveSchedules[index].interval,
+                recurrenceDays: effectiveSchedules[index].days,
                 assignedOwner: row.ownerName,
               },
             })),
@@ -376,9 +396,14 @@ const nonRecurringLeadKey = row => row.contactEmail
   ? `email:${row.contactEmail.toLocaleLowerCase('en')}`
   : `company:${(row.companyName || '').toLocaleLowerCase('en')}|contact:${(row.contactName || '').toLocaleLowerCase('en')}`;
 
-export function classifyNonRecurringLeadImport(rows, existingLeads = [], users = []) {
+export function classifyNonRecurringLeadImport(rows, existingLeads = [], users = [], stages = []) {
   const existingKeys = new Set(existingLeads.map(nonRecurringLeadKey));
   const seen = new Set();
+  const stagesByName = new Map();
+  for (const stage of stages) {
+    if (stage?.name) stagesByName.set(stage.name.trim().toLowerCase(), stage);
+  }
+  const initialStage = [...stages].sort((a, b) => (a.order || 0) - (b.order || 0))[0] || null;
   const ownersByName = new Map();
   for (const user of users) {
     if (user.active === false) continue;
@@ -399,6 +424,11 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
     const ownerName = normalizeAssignedOwner(sourceOwnerName);
     const ownerMatches = ownerName ? ownersByName.get(ownerName) || [] : [];
     const owner = ownerMatches.length === 1 ? ownerMatches[0] : null;
+    const sourceStageName = optionalValue(value?.stageName);
+    const stage = sourceStageName
+      ? stagesByName.get(sourceStageName.trim().toLowerCase()) || null
+      : initialStage;
+    const stageName = stage?.name || sourceStageName || initialStage?.name || 'New Lead';
     const row = {
       rowNumber: index + 2,
       companyName,
@@ -410,6 +440,9 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
       customFields: customFields || {},
       ownerName: owner?.name || sourceOwnerName,
       ownerId: owner?.id || null,
+      stageName,
+      stageId: stage?.id || null,
+      createDeal: Boolean(sourceStageName && stage),
     };
 
     if (!sourceOwnerName) {
@@ -430,6 +463,9 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
     if (!owner) {
       return { ...row, status: 'invalid', validationIssue: 'owner-unmatched' };
     }
+    if (sourceStageName && !stage) {
+      return { ...row, status: 'invalid', validationIssue: 'stage-unmatched' };
+    }
 
     const key = nonRecurringLeadKey(row);
     if (seen.has(key)) return { ...row, status: 'duplicate-workbook' };
@@ -443,6 +479,7 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
   const invalidRows = classifiedRows.filter(row => row.status === 'invalid').length;
   const missingOwnerRows = classifiedRows.filter(row => row.validationIssue === 'owner-required').length;
   const unmatchedOwnerRows = classifiedRows.filter(row => row.validationIssue === 'owner-unmatched').length;
+  const unmatchedStageRows = classifiedRows.filter(row => row.validationIssue === 'stage-unmatched').length;
   const readyToImport = classifiedRows.filter(row => row.status === 'ready').length;
 
   return {
@@ -457,6 +494,7 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
       invalidRows,
       missingOwnerRows,
       unmatchedOwnerRows,
+      unmatchedStageRows,
       failedRecords: 0,
       followUpFailures: 0,
     },
@@ -495,7 +533,12 @@ async function getNonRecurringLeadImportPreview(rows, database = prisma) {
     where: { active: true },
     select: { id: true, name: true, active: true },
   });
-  return classifyNonRecurringLeadImport(rows, existingLeads, users);
+  const stages = await database.stage.findMany({
+    where: { pipelineId: 'pipeline-sales' },
+    select: { id: true, name: true, order: true },
+    orderBy: { order: 'asc' },
+  });
+  return classifyNonRecurringLeadImport(rows, existingLeads, users, stages);
 }
 
 export const previewNonRecurringLeadImport = async rows =>
@@ -522,7 +565,7 @@ export const importNonRecurringLeads = async (rows, actor) => {
 
         const today = getLocalDateString();
         const createdAt = new Date().toISOString();
-        const leads = rowsToImport.map(row => ({
+        const leads = rowsToImport.map((row, index) => ({
           id: `ld-${randomUUID()}`,
           title: row.contactName || row.companyName,
           contactName: row.contactName || null,
@@ -535,7 +578,7 @@ export const importNonRecurringLeads = async (rows, actor) => {
           notes: null,
           source: 'Customer workbook import',
           isOutbound: false,
-          status: 'New',
+          status: row.createDeal ? 'Converted' : 'New',
           isRecurring: false,
           recurrenceFrequency: null,
           recurrenceDate: null,
@@ -552,6 +595,42 @@ export const importNonRecurringLeads = async (rows, actor) => {
             : Prisma.DbNull,
         }));
         await tx.lead.createMany({ data: leads });
+        await tx.deal.createMany({
+          data: leads.map((lead, index) => {
+            const row = rowsToImport[index];
+            const stageId = row.createDeal ? row.stageId : null;
+            return stageId ? {
+              id: `dl-${randomUUID()}`,
+              pipelineId: 'pipeline-sales',
+              leadId: lead.id,
+              title: lead.title,
+              value: 0,
+              currency: 'INR',
+              stageId,
+              stageName: row.stageName,
+              expectedCloseDate: today,
+              contactName: lead.contactName || '',
+              companyName: lead.companyName || '',
+              ownerId: lead.ownerId,
+              ownerName: lead.ownerName,
+              isRecurring: false,
+              isRebuy: false,
+              recurrenceDays: 60,
+              status: 'Active',
+              createdAt: today,
+              updatedAt: today,
+              lastActivityDate: today,
+              daysInStage: 0,
+              valueHistory: [{
+                date: today,
+                value: 0,
+                stage: row.stageName,
+                reason: 'Initial deal creation from lead workbook import',
+              }],
+              pendingGateCheck: Prisma.DbNull,
+            } : null;
+          }).filter(Boolean),
+        });
         await tx.auditLog.createMany({
           data: rowsToImport.map((row, index) => ({
             id: `aud-${randomUUID()}`,

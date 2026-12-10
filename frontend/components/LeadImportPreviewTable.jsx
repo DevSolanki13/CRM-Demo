@@ -10,6 +10,7 @@ const statusStyles = {
   'already-exists-non-recurring': ['Already exists', 'bg-[#FEF8EC] text-[#805500]'],
   'owner-required': ['Owner required', 'bg-[#FDF2F1] text-[#922D27]'],
   'owner-unmatched': ['Owner account not found', 'bg-[#FDF2F1] text-[#922D27]'],
+  'stage-unmatched': ['Stage not found', 'bg-[#FDF2F1] text-[#922D27]'],
   'default-owner-unavailable': ['Apruv default unavailable', 'bg-[#FDF2F1] text-[#922D27]'],
   invalid: ['Invalid or empty', 'bg-[#F6F7F8] text-[#5B6472]'],
   failed: ['Failed', 'bg-[#FDF2F1] text-[#922D27]'],
@@ -53,6 +54,13 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
     { id: 'contactPhone', label: 'Phone', value: row => row.contactPhone || '—' },
     { id: 'alternatePhone', label: 'Alternate phone', value: row => row.alternatePhone || '—' },
     { id: 'productName', label: 'Product', value: row => row.productName || '—' },
+    ...(importType === 'recurring' ? [
+      { id: 'recurrenceDate', label: 'Recurrence start', value: row => row.recurrenceDate || 'System default' },
+      { id: 'recurrenceFrequency', label: 'Recurring on', value: row => row.recurrenceFrequency || 'System default' },
+      { id: 'recurrenceInterval', label: 'Repeat every', value: row => row.recurrenceInterval || 'System default' },
+    ] : [
+      { id: 'stageName', label: 'Stage', value: row => row.stageName || 'New Lead' },
+    ]),
     ...customFieldNames.map(name => ({
       id: `custom:${name}`,
       label: name,
@@ -65,6 +73,7 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
         let status = row.status;
         if (row.validationIssue === 'owner-required') status = 'owner-required';
         if (row.validationIssue === 'owner-unmatched') status = 'owner-unmatched';
+        if (row.validationIssue === 'stage-unmatched') status = 'stage-unmatched';
         if (row.validationIssue === 'default-owner-unavailable') status = 'default-owner-unavailable';
         if (result && status === 'ready') {
           status = result.stats.failedRecords > 0 ? 'failed' : 'imported';

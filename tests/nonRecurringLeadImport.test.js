@@ -20,6 +20,48 @@ function workbookFile(rows) {
 }
 
 describe('non-recurring lead workbook import', () => {
+  it('maps the pipeline Stage column separately from custom fields', async () => {
+    const file = workbookFile([
+      ['Company Name', 'Assigned To', 'Stage', 'Region'],
+      ['Acme Ltd', 'Vijay', 'Proposal Sent', 'South'],
+    ]);
+
+    await expect(parseNonRecurringLeadWorkbook(file)).resolves.toEqual([{
+      companyName: 'Acme Ltd',
+      contactName: null,
+      contactEmail: null,
+      contactPhone: null,
+      alternatePhone: null,
+      productName: null,
+      ownerName: 'Vijay',
+      stageName: 'Proposal Sent',
+      customFields: { Region: 'South' },
+    }]);
+  });
+
+  it('resolves valid stages and rejects unknown stages', () => {
+    const stages = [
+      { id: 'stg-1', name: 'New Lead', order: 1 },
+      { id: 'stg-4', name: 'Proposal Sent', order: 4 },
+    ];
+    const users = [{ id: 'rep-vijay', name: 'Vijay', active: true }];
+    const preview = classifyNonRecurringLeadImport([
+      { companyName: 'Acme Ltd', ownerName: 'Vijay', stageName: 'Proposal Sent' },
+      { companyName: 'Beta Ltd', ownerName: 'Vijay', stageName: 'Unknown Stage' },
+    ], [], users, stages);
+
+    expect(preview.rows[0]).toMatchObject({
+      status: 'ready',
+      stageName: 'Proposal Sent',
+      stageId: 'stg-4',
+      createDeal: true,
+    });
+    expect(preview.rows[1]).toMatchObject({
+      status: 'invalid',
+      validationIssue: 'stage-unmatched',
+    });
+    expect(preview.stats.unmatchedStageRows).toBe(1);
+  });
   it('includes server validation details in import errors', () => {
     expect(formatLeadImportError({
       message: 'Validation failed',

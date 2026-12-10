@@ -57,6 +57,26 @@ function clearRecurringLeadsDatabase(leads, linkedRecordCounts = {}) {
 }
 
 describe('recurring lead workbook import', () => {
+  it('maps per-row recurrence schedule columns', async () => {
+    const file = workbookFile('xlsx', [
+      ['Company Name', 'Recurrence Start Date', 'Recurrence Frequency', 'Recurrence Interval'],
+      ['Acme Ltd', '2026-12-15', 'Every number of months', 3],
+    ]);
+
+    await expect(parseRecurringLeadWorkbook(file)).resolves.toEqual([{
+      companyName: 'Acme Ltd',
+      contactName: null,
+      contactEmail: null,
+      contactPhone: null,
+      alternatePhone: null,
+      productName: null,
+      ownerName: null,
+      recurrenceDate: '2026-12-15',
+      recurrenceFrequency: 'monthly',
+      recurrenceInterval: 3,
+      customFields: {},
+    }]);
+  });
   it('uses the contact person as the recurring lead name and falls back to the company', () => {
     expect(getRecurringLeadTitle({ companyName: 'Acme Ltd', contactName: 'Ada Lovelace' }))
       .toBe('Ada Lovelace');

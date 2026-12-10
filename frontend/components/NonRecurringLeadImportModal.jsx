@@ -14,6 +14,7 @@ function Summary({ stats, completed }) {
     ['Invalid or empty', stats.invalidRows],
     ...(stats.missingOwnerRows ? [['Missing owner', stats.missingOwnerRows]] : []),
     ...(stats.unmatchedOwnerRows ? [['Owner account not found', stats.unmatchedOwnerRows]] : []),
+    ...(stats.unmatchedStageRows ? [['Stage not found', stats.unmatchedStageRows]] : []),
     ...(completed ? [
       ['Failed', stats.failedRecords],
       ['Follow-up setup failures', stats.followUpFailures],

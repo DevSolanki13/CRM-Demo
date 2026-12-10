@@ -146,6 +146,9 @@ const recurringLeadImportRowSchema = z.object({
   alternatePhone: z.string().max(100).nullable().optional().default(null),
   productName: z.string().max(300).nullable().optional().default(null),
   ownerName: z.string().max(120).nullable().optional().default(null),
+  recurrenceDate: z.union([z.iso.date(), z.literal(''), z.null()]).optional().default(null),
+  recurrenceFrequency: z.enum(['monthly', 'weekly', 'custom', 'yearly', 'monthly_dates']).nullable().optional().default(null),
+  recurrenceInterval: z.number().int().positive().max(3650).nullable().optional().default(null),
   customFields: importCustomFieldsSchema.optional().default({}),
 }).strict();
 
@@ -167,6 +170,7 @@ const nonRecurringLeadImportRowSchema = z.object({
   alternatePhone: z.string().max(100).nullable().optional().default(null),
   productName: z.string().max(300).nullable().optional().default(null),
   ownerName: z.string().max(120).nullable().optional().default(null),
+  stageName: z.string().max(200).nullable().optional().default(null),
   customFields: importCustomFieldsSchema.optional().default({}),
 }).strict();
 
