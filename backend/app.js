@@ -8,7 +8,20 @@ import { isTransactionConflict } from './services/transactionRetry.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  if (process.env.TRUST_PROXY || process.env.VERCEL || process.env.NODE_ENV === 'production') {
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:");
+    }
+    next();
+  });
+  if (process.env.TRUST_PROXY) {
+    app.set('trust proxy', process.env.TRUST_PROXY);
+  } else if (process.env.VERCEL) {
     app.set('trust proxy', 1);
   }
   app.get('/favicon.ico', (_req, res) => res.status(204).end());

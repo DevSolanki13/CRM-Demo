@@ -24,7 +24,7 @@ export async function selectWorkspaceAccount(accountId) {
 
 async function apiFetch(url, options = {}) {
   const write = options.method && !['GET', 'HEAD'].includes(options.method);
-  const accountId = getWorkspaceAccountId();
+  const accountId = import.meta.env.MODE !== 'production' ? getWorkspaceAccountId() : '';
   const res = await fetch(url, {
     ...options,
     credentials: 'same-origin',

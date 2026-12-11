@@ -41,12 +41,16 @@ describe('non-recurring lead workbook import', () => {
 
   it('resolves valid stages and rejects unknown stages', () => {
     const stages = [
-      { id: 'stg-1', name: 'New Lead', order: 1 },
-      { id: 'stg-4', name: 'Proposal Sent', order: 4 },
+      { id: 'stg-1', name: 'New Lead', order: 1, category: 'Open' },
+      { id: 'stg-4', name: 'Proposal Sent', order: 4, category: 'Pipeline' },
+      { id: 'stg-6', name: 'Closed Won', order: 6, category: 'Won' },
+      { id: 'stg-8', name: 'Closed Lost', order: 8, category: 'Lost' },
     ];
     const users = [{ id: 'rep-vijay', name: 'Vijay', active: true }];
     const preview = classifyNonRecurringLeadImport([
       { companyName: 'Acme Ltd', ownerName: 'Vijay', stageName: 'Proposal Sent' },
+      { companyName: 'Won Ltd', ownerName: 'Vijay', stageName: 'Closed Won' },
+      { companyName: 'Lost Ltd', ownerName: 'Vijay', stageName: 'Closed Lost' },
       { companyName: 'Beta Ltd', ownerName: 'Vijay', stageName: 'Unknown Stage' },
     ], [], users, stages);
 
@@ -54,9 +58,24 @@ describe('non-recurring lead workbook import', () => {
       status: 'ready',
       stageName: 'Proposal Sent',
       stageId: 'stg-4',
+      stageCategory: 'Pipeline',
       createDeal: true,
     });
     expect(preview.rows[1]).toMatchObject({
+      status: 'ready',
+      stageName: 'Closed Won',
+      stageId: 'stg-6',
+      stageCategory: 'Won',
+      createDeal: true,
+    });
+    expect(preview.rows[2]).toMatchObject({
+      status: 'ready',
+      stageName: 'Closed Lost',
+      stageId: 'stg-8',
+      stageCategory: 'Lost',
+      createDeal: true,
+    });
+    expect(preview.rows[3]).toMatchObject({
       status: 'invalid',
       validationIssue: 'stage-unmatched',
     });
@@ -254,8 +273,11 @@ describe('non-recurring lead workbook import', () => {
           where: { id: { in: leadIds.map(id => `LEAD_CREATED:${id}:`) } },
         });
         await prisma.auditLog.deleteMany({ where: { entityId: { in: leadIds } } });
+        await prisma.deal.deleteMany({ where: { leadId: { in: leadIds } } });
         await prisma.lead.deleteMany({ where: { id: { in: leadIds } } });
       }
+      await prisma.contact.deleteMany({ where: { ownerId, email: { in: [email] } } });
+      await prisma.company.deleteMany({ where: { ownerId, name: companyName } });
       await prisma.user.deleteMany({ where: { id: ownerId } });
     }
   });

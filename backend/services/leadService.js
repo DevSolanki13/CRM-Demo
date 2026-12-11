@@ -442,7 +442,8 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
       ownerId: owner?.id || null,
       stageName,
       stageId: stage?.id || null,
-      createDeal: Boolean(sourceStageName && stage),
+      stageCategory: stage?.category || null,
+      createDeal: Boolean(stage),
     };
 
     if (!sourceOwnerName) {
@@ -535,7 +536,7 @@ async function getNonRecurringLeadImportPreview(rows, database = prisma) {
   });
   const stages = await database.stage.findMany({
     where: { pipelineId: 'pipeline-sales' },
-    select: { id: true, name: true, order: true },
+    select: { id: true, name: true, order: true, category: true },
     orderBy: { order: 'asc' },
   });
   return classifyNonRecurringLeadImport(rows, existingLeads, users, stages);
@@ -555,17 +556,82 @@ export const importNonRecurringLeads = async (rows, actor) => {
   const initialPreview = await getNonRecurringLeadImportPreview(rows);
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const { result, importedLeads } = await prisma.$transaction(async tx => {
+      const { result } = await prisma.$transaction(async tx => {
         const currentPreview = await getNonRecurringLeadImportPreview(rows, tx);
         const rowsToImport = currentPreview.rows.filter(row => row.status === 'ready');
         if (rowsToImport.some(row => !row.ownerId || !row.ownerName)) {
           throw Object.assign(new Error('Every non-recurring lead must have an active CRM owner.'), { statusCode: 400 });
         }
-        if (rowsToImport.length === 0) return { result: currentPreview, importedLeads: [] };
+        if (rowsToImport.length === 0) return { result: currentPreview };
 
         const today = getLocalDateString();
         const createdAt = new Date().toISOString();
-        const leads = rowsToImport.map((row, index) => ({
+        const companiesByName = new Map();
+        const contactsByKey = new Map();
+        const customerLinks = [];
+        for (const row of rowsToImport) {
+          let companyId = null;
+          let contactId = null;
+          if (row.companyName) {
+            const companyKey = row.companyName.trim().toLocaleLowerCase('en');
+            if (companiesByName.has(companyKey)) {
+              companyId = companiesByName.get(companyKey);
+            } else {
+              const existingCompany = await tx.company.findFirst({
+                where: { name: { equals: row.companyName, mode: 'insensitive' } },
+                select: { id: true },
+              });
+              const company = existingCompany || await tx.company.create({
+                data: {
+                  id: `c-${randomUUID()}`,
+                  name: row.companyName,
+                  ownerId: row.ownerId,
+                  industry: 'General',
+                  website: '',
+                  address: '',
+                  notes: '',
+                  createdAt: today,
+                },
+              });
+              companyId = company.id;
+              companiesByName.set(companyKey, companyId);
+            }
+          }
+          if (row.contactName || row.contactEmail || row.contactPhone) {
+            const contactKey = row.contactEmail
+              ? `email:${row.contactEmail.toLocaleLowerCase('en')}`
+              : `company:${row.companyName?.toLocaleLowerCase('en') || ''}|name:${row.contactName?.toLocaleLowerCase('en') || ''}`;
+            if (contactsByKey.has(contactKey)) {
+              contactId = contactsByKey.get(contactKey);
+            } else {
+              const existingContact = await tx.contact.findFirst({
+                where: row.contactEmail
+                  ? { email: { equals: row.contactEmail, mode: 'insensitive' } }
+                  : { name: { equals: row.contactName || '', mode: 'insensitive' }, companyName: row.companyName || null },
+                select: { id: true },
+              });
+              const contact = existingContact || await tx.contact.create({
+                data: {
+                  id: `cnt-${randomUUID()}`,
+                  name: row.contactName || row.companyName,
+                  email: row.contactEmail || null,
+                  phone: row.contactPhone || null,
+                  jobTitle: '',
+                  companyId,
+                  companyName: row.companyName || '',
+                  ownerId: row.ownerId,
+                  ownerName: row.ownerName,
+                  customFields: row.customFields || {},
+                  createdAt: today,
+                },
+              });
+              contactId = contact.id;
+              contactsByKey.set(contactKey, contactId);
+            }
+          }
+          customerLinks.push({ companyId, contactId });
+        }
+        const leads = rowsToImport.map(row => ({
           id: `ld-${randomUUID()}`,
           title: row.contactName || row.companyName,
           contactName: row.contactName || null,
@@ -578,7 +644,11 @@ export const importNonRecurringLeads = async (rows, actor) => {
           notes: null,
           source: 'Customer workbook import',
           isOutbound: false,
-          status: row.createDeal ? 'Converted' : 'New',
+          status: row.stageCategory === 'Lost'
+            ? 'Unqualified'
+            : row.stageCategory === 'Won'
+              ? 'Converted'
+              : 'New',
           isRecurring: false,
           recurrenceFrequency: null,
           recurrenceDate: null,
@@ -609,14 +679,20 @@ export const importNonRecurringLeads = async (rows, actor) => {
               stageId,
               stageName: row.stageName,
               expectedCloseDate: today,
+              contactId: customerLinks[index]?.contactId || null,
               contactName: lead.contactName || '',
+              companyId: customerLinks[index]?.companyId || null,
               companyName: lead.companyName || '',
               ownerId: lead.ownerId,
               ownerName: lead.ownerName,
               isRecurring: false,
               isRebuy: false,
               recurrenceDays: 60,
-              status: 'Active',
+              status: row.stageCategory === 'Won'
+                ? 'Won'
+                : row.stageCategory === 'Lost'
+                  ? 'Lost'
+                  : 'Active',
               createdAt: today,
               updatedAt: today,
               lastActivityDate: today,
@@ -627,6 +703,10 @@ export const importNonRecurringLeads = async (rows, actor) => {
                 stage: row.stageName,
                 reason: 'Initial deal creation from lead workbook import',
               }],
+              actualCloseDate: row.stageCategory === 'Won' ? today : null,
+              lostReason: row.stageCategory === 'Lost' ? 'Imported Closed Lost stage' : null,
+              lostStageId: row.stageCategory === 'Lost' ? stageId : null,
+              lostStageName: row.stageCategory === 'Lost' ? row.stageName : null,
               pendingGateCheck: Prisma.DbNull,
             } : null;
           }).filter(Boolean),
@@ -645,10 +725,24 @@ export const importNonRecurringLeads = async (rows, actor) => {
             metadata: {
               importSource: 'non-recurring-customer-workbook',
               assignedOwner: row.ownerName,
+              importedStageName: row.stageName,
+              importedStageId: row.stageId,
               ...(row.productName ? { productName: row.productName } : {}),
             },
           })),
         });
+        for (const lead of leads) {
+          await syncAssignedLeadFollowUp(tx, lead, { dueDate: lead.nextFollowUpDate });
+          await tx.automationEvent.upsert({
+            where: { id: `LEAD_CREATED:${lead.id}:${lead.stageName || ''}` },
+            create: {
+              id: `LEAD_CREATED:${lead.id}:${lead.stageName || ''}`,
+              trigger: 'LEAD_CREATED',
+              context: lead,
+            },
+            update: {},
+          });
+        }
 
         return {
           result: {
@@ -667,27 +761,9 @@ export const importNonRecurringLeads = async (rows, actor) => {
         };
       }, { isolationLevel: 'Serializable', timeout: 30000 });
 
-      let followUpFailures = 0;
-      for (const lead of importedLeads) {
-        let failedForLead = false;
-        try {
-          await triggerFollowUp('LEAD_CREATED', lead);
-        } catch (error) {
-          failedForLead = true;
-          console.error(`[Non-recurring lead import follow-up] ${lead.id}: ${error.message}`);
-        }
-        try {
-          await prisma.$transaction(tx =>
-            syncAssignedLeadFollowUp(tx, lead, { dueDate: lead.nextFollowUpDate }));
-        } catch (error) {
-          failedForLead = true;
-          console.error(`[Non-recurring lead assignment follow-up] ${lead.id}: ${error.message}`);
-        }
-        if (failedForLead) followUpFailures++;
-      }
       return {
         ...result,
-        stats: { ...result.stats, followUpFailures },
+        stats: { ...result.stats, followUpFailures: 0 },
       };
     } catch (error) {
       if ((error.code === 'P2034' || error.cause?.code === 'P2034') && attempt < 2) continue;
@@ -1130,6 +1206,25 @@ export const deleteLead = async (id, actor) => {
   return prisma.$transaction(async tx => {
     const existing = await tx.lead.findUnique({ where: { id } });
     if (!existing) return false;
+
+    if (!existing.isRecurring && !existing.archivedAt) {
+      const archivedAt = new Date();
+      await tx.lead.update({ where: { id }, data: { archivedAt } });
+      const actor = actorContext.getStore();
+      await tx.auditLog.create({ data: {
+        id: `aud-archive-${randomUUID()}`,
+        timestamp: archivedAt.toISOString(),
+        actorId: actor?.id || existing.ownerId || 'system',
+        actorName: actor?.name || existing.ownerName || 'System',
+        action: 'RECORD_ARCHIVED',
+        entityType: 'Lead',
+        entityId: id,
+        entityTitle: existing.title,
+        reason: 'Regular lead archived because it has related CRM history.',
+        metadata: { recordId: id, archivedAs: 'regular-lead' },
+      } });
+      return true;
+    }
 
     if (existing.archivedAt) {
       if (actor?.role !== 'Admin') {

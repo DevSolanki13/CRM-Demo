@@ -83,16 +83,15 @@ export function filterByRole(items, currentUser) {
 export function exportToCSV(filename, rows) {
   if (!rows || !rows.length) return;
   const headers = Object.keys(rows[0]);
+  const escapeCSVCell = value => {
+    let text = value == null ? '' : String(value);
+    if (/^[=+@\-\\t\\r]/.test(text)) text = `'${text}`;
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
   const csvContent = [
-    headers.join(','),
+    headers.map(escapeCSVCell).join(','),
     ...rows.map(row =>
-      headers.map(header => {
-        const val = row[header];
-        if (typeof val === 'string' && (val.includes(',') || val.includes('"') || val.includes('\n'))) {
-          return `"${val.replace(/"/g, '""')}"`;
-        }
-        return val ?? '';
-      }).join(',')
+      headers.map(header => escapeCSVCell(row[header])).join(',')
     )
   ].join('\n');
 
@@ -109,15 +108,40 @@ export function exportToCSV(filename, rows) {
 }
 
 export function parseCSVText(csvText) {
-  const lines = csvText.trim().split(/\r\n|\n/);
-  if (lines.length < 2) return [];
-
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^"(.*)"$/, '$1'));
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let index = 0; index < csvText.length; index += 1) {
+    const char = csvText[index];
+    if (char === '"') {
+      if (quoted && csvText[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (char === ',' && !quoted) {
+      row.push(field);
+      field = '';
+    } else if ((char === '\n' || char === '\r') && !quoted) {
+      if (char === '\r' && csvText[index + 1] === '\n') index += 1;
+      row.push(field);
+      if (row.some(value => value.trim() !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+  if (field.length || row.length) {
+    row.push(field);
+    if (row.some(value => value.trim() !== '')) rows.push(row);
+  }
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(header => header.trim());
   const result = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    const values = lines[i].split(',').map(v => v.trim().replace(/^"(.*)"$/, '$1'));
+  for (const values of rows.slice(1)) {
     const obj = {};
     headers.forEach((header, index) => {
       obj[header] = values[index] || '';

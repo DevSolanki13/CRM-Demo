@@ -5,8 +5,17 @@ import { prisma } from '../backend/prisma.js';
 
 let server;
 let baseUrl;
+const fixtureManagerId = `open-manager-${randomUUID()}`;
+const fixtureRepId = `open-rep-${randomUUID()}`;
 
 beforeAll(async () => {
+  process.env.ALLOW_SHARED_WORKSPACE = 'true';
+  await prisma.user.createMany({
+    data: [
+      { id: fixtureManagerId, name: 'Open workspace manager', email: `open-manager-${randomUUID()}@example.test`, role: 'Manager', active: true },
+      { id: fixtureRepId, name: 'Open workspace rep', email: `open-rep-${randomUUID()}@example.test`, role: 'Sales Rep', active: true },
+    ],
+  });
   server = await new Promise(resolve => {
     const running = createApp().listen(0, '127.0.0.1', () => resolve(running));
   });
@@ -14,6 +23,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  delete process.env.ALLOW_SHARED_WORKSPACE;
+  await prisma.user.deleteMany({ where: { id: { in: [fixtureManagerId, fixtureRepId] } } });
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
@@ -102,12 +113,14 @@ describe('open CRM workspace', () => {
   });
 
   it('requires a session when sign-in is configured, even with an account selection header', async () => {
+    delete process.env.ALLOW_SHARED_WORKSPACE;
     const lookup = vi.spyOn(prisma.user, 'findFirst').mockResolvedValueOnce({ id: 'configured-admin' });
     try {
       const response = await fetch(`${baseUrl}/api/me`, { headers: { 'X-CRM-Workspace-User': 'someone-else' } });
       expect(response.status).toBe(401);
     } finally {
       lookup.mockRestore();
+      process.env.ALLOW_SHARED_WORKSPACE = 'true';
     }
   });
 

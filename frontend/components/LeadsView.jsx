@@ -245,10 +245,14 @@ export const LeadsView = ({
   const handleBulkDelete = async () => {
     if (selectedLeadIds.length === 0) return;
     if (window.confirm(`Are you sure you want to delete ${selectedLeadIds.length} selected leads?`)) {
-      for (const id of selectedLeadIds) {
-        await onDeleteLead(id);
+      try {
+        for (const id of selectedLeadIds) {
+          await onDeleteLead(id);
+        }
+        setSelectedLeadIds([]);
+      } catch (error) {
+        window.alert(error?.message || 'Could not archive the selected leads. Try again.');
       }
-      setSelectedLeadIds([]);
     }
   };
 

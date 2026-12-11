@@ -717,7 +717,7 @@ export const TasksView = ({
                       <span>Sales Rep Observations / Notes:</span>
                     </span>
                     <p className="text-[#12161C] italic font-medium">
-                      "{task.note || 'No specific observations noted by sales rep.'}"
+                      "{task.note || task.repObservations || 'No specific observations noted by sales rep.'}"
                     </p>
                   </div>
 

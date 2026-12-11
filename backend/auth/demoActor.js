@@ -5,7 +5,9 @@ import { requireSession } from './sessions.js';
 
 // Account selection is only available in the existing no-login workspace.
 export const attachDemoActor = asyncHandler(async (req, _res, next) => {
-  const selectedId = req.get('X-CRM-Workspace-User');
+  const selectedId = process.env.NODE_ENV === 'production'
+    ? null
+    : req.get('X-CRM-Workspace-User');
   const user = await prisma.user.findFirst({
     where: selectedId
       ? { id: selectedId, active: true, role: { in: ROLES } }
@@ -33,6 +35,10 @@ export const getWorkspaceIdentity = asyncHandler(async (req, res) => {
 });
 
 export const attachWorkspaceActor = asyncHandler(async (req, res, next) => {
+  if (process.env.ALLOW_SHARED_WORKSPACE === 'true' && process.env.NODE_ENV !== 'production') {
+    req.authMode = 'shared';
+    return attachDemoActor(req, res, next);
+  }
   const configuredAdmin = await prisma.user.findFirst({
     where: { active: true, role: 'Admin', passwordHash: { not: null } },
     select: { id: true },
@@ -43,6 +49,9 @@ export const attachWorkspaceActor = asyncHandler(async (req, res, next) => {
   }
   if (process.env.REQUIRE_ADMIN_AUTH === 'true') {
     return res.status(503).json({ error: 'Administrator sign-in is not configured. Run npm run admin:create on the server.' });
+  }
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(503).json({ error: 'Shared workspace mode is disabled in production. Run npm run admin:create and configure administrator sign-in.' });
   }
   req.authMode = 'shared';
   return attachDemoActor(req, res, next);

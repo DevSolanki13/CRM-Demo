@@ -57,8 +57,8 @@ authRouter.post('/login', asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Email and password are required' });
   }
   const normalizedEmail = email.trim().toLowerCase();
-  // req.ip is intentionally not derived from untrusted forwarded headers.
-  const attempt = await recordLoginAttempt(req.ip, normalizedEmail);
+  const sourceIp = req.socket?.remoteAddress || 'unknown';
+  const attempt = await recordLoginAttempt(sourceIp, normalizedEmail);
   if (attempt.blocked) {
     res.set('Retry-After', String(attempt.retryAfter));
     return res.status(429).json({ error: 'Too many sign-in attempts. Try again later.' });
@@ -67,7 +67,7 @@ authRouter.post('/login', asyncHandler(async (req, res) => {
   const user = users.length === 1 ? users[0] : null;
   const valid = await verifyPassword(password, user?.passwordHash || await dummyHash);
   if (!valid || !user?.active || !ROLES.includes(user.role)) return res.status(401).json({ error: 'Invalid email or password' });
-  await clearLoginAttempts(req.ip, normalizedEmail);
+  await clearLoginAttempts(sourceIp, normalizedEmail);
   // Rotate rather than reusing any caller-supplied session.
   const oldToken = sessionToken(req);
   if (oldToken) await prisma.session.deleteMany({ where: { tokenHash: digest(oldToken) } });

@@ -563,15 +563,6 @@ export const PipelineView = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleOpenAddModal(stage.id)}
-                    className="p-1 text-[#5B6472] hover:text-[#12161C] rounded-lg hover:bg-[#F6F7F8]"
-                    title="Add Deal"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
 
               {/* Column Add Button */}
