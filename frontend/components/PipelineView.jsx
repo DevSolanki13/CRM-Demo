@@ -583,7 +583,7 @@ export const PipelineView = ({
               {/* Kanban Cards List */}
               <div className="flex-1 overflow-y-auto space-y-3.5 no-scrollbar min-h-0">
                 {stageDeals.length === 0 ? (
-                  <div className="border border-dashed border-[#E3E6EA] rounded-xl p-5 text-center text-[11px] text-[#5B6472] font-medium bg-[#F6F7F8]/50">
+                  <div className="border border-dashed border-[#E3E6EA] rounded-xl p-5 text-center text-[11px] text-[#5B6472] font-medium bg-transparent">
                     No deals on this page
                   </div>
                 ) : (

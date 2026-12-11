@@ -31,6 +31,12 @@ export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
     </div>
     {deleteError && <p role="alert" className="rounded-lg border border-[#F4C4C1] bg-white p-3 text-sm text-[#922D27]">{deleteError}</p>}
     <p className="flex shrink-0 items-center gap-1.5 py-2 text-[10px] text-[#5B6472]"><Archive size={13} aria-hidden="true" />Archived leads are hidden from active work. Permanent deletion is available to admins.</p>
+    {!page.items.length ? (
+      <div className="px-4 py-12 text-center text-sm text-[#5B6472] bg-transparent">
+        {search ? 'No archived leads match your search.' : 'No archived leads.'}
+      </div>
+    ) : (
+    <>
     <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[#E3E6EA] bg-white">
       <table className="w-full min-w-[640px] text-left text-xs">
         <thead className="sticky top-0 z-10 border-b border-[#E3E6EA] bg-[#F6F7F8] text-[10px] uppercase text-[#5B6472]">
@@ -43,10 +49,11 @@ export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
             <td className="px-3 py-2.5 text-[#5B6472]">{formatDate(lead.archivedAt)}</td>
             <td className="px-3 py-2 text-right"><button type="button" onClick={() => deleteLead(lead)} className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[#F4C4C1] px-2.5 text-[11px] font-semibold text-[#922D27] hover:bg-[#FDF2F1]"><Trash2 size={13} aria-hidden="true" />Delete permanently</button></td>
           </tr>)}
-          {!page.items.length && <tr><td colSpan={4} className="px-4 py-12 text-center text-sm text-[#5B6472]">{search ? 'No archived leads match your search.' : 'No archived leads.'}</td></tr>}
         </tbody>
       </table>
     </div>
     <div className="shrink-0 border-x border-b border-[#E3E6EA] bg-white px-3"><RecordPagination page={page} label="archived leads" /></div>
+    </>
+    )}
   </section>;
 }

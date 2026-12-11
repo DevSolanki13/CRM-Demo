@@ -1325,7 +1325,7 @@ export const LeadJourneyView = ({
             {loadingTimeline && !timelineItems.length ? (
               <TimelineSkeleton />
             ) : filteredTimelineItems.length === 0 ? (
-              <div className="p-8 text-center bg-[#F6F7F8] border border-dashed border-[#E3E6EA] rounded-2xl text-[#5B6472] space-y-2">
+              <div className="p-8 text-center bg-transparent border border-dashed border-[#E3E6EA] rounded-2xl text-[#5B6472] space-y-2">
                 <FileText className="w-6 h-6 mx-auto text-[#5B6472]/50" />
                 <p className="font-bold text-xs text-[#12161C]">No activities recorded in this view</p>
                 <p className="text-[11px]">Use the activity tabs above to log calls, emails, or tasks for this lead.</p>

@@ -763,7 +763,7 @@ export const DetailDrawer = ({
                   </div>
 
                   {connectedTasks.length === 0 ? (
-                    <div className="text-center py-6 bg-[#FAFCFD] border border-dashed border-[#E3E6EA] rounded-xl text-[#5B6472]">
+                    <div className="text-center py-6 bg-transparent border border-dashed border-[#E3E6EA] rounded-xl text-[#5B6472]">
                       <CheckSquare className="w-6 h-6 mx-auto mb-1 text-[#5B6472]/60" />
                       <p className="font-medium">No open tasks for this record.</p>
                     </div>

@@ -1,4 +1,4 @@
-﻿import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
+import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useState } from 'react';
 import { Repeat, Edit3, ArrowRightLeft, Archive } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
@@ -38,7 +38,7 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
     </div>
     {deleteError && <p role="alert" className="rounded-lg border border-[#F4C4C1] bg-[#FDF2F1] p-3 text-sm text-[#922D27] shrink-0">{deleteError}</p>}
     {page.error && <p role="alert" className="rounded-lg border border-[#F4C4C1] bg-[#FDF2F1] p-3 text-sm text-[#922D27] shrink-0">Could not load recurring leads. <button type="button" onClick={page.retry} className="font-semibold underline">Retry</button></p>}
-    {!hideRecords && !page.loading && !page.error && !page.items.length && <div className="rounded-xl border border-[#E3E6EA] bg-white p-8 text-center shrink-0"><Repeat className="mx-auto mb-2 text-[#1D4E63]" /><p className="text-sm font-semibold">No recurring leads match these filters.</p><p className="mt-1 text-sm text-[#5B6472]">Reset filters or add a recurring lead.</p></div>}
+    {!hideRecords && !page.loading && !page.error && !page.items.length && <div className="p-8 text-center shrink-0 bg-transparent"><Repeat className="mx-auto mb-2 text-[#1D4E63]" /><p className="text-sm font-semibold">No recurring leads match these filters.</p><p className="mt-1 text-sm text-[#5B6472]">Reset filters or add a recurring lead.</p></div>}
     {!hideRecords && !!page.items.length && <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[#E3E6EA] bg-white">
       <table className="hidden w-full text-left text-xs md:table"><thead className="sticky top-0 z-10 border-b border-[#E3E6EA] bg-[#F6F7F8] text-[10px] uppercase text-[#5B6472] shadow-xs"><tr>
         {['Lead name', 'Email / phone', 'Status', 'Assigned employee', 'Recurrence date', 'Next recurrence', 'Next follow-up', 'Last contacted', 'Actions'].map(label => <th scope="col" className={`px-3 py-2.5 font-semibold ${label === 'Actions' ? 'text-right' : ''}`} key={label}>{label}</th>)}

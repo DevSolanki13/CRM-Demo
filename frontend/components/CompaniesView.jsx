@@ -142,6 +142,11 @@ export const CompaniesView = ({
       {/* Companies Table & Detail Pane */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
+        {filteredCompanies.length === 0 ? (
+          <div className={`${selectedCompany ? 'lg:col-span-2' : 'lg:col-span-3'} px-4 py-12 text-center text-[#5B6472] bg-transparent`}>
+            <p className="font-semibold text-xs">No companies found matching your search.</p>
+          </div>
+        ) : (
         <div className={`${selectedCompany ? 'lg:col-span-2' : 'lg:col-span-3'} bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl overflow-hidden shadow-sm`}>
           <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar">
             <table className="w-full text-left text-xs text-[#12161C]">
@@ -156,14 +161,7 @@ export const CompaniesView = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3E6EA]">
-                {filteredCompanies.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-[#5B6472]">
-                      <p className="font-semibold text-xs">No companies found matching your search.</p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredCompanies.map(comp => {
+                {filteredCompanies.map(comp => {
                     const compContacts = contacts.filter(c => c.companyId === comp.id);
                     const compDeals = deals.filter(d => d.companyId === comp.id);
                     const totalVal = comp.dealValue || 0;
@@ -235,12 +233,12 @@ export const CompaniesView = ({
                         </td>
                       </tr>
                     );
-                  })
-                )}
+                  })}
               </tbody>
             </table>
           </div>
         </div>
+        )}
 
         {/* Selected Company Drawer Pane */}
         {selectedCompany && (

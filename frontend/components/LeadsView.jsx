@@ -723,7 +723,7 @@ export const LeadsView = ({
           {/* Responsive Mobile Cards View (< md) */}
           <div className="space-y-3 md:hidden">
             {filteredLeads.length === 0 ? (
-              <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-6 text-center text-xs text-[#5B6472]">
+              <div className="bg-transparent p-6 text-center text-xs text-[#5B6472]">
                 No leads found matching criteria.
               </div>
             ) : (
@@ -828,6 +828,24 @@ export const LeadsView = ({
           </div>
 
           {/* Desktop Leads Table (>= md) */}
+          {filteredLeads.length === 0 ? (
+            <div className="hidden md:flex items-center justify-center px-4 py-12 text-center text-[#5B6472] bg-transparent">
+              <div className="max-w-xs mx-auto space-y-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-[#EFF6F9] text-[#1D4E63] flex items-center justify-center mx-auto border border-[#D8E8EF]">
+                  <Users className="w-5 h-5" />
+                </div>
+                <p className="font-bold text-xs text-[#12161C]">No leads match your active filters</p>
+                <p className="text-[11px] text-[#5B6472]">Try clearing search or switch to another filter chip.</p>
+                <button
+                  onClick={() => handleOpenAddModal(false)}
+                  className="mt-1 px-3 py-1.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create New Lead</span>
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="hidden md:block min-h-0 border border-[var(--border)] rounded-lg bg-[var(--surface)]">
             <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar pb-10">
               <table className="w-full text-left text-xs text-[var(--ink)]">
@@ -852,27 +870,7 @@ export const LeadsView = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
-                  {filteredLeads.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-12 text-center text-[#5B6472]">
-                        <div className="max-w-xs mx-auto space-y-2.5">
-                          <div className="w-10 h-10 rounded-2xl bg-[#EFF6F9] text-[#1D4E63] flex items-center justify-center mx-auto border border-[#D8E8EF]">
-                            <Users className="w-5 h-5" />
-                          </div>
-                          <p className="font-bold text-xs text-[#12161C]">No leads match your active filters</p>
-                          <p className="text-[11px] text-[#5B6472]">Try clearing search or switch to another filter chip.</p>
-                          <button
-                            onClick={() => handleOpenAddModal(false)}
-                            className="mt-1 px-3 py-1.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Create New Lead</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredLeads.map((lead, idx) => {
+                  {filteredLeads.map((lead, idx) => {
                       const isSelected = selectedLeadIds.includes(lead.id);
                       const leadDeal = deals.find(d => d.leadId === lead.id && !d.isRebuy) || deals.find(d => d.leadId === lead.id);
                       const currentStageName = leadDeal ? leadDeal.stageName : lead.isRecurring ? 'Buy Again (Renewal)' : 'New Lead';
@@ -1020,14 +1018,14 @@ export const LeadsView = ({
 
                         </tr>
                       );
-                    })
-                  )}
+                    })}
                 </tbody>
               </table>
             </div>
           </div>
+          )}
           </>}
-          <div className="shrink-0 bg-white px-3">
+          <div className="shrink-0 px-3">
             <RecordPagination page={page} label="leads" />
           </div>
         </section>)}

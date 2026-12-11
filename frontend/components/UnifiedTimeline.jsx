@@ -329,7 +329,7 @@ export const UnifiedTimeline = ({
       {loading && !timelineItems.length ? (
         <TimelineSkeleton />
       ) : filteredItems.length === 0 ? (
-        <div className="p-8 text-center bg-[#FAFCFD] border border-dashed border-[#E3E6EA] rounded-2xl text-[#5B6472] space-y-2">
+        <div className="p-8 text-center bg-transparent border border-dashed border-[#E3E6EA] rounded-2xl text-[#5B6472] space-y-2">
           <FileText className="w-8 h-8 mx-auto text-[#5B6472]/40" />
           <p className="font-bold text-xs text-[#12161C]">No timeline activity found</p>
           <p className="text-[11px]">Use the composer above to log the first call, meeting, or strategic note.</p>

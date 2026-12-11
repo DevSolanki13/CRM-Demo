@@ -160,7 +160,7 @@ export function LeadsBoard({
                     </label>}
                     {!deal && <p className="flex items-center gap-1.5 border-t border-[var(--border)] pt-2.5 text-[10px] text-[var(--ink-muted)]"><UserRound size={12} aria-hidden="true" />Convert to a deal to move stages</p>}
                   </article>;
-                }) : <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)]/70 px-3 py-8 text-center text-xs text-[var(--ink-muted)]">No leads</div>}
+                }) : <div className="rounded-xl border border-dashed border-[var(--border)] bg-transparent px-3 py-8 text-center text-xs text-[var(--ink-muted)]">No leads</div>}
               </div>
               <footer className="sticky bottom-0 flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 text-xs">
                 <span className="font-semibold text-[var(--ink-muted)]">Total</span>

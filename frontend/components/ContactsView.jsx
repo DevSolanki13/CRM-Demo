@@ -234,6 +234,11 @@ export const ContactsView = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Table Column with Sticky Header */}
+        {filteredContacts.length === 0 ? (
+          <div className={`${selectedContact ? 'lg:col-span-2' : 'lg:col-span-3'} px-4 py-12 text-center text-[#5B6472] bg-transparent`}>
+            <p className="font-semibold text-xs">No contacts found matching your search.</p>
+          </div>
+        ) : (
         <div className={`${selectedContact ? 'lg:col-span-2' : 'lg:col-span-3'} bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl overflow-hidden shadow-sm`}>
           <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar">
             <table className="w-full text-left text-xs text-[#12161C]">
@@ -247,14 +252,7 @@ export const ContactsView = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3E6EA]">
-                {filteredContacts.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-[#5B6472]">
-                      <p className="font-semibold text-xs">No contacts found matching your search.</p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredContacts.map(cnt => (
+                {filteredContacts.map(cnt => (
                     <tr 
                       key={cnt.id} 
                       onClick={() => setSelectedContactId(cnt.id)}
@@ -318,12 +316,12 @@ export const ContactsView = ({
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
         </div>
+        )}
 
         {/* Selected Contact Detail Drawer Pane */}
         {selectedContact && (

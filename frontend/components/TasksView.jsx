@@ -511,7 +511,7 @@ export const TasksView = ({
           )}
 
           {followUpBucket === 'overdue' && overdueTasks.length === 0 && (
-            <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
+            <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
               No overdue follow-up tasks.
             </div>
           )}
@@ -533,7 +533,7 @@ export const TasksView = ({
           )}
 
           {followUpBucket === 'due' && dueTodayTasks.length === 0 && (
-            <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
+            <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
               No follow-up tasks currently due.
             </div>
           )}
@@ -548,7 +548,7 @@ export const TasksView = ({
               </h3>
             </div>
             {upcomingTasks.length === 0 && (followUpBucket === 'upcoming' || (overdueTasks.length === 0 && dueTodayTasks.length === 0)) ? (
-              <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
+              <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
                 No active follow-ups in this queue. Great job!
               </div>
             ) : (
@@ -597,7 +597,7 @@ export const TasksView = ({
           </div>
 
           {pendingApprovals.length === 0 ? (
-            <div className="bg-[var(--surface)] border border-[var(--border)] p-8 rounded-2xl text-center text-[var(--ink-muted)] text-xs font-medium shadow-sm">
+            <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
               All stage gate qualification checks have been reviewed. No pending approvals in queue.
             </div>
           ) : (
