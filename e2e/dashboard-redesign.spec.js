@@ -112,45 +112,12 @@ async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = 
   return { writes, user, accounts };
 }
 
-test('avatar switches between manager, sales rep and admin without login and remembers the tab selection', async ({ page }) => {
-  const { accounts } = await mockDashboard(page, { shared: true });
+test('account menu shows Sign out and does not render role switcher', async ({ page }) => {
+  await mockDashboard(page);
   await page.goto('/');
-  const settings = page.getByRole('button', { name: 'Settings', exact: true });
-  await expect(settings).toBeVisible();
-  for (const account of [accounts[1], accounts[2], accounts[0]]) {
-    await page.locator('header summary[aria-label^="Account:"]').click();
-    const options = page.getByRole('group', { name: 'Workspace accounts' });
-    await expect(options.getByRole('button')).toHaveCount(3);
-    await options.getByRole('button', { name: `Switch to ${account.name}, ${account.role}`, exact: true }).click();
-    await expect(page.locator('header summary[aria-label^="Account:"]')).toHaveAttribute('aria-label', `Account: ${account.name}`);
-    await expect(page.locator('.crm-sidebar-account')).toContainText(account.role);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(account.name.split(' ')[0]);
-    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0);
-    if (account.role === 'Admin') await expect(settings).toBeVisible();
-    else await expect(settings).toHaveCount(0);
-    if (account.role === 'Sales Rep') {
-      await expect(page.getByRole('button', { name: 'Team & workload', exact: true })).toHaveCount(0);
-      await page.reload();
-      await expect(page.locator('header summary[aria-label^="Account:"]')).toHaveAttribute('aria-label', `Account: ${account.name}`);
-    }
-  }
-});
-
-test('mobile avatar keeps the current account on a failed switch and allows retry', async ({ page }) => {
-  await mockDashboard(page, { shared: true, failSwitch: true });
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/');
-  await page.getByLabel('Account: Dev Solanki', { exact: true }).click();
-  const dropdown = page.locator('details:has(summary[aria-label^="Account:"]) .crm-account-dropdown');
-  await expect(dropdown).toBeVisible();
-  const bounds = await dropdown.boundingBox();
-  expect(bounds.x).toBeGreaterThanOrEqual(0);
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(375);
-  await page.getByRole('button', { name: 'Switch to Maya Shah, Manager', exact: true }).click();
-  await expect(dropdown.getByRole('alert')).toContainText('Account temporarily unavailable');
-  await expect(page.getByLabel('Account: Dev Solanki', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Switch to Maya Shah, Manager', exact: true }).click();
-  await expect(page.getByLabel('Account: Maya Shah', { exact: true })).toBeVisible();
+  await page.locator('header summary[aria-label^="Account:"]').click();
+  await expect(page.getByRole('group', { name: 'Workspace accounts' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 });
 
 test('Team Pulse renders source filtering, Admin shortcuts, funnel, and rep pacing', async ({ page }) => {

@@ -15,7 +15,7 @@ const fields = z.object({
     catch { return false; }
   }, 'Choose a valid IANA time zone').optional(),
   monthlyTarget: z.number().finite().nonnegative().nullable().optional(),
-  password: z.string().min(12).max(128).optional(),
+  password: z.string().min(6).max(128).optional(),
 });
 
 export const getUsers = () => prisma.user.findMany({ orderBy: { name: 'asc' }, select: PUBLIC_USER_SELECT });
@@ -49,6 +49,14 @@ export const updateUser = async (id, user, actor) => {
   }
   await ensureUniqueEmail(data.email, id);
   return prisma.$transaction(async tx => {
+    if (existing.role === 'Admin' && existing.active && existing.passwordHash && (data.active === false || (data.role && data.role !== 'Admin'))) {
+      const remainingAdmins = await tx.user.count({
+        where: { id: { not: id }, role: 'Admin', active: true, passwordHash: { not: null } },
+      });
+      if (remainingAdmins === 0) {
+        throw Object.assign(new Error('At least one active administrator with sign-in access is required'), { statusCode: 400 });
+      }
+    }
     const updated = await tx.user.update({ where: { id }, data, select: PUBLIC_USER_SELECT });
     if (data.passwordHash || data.active === false || (data.role && data.role !== existing.role)) await tx.session.deleteMany({ where: { userId: id } });
     return updated;

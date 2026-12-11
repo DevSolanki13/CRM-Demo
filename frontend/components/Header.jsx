@@ -1,6 +1,6 @@
 import { Skeleton, SkeletonAvatar, SkeletonStatus } from './skeletons/primitives.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bell, Briefcase, Check, ChevronDown, Menu, Plus, Search, UserCheck, UserPlus, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Briefcase, ChevronDown, Menu, Plus, Search, UserCheck, UserPlus, X } from 'lucide-react';
 import { Avatar } from './DashboardPrimitives.jsx';
 import { useRecordsPage } from '../hooks/useRecordsPage.js';
 import { fetchNotifications, markNotificationRead } from '../api/crmClient.js';
@@ -56,7 +56,6 @@ function HeaderSearch({ onSelectResult }) {
 
 export const Header = ({
   currentUser, activeTab = 'dashboard', leadSection = 'new', onLogout, onSelectSearchResult, onOpenQuickAction, onNavigateNotification,
-  accounts = [], onSwitchAccount, switchingAccountId = '', accountSwitchError = '',
   isMobileMenuOpen = false, onToggleMobileMenu,
 }) => <header className="crm-header" onKeyDown={event => {
   if (event.key === 'Escape') {
@@ -87,21 +86,6 @@ export const Header = ({
       <summary aria-label={'Account: ' + currentUser.name}><Avatar name={currentUser.name} src={currentUser.avatarUrl} />
         <span className="crm-account-name">{currentUser.name?.split(' ')[0]}</span><ChevronDown size={16} aria-hidden="true" /></summary>
       <div className="crm-account-dropdown"><strong>{currentUser.name}</strong><p>{currentUser.email}</p><p>{currentUser.role}</p>
-        {accounts.length > 0 && onSwitchAccount && <div className="crm-account-switcher">
-          <h2>Switch account</h2>
-          <div className="crm-account-options" role="group" aria-label="Workspace accounts" aria-busy={Boolean(switchingAccountId)}>
-            {accounts.map(account => <button type="button" key={account.id}
-              aria-label={'Switch to ' + account.name + ', ' + account.role}
-              aria-pressed={account.id === currentUser.id} disabled={Boolean(switchingAccountId)}
-              onClick={() => onSwitchAccount(account.id)}>
-              <Avatar name={account.name} src={account.avatarUrl} />
-              <span className="crm-account-option-copy"><strong>{account.name}</strong><small>{account.role}</small></span>
-              {account.id === currentUser.id && <Check size={16} aria-label="Current account" />}
-            </button>)}
-          </div>
-          {switchingAccountId && <p role="status">Switching account…</p>}
-          {accountSwitchError && <p className="crm-account-error" role="alert">{accountSwitchError}</p>}
-        </div>}
         {onLogout && <button type="button" onClick={onLogout}>Sign out</button>}
       </div>
     </details>

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { prisma } from '../prisma.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
-const LIMITS = { ip: 100, account: 20 };
+const LIMITS = { ip: 100, account: 8 };
 const keyFor = (kind, value) => createHash('sha256').update(`${kind}:${value}`).digest('hex');
 
 async function recordAttempt(kind, value) {

@@ -5,7 +5,7 @@ import { hashPassword } from '../auth/passwords.js';
 
 async function hiddenPassword() {
   if (!process.stdin.isTTY) throw new Error('Use a terminal or provide ADMIN_PASSWORD securely in the environment');
-  process.stdout.write('Initial password (12–128 characters): ');
+  process.stdout.write('Initial password (6–128 characters): ');
   process.stdin.setRawMode(true);
   process.stdin.resume();
   return new Promise((resolve, reject) => {

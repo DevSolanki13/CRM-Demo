@@ -21,7 +21,7 @@ export function createApp() {
   });
   if (process.env.TRUST_PROXY) {
     app.set('trust proxy', process.env.TRUST_PROXY);
-  } else if (process.env.VERCEL) {
+  } else if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
   }
   app.get('/favicon.ico', (_req, res) => res.status(204).end());

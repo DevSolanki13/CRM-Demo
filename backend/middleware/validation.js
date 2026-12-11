@@ -464,7 +464,7 @@ export const userSchema = z.object({
     catch { return false; }
   }, 'Choose a valid IANA time zone').optional(),
   monthlyTarget: z.number().finite().nonnegative().nullable().optional(),
-  password: z.string().min(12).max(128).optional(),
+  password: z.string().min(6).max(128).optional(),
 });
 
 export const updateUserSchema = userSchema.partial();

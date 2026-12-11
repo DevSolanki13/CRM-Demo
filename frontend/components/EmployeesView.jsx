@@ -7,6 +7,22 @@ import {
 } from 'lucide-react';
 import { formatCurrency } from '../utils/crmHelpers.js';
 
+const avatarColors = ['#DDEBF2', '#F6E3C5', '#E4DDF4', '#DDEEDB', '#F3D8DE', '#DCE5F7', '#F1E6D2'];
+
+const getInitials = name => String(name || '?')
+  .trim()
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map(part => part[0].toUpperCase())
+  .join('') || '?';
+
+const getAvatarColor = user => {
+  const value = `${user.id || ''}:${user.name || ''}`;
+  const hash = [...value].reduce((total, character) => total + character.charCodeAt(0), 0);
+  return avatarColors[hash % avatarColors.length];
+};
+
 export const EmployeesView = ({
   ownerStats = [],
   users,
@@ -15,12 +31,9 @@ export const EmployeesView = ({
   currentUser,
   onCreateUser,
   onUpdateUser,
-  onCreateAccountInvitation,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [invitation, setInvitation] = useState(null);
-  const [creatingInvitation, setCreatingInvitation] = useState(false);
   const [showInactiveUsers, setShowInactiveUsers] = useState(false);
   const inactiveUserCount = users.filter(user => user.active === false).length;
   const visibleUsers = showInactiveUsers ? users : users.filter(user => user.active !== false);
@@ -60,29 +73,12 @@ export const EmployeesView = ({
       if (editingUser) {
         await onUpdateUser(editingUser.id, payload);
       } else {
-        const issued = await onCreateUser(payload);
-        if (issued) setInvitation({
-          url: `${window.location.origin}${window.location.pathname}#invite=${issued.token}`,
-          expiresAt: issued.expiresAt,
-        });
+        await onCreateUser(payload);
       }
       setIsModalOpen(false);
     } catch {
       // The parent handler shows the API error and leaves this form open.
     }
-  };
-
-  const handleCreateInvitation = async user => {
-    setCreatingInvitation(true);
-    try {
-      const issued = await onCreateAccountInvitation(user.id);
-      setInvitation({
-        url: `${window.location.origin}${window.location.pathname}#invite=${issued.token}`,
-        expiresAt: issued.expiresAt,
-      });
-    } catch {
-      // The parent handler shows the API error.
-    } finally { setCreatingInvitation(false); }
   };
 
   return (
@@ -136,11 +132,14 @@ export const EmployeesView = ({
                 
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <img 
-                      src={u.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'} 
-                      alt={u.name}
-                      className="w-10 h-10 rounded-full object-cover ring-2 ring-[#E3E6EA]" 
-                    />
+                    <div
+                      aria-label={`${u.name} initials avatar`}
+                      title={u.name}
+                      className="w-10 h-10 rounded-full ring-2 ring-[#E3E6EA] flex items-center justify-center text-xs font-bold text-[#1D4E63]"
+                      style={{ backgroundColor: getAvatarColor(u) }}
+                    >
+                      {getInitials(u.name)}
+                    </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="font-display font-bold text-sm text-[#12161C]">{u.name}</h3>
@@ -152,9 +151,6 @@ export const EmployeesView = ({
 
                   {currentUser.role === 'Admin' && (
                     <div className="flex items-center gap-1">
-                      <button onClick={() => handleCreateInvitation(u)} disabled={creatingInvitation || !u.active}
-                        title="Create a one-time account link" aria-label={`Create account link for ${u.name}`}
-                        className="text-xs font-semibold text-[#1D4E63] hover:underline disabled:opacity-50 px-2 py-1">Account link</button>
                       <button
                         onClick={() => handleOpenEdit(u)} aria-label={`Edit ${u.name}`}
                         className="text-[#5B6472] hover:text-[#12161C] p-1.5 rounded-lg hover:bg-[#F6F7F8]"
@@ -241,8 +237,8 @@ export const EmployeesView = ({
 
               <div>
                 <label className="block text-[#5B6472] font-semibold mb-1" htmlFor="member-password">Password (optional)</label>
-                <input id="member-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border p-2.5" />
-                {!editingUser && <p className="mt-1 text-[#5B6472]">Leave blank to create a one-time setup link.</p>}
+                <input id="member-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border p-2.5" />
+                <p className="mt-1 text-[#5B6472]">Admins can add accounts now. Password login will be available when the login page is added.</p>
               </div>
 
               <div>
@@ -294,19 +290,6 @@ export const EmployeesView = ({
           </div>
         </div>
       )}
-
-      {invitation && <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div role="dialog" aria-modal="true" aria-labelledby="invitation-title" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-[0_8px_24px_rgba(18,22,28,0.12)] space-y-4">
-          <h2 id="invitation-title" className="text-lg font-bold">Account link ready</h2>
-          <p className="text-sm text-[#5B6472]">Share this link privately with the team member. It can be used once and expires in 48 hours. Creating another link cancels this one.</p>
-          <input aria-label="One-time account link" readOnly value={invitation.url} onFocus={event => event.target.select()}
-            className="w-full rounded-lg border border-[#E3E6EA] bg-[#F6F7F8] p-3 text-sm" />
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => navigator.clipboard?.writeText(invitation.url)} className="rounded-lg border border-[#E3E6EA] px-4 py-2 text-sm font-semibold">Copy link</button>
-            <button type="button" onClick={() => setInvitation(null)} className="rounded-lg bg-[#1D4E63] px-4 py-2 text-sm font-semibold text-white">Done</button>
-          </div>
-        </div>
-      </div>}
 
     </div>
   );

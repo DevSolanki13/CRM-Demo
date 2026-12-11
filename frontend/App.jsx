@@ -7,13 +7,9 @@ import {
   fetchRecordsPage,
   fetchRecord,
   fetchCurrentUser,
-  selectWorkspaceAccount,
-  getWorkspaceAccountId,
-  clearWorkspaceAccount,
   signIn,
   signOut,
   acceptInvitation,
-  createAccountInvitation,
   resetCRMState,
   updateBranding,
   createCompany,
@@ -59,6 +55,7 @@ import { clearRecordsCache } from './api/recordsCache.js';
 import { viewImports, prefetchView, whenIdle, warmDefaultPages } from './viewPrefetch.js';
 import { PageSkeleton } from './components/skeletons/PageSkeleton.jsx';
 import { Header } from './components/Header.jsx';
+import { LandingView } from './components/LandingView.jsx';
 import { LoginView, AcceptInvitationView } from './components/LoginView.jsx';
 import { Sidebar } from './components/Sidebar.jsx';
 import { DashboardView } from './components/DashboardView.jsx';
@@ -127,10 +124,6 @@ export default function App() {
     document.title = brandName && brandName !== 'Sales CRM' ? brandName : 'ClientDesk';
   }, [state?.branding?.appName]);
   const [currentUser, setCurrentUser] = useState(null);
-  const [canSignOut, setCanSignOut] = useState(false);
-  const [workspaceAccounts, setWorkspaceAccounts] = useState([]);
-  const [switchingAccountId, setSwitchingAccountId] = useState('');
-  const [accountSwitchError, setAccountSwitchError] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [tabLoadError, setTabLoadError] = useState('');
@@ -287,13 +280,11 @@ export default function App() {
     let cancelled = false;
     async function loadData() {
       try {
-        const { user, authMode, accounts = [] } = await fetchCurrentUser();
+        const { user } = await fetchCurrentUser();
         const [data, overview] = await Promise.all([fetchCRMState(INITIAL_COLLECTIONS), fetchWorkspaceSummary()]);
         if (!cancelled) {
           setState(normalizeStateStages({ ...data, overview, auditLogs: [] }));
           setCurrentUser(user);
-          setCanSignOut(authMode === 'session');
-          setWorkspaceAccounts(authMode === 'shared' ? accounts : []);
         }
       } catch (err) {
         if (!cancelled) {
@@ -370,44 +361,35 @@ export default function App() {
   const renewalsDueCount = state?.overview?.renewalsDueCount || 0;
 
   const handleLogin = async (email, password) => {
+    clearRecordsCache();
     const user = await signIn(email, password);
     const [data, overview] = await Promise.all([fetchCRMState(INITIAL_COLLECTIONS), fetchWorkspaceSummary()]);
     setState(normalizeStateStages({ ...data, overview, auditLogs: [] }));
     setCurrentUser(user);
-    setCanSignOut(true);
-    setWorkspaceAccounts([]);
     setAuthRequired(false);
     setLoadError('');
+    if (['/', '/login'].includes(location.pathname)) {
+      navigate('/dashboard', { replace: true });
+    }
   };
 
   const handleLogout = async () => {
     try {
       await signOut();
+      clearRecordsCache();
       setState(null);
       setCurrentUser(null);
       setAuthRequired(true);
+      navigate('/', { replace: true });
     } catch (error) {
       toast.error(error.message || 'Could not sign out');
-    }
-  };
-
-  const handleSwitchAccount = async accountId => {
-    if (switchingAccountId || accountId === currentUser.id) return;
-    setSwitchingAccountId(accountId);
-    setAccountSwitchError('');
-    try {
-      await selectWorkspaceAccount(accountId);
-      window.location.reload();
-    } catch (error) {
-      setAccountSwitchError(error.message || 'Could not switch accounts. Please try again.');
-      setSwitchingAccountId('');
     }
   };
 
   const handleAcceptInvitation = async password => {
     await acceptInvitation(inviteToken, password);
     await signOut().catch(() => {});
-    navigate(`${location.pathname}${location.search}`, { replace: true });
+    navigate('/login', { replace: true });
     setInviteToken(null);
     setState(null);
     setCurrentUser(null);
@@ -416,12 +398,12 @@ export default function App() {
   };
 
   if (inviteToken) return <AcceptInvitationView onAccept={handleAcceptInvitation} />;
-  if (authRequired) return <LoginView onLogin={handleLogin} />;
-  if (!loading && loadError) return <main className="p-8"><p role="alert">{loadError}</p><button onClick={() => window.location.reload()}>Retry</button>
-    {getWorkspaceAccountId() && <button className="ml-4 underline" onClick={() => {
-      clearWorkspaceAccount(); window.location.reload();
-    }}>Return to default account</button>}
-  </main>;
+  if (authRequired) {
+    return location.pathname === '/login'
+      ? <LoginView onLogin={handleLogin} onBack={() => navigate('/')} />
+      : <LandingView onSignIn={() => navigate('/login')} />;
+  }
+  if (!loading && loadError) return <main className="p-8"><p role="alert">{loadError}</p><button onClick={() => window.location.reload()}>Retry</button></main>;
   if (loading || !state || !currentUser) {
     return (
       <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] flex flex-col font-sans select-none" aria-busy="true" role="status" aria-label="Loading CRM Workspace">
@@ -464,10 +446,8 @@ export default function App() {
     const updated = normalizeStateStages({ ...data, overview });
     setState(prev => requested.length && prev ? { ...prev, ...updated } : updated);
     if (requested.includes('users')) {
-      const { user, authMode, accounts = [] } = await fetchCurrentUser();
+      const { user } = await fetchCurrentUser();
       setCurrentUser(user);
-      setCanSignOut(authMode === 'session');
-      setWorkspaceAccounts(authMode === 'shared' ? accounts : []);
     }
     setRevision(value => value + 1);
   };
@@ -863,7 +843,7 @@ export default function App() {
       const created = await createUser(u);
       await reloadState('users');
       toast.success("Team member added");
-      return u.password ? null : createAccountInvitation(created.id);
+      return created;
     } catch (err) {
       toast.error(err.message || "Unable to save changes");
       throw err;
@@ -883,11 +863,6 @@ export default function App() {
     await reloadState('pipelines');
     toast.success('Pipeline updated');
     return updated;
-  };
-
-  const handleCreateAccountInvitation = async id => {
-    try { return await createAccountInvitation(id); }
-    catch (err) { toast.error(err.message || 'Could not create invitation link'); throw err; }
   };
 
   const handleUpdateUser = async (id, u) => {
@@ -1078,7 +1053,7 @@ export default function App() {
             userRole={currentUser.role}
             currentUser={currentUser}
             branding={state.branding}
-            onLogout={canSignOut ? handleLogout : undefined}
+            onLogout={handleLogout}
             pendingTasksCount={pendingTasksCount}
             renewalsDueCount={renewalsDueCount}
             onOpenImportExport={handleOpenImportExport}
@@ -1088,10 +1063,8 @@ export default function App() {
 
           <div className="flex min-w-0 flex-1 flex-col">
           <Header activeTab={activeTab} leadSection={leadSection} currentUser={currentUser}
-            onLogout={canSignOut ? handleLogout : undefined}
+            onLogout={handleLogout}
             onNavigateNotification={href => navigate(href)}
-            accounts={workspaceAccounts} onSwitchAccount={handleSwitchAccount}
-            switchingAccountId={switchingAccountId} accountSwitchError={accountSwitchError}
             onSelectSearchResult={handleSelectSearchResult}
             onOpenQuickAction={handleQuickAction}
             isMobileMenuOpen={isMobileMenuOpen}
@@ -1273,7 +1246,6 @@ export default function App() {
                 currentUser={currentUser}
                 onCreateUser={handleCreateUser}
                 onUpdateUser={handleUpdateUser}
-                onCreateAccountInvitation={handleCreateAccountInvitation}
               />
             )}
 

@@ -36,7 +36,7 @@ describe('account setup and shared sign-in limits', () => {
     const ip = `test-${suffix}`;
     const email = `${suffix}@example.test`;
     try {
-      for (let index = 0; index < 20; index++) {
+      for (let index = 0; index < 8; index++) {
         expect((await recordLoginAttempt(ip, email)).blocked).toBe(false);
       }
       expect((await recordLoginAttempt(ip, email)).blocked).toBe(true);
