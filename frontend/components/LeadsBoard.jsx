@@ -37,9 +37,19 @@ export function LeadsBoard({
   const columns = useMemo(() => orderedStages.map(stage => {
     const items = leads.filter(lead => {
       const deal = dealByLead.get(lead.id) || lead.primaryDeal;
-      const leadStage = deal?.stageId
+      let leadStage = deal?.stageId
         ? orderedStages.find(item => item.id === deal.stageId)
-        : orderedStages.find(item => item.category === 'New' || item.name === 'New Lead');
+        : null;
+      if (!leadStage) {
+        if (lead.status === 'Contacted') {
+          leadStage = orderedStages.find(item => item.code === 'CONTACTED' || item.name === 'Contacted');
+        } else if (lead.status === 'Unqualified') {
+          leadStage = orderedStages.find(item => item.category === 'Lost' || item.name === 'Closed Lost');
+        }
+      }
+      if (!leadStage) {
+        leadStage = orderedStages.find(item => item.category === 'New' || item.name === 'New Lead');
+      }
       return leadStage?.id === stage.id;
     });
     return { stage, items };
@@ -89,7 +99,7 @@ export function LeadsBoard({
   };
 
   return <>
-    <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
       <div ref={topScrollRef} hidden={!hasHorizontalOverflow} tabIndex={0} aria-label="Scroll lead stages horizontally"
         className="leads-board-scrollbar overflow-x-auto overflow-y-hidden border-b border-[var(--border)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
         <div className="h-3" />
@@ -127,7 +137,7 @@ export function LeadsBoard({
                       <button type="button" onClick={openLead} className="min-w-0 text-left text-sm font-bold leading-5 text-[var(--primary-700)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
                         {lead.title}
                       </button>
-                      {lead.hasOverdueFollowUp && <span className="shrink-0 rounded-full border border-[#F4C4C1] bg-[#FDF2F1] px-2 py-0.5 text-[10px] font-bold text-[#922D27]">Overdue</span>}
+                      {lead.hasOverdueFollowUp && <span className="shrink-0 rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--danger)]">Overdue</span>}
                     </div>
                     <p className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--ink-muted)]"><Building2 size={13} className="shrink-0" aria-hidden="true" /><span className="truncate">{lead.companyName || 'Unlinked Company'}</span></p>
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -158,7 +168,7 @@ export function LeadsBoard({
                       </select>
                       <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-2.5 text-[var(--ink-muted)]" />
                     </label>}
-                    {!deal && <p className="flex items-center gap-1.5 border-t border-[var(--border)] pt-2.5 text-[10px] text-[var(--ink-muted)]"><UserRound size={12} aria-hidden="true" />Convert to a deal to move stages</p>}
+                    {!deal && <p className="flex items-center gap-1.5 border-t border-[var(--border)] pt-2.5 text-[10px] text-[var(--ink-muted)]"><UserRound size={12} aria-hidden="true" />Stays a lead here · Convert to move past Contacted</p>}
                   </article>;
                 }) : <div className="rounded-xl border border-dashed border-[var(--border)] bg-transparent px-3 py-8 text-center text-xs text-[var(--ink-muted)]">No leads</div>}
               </div>

@@ -17,6 +17,7 @@
     "db:inventory": "node backend/scripts/inventoryCustomerData.js",
     "db:blank": "node backend/scripts/resetBlankCrm.js",
     "clean": "rm -rf dist server.js",
+    "render:story": "node scripts/render-story.mjs",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",

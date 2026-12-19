@@ -23,10 +23,10 @@ export function MergeCustomerDialog({ kind, records, initialTargetId, onClose, o
 
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
     <form role="dialog" aria-modal="true" aria-labelledby="merge-title" onSubmit={submit}
-      className="w-full max-w-lg space-y-5 rounded-2xl bg-white p-6 text-[#12161C] shadow-[0_8px_24px_rgba(18,22,28,0.12)]">
+      className="w-full max-w-lg space-y-5 rounded-2xl bg-white p-6 text-[var(--ink)] shadow-[0_8px_24px_rgba(18,22,28,0.12)]">
       <div>
         <h2 id="merge-title" className="text-lg font-bold">Merge {kind.toLowerCase()} records</h2>
-        <p className="mt-2 text-sm text-[#5B6472]">Choose the record to keep. Deals, tasks, notes, and activity links move to it. The merge is recorded in the audit history.</p>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">Choose the record to keep. Deals, tasks, notes, and activity links move to it. The merge is recorded in the audit history.</p>
       </div>
       <label className="block text-sm font-semibold">Keep this {kind.toLowerCase()}
         <RecordSelect resource={resource} required value={targetId} selectedLabel={target?.name}
@@ -36,14 +36,14 @@ export function MergeCustomerDialog({ kind, records, initialTargetId, onClose, o
         <RecordSelect resource={resource} required value={sourceId} selectedLabel={source?.name} excludeId={targetId}
           label="duplicate records" onChange={(id, record) => { setSourceId(id); if (record) setSelectedRecords(previous => ({ ...previous, [id]: record })); }} />
       </label>
-      {source && <p className="rounded-lg bg-[#EFF6F9] p-3 text-sm text-[#1D4E63]">
+      {source && <p className="rounded-lg bg-[var(--primary-subtle)] p-3 text-sm text-[var(--primary)]">
         “{source.name}” will be removed after its links move to “{target.name}”.
       </p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-[#E3E6EA] px-4 py-2 text-sm font-semibold">Cancel</button>
+        <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-semibold">Cancel</button>
         <button type="submit" disabled={busy || !source || !target || source.id === target.id}
-          className="rounded-lg bg-[#1D4E63] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Merging…' : 'Merge records'}</button>
+          className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Merging…' : 'Merge records'}</button>
       </div>
     </form>
   </div>;

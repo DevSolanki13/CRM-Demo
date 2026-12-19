@@ -44,7 +44,13 @@ export const createDeal = async (deal) => {
   const stages = await prisma.stage.findMany({ where: { pipelineId }, orderBy: { order: 'asc' } });
   const initialStage = stages[0];
   if (!initialStage) throw Object.assign(new Error('No pipeline stages are configured.'), { statusCode: 409 });
-  if ((deal.stageId && deal.stageId !== initialStage.id) ||
+  const postContactedStage = stages.find(s => s.code === 'SAMPLE_SENT' || s.id === 'stg-3') || stages[2] || initialStage;
+  const requestedStage = deal.stageId ? stages.find(s => s.id === deal.stageId) : null;
+  const allowedStartStage = deal.leadId && requestedStage &&
+    [initialStage.id, postContactedStage.id].includes(requestedStage.id)
+    ? requestedStage
+    : initialStage;
+  if ((deal.stageId && deal.stageId !== allowedStartStage.id) ||
       (deal.status && !['Active', 'Open'].includes(deal.status)) ||
       deal.pendingGateCheck || deal.parentDealId || deal.isRebuy) {
     throw Object.assign(new Error('New deals must start in the initial pipeline stage.'), { statusCode: 409 });
@@ -61,8 +67,8 @@ export const createDeal = async (deal) => {
     title: deal.title || 'New Sales Deal',
     value: Number(deal.value ?? 0),
     currency: deal.currency || 'INR',
-    stageId: initialStage.id,
-    stageName: initialStage.name,
+    stageId: allowedStartStage.id,
+    stageName: allowedStartStage.name,
     expectedCloseDate: deal.expectedCloseDate || getLocalDateStringAfterDays(30),
     proposalExpiryDate: deal.proposalExpiryDate || null,
     contactId: deal.contactId || null,
@@ -80,7 +86,7 @@ export const createDeal = async (deal) => {
     lastActivityDate: deal.lastActivityDate || todayStr,
     daysInStage: deal.daysInStage || 0,
     valueHistory: [
-      { date: todayStr, value: Number(deal.value ?? 0), stage: initialStage.name, reason: 'Initial deal creation' }
+      { date: todayStr, value: Number(deal.value ?? 0), stage: allowedStartStage.name, reason: 'Initial deal creation' }
     ],
     partialGateState: deal.partialGateState || null,
     customFields: deal.customFields ?? {},

@@ -31,10 +31,20 @@ export async function executeStageTransition(tx, {
     pendingGateCheck: null,
   } });
 
-  if (deal.leadId) await tx.lead.updateMany({ where: { id: deal.leadId }, data: {
-    status: lost ? 'Unqualified' : 'Converted',
-    lastActivityDate: today, pendingGateCheck: null,
-  } });
+  if (deal.leadId) {
+    const targetCode = semanticStageCode(target);
+    const leadStatus = lost
+      ? 'Unqualified'
+      : targetCode === 'NEW_LEAD'
+        ? 'New'
+        : targetCode === 'CONTACTED'
+          ? 'Contacted'
+          : 'Converted';
+    await tx.lead.updateMany({ where: { id: deal.leadId }, data: {
+      status: leadStatus,
+      lastActivityDate: today, pendingGateCheck: null,
+    } });
+  }
 
   const taskPrefix = approval ? `tsk-gate-${eventId}` : `tsk-transition-${eventId}`;
   if (won) await tx.task.create({ data: {

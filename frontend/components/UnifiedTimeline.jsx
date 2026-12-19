@@ -195,42 +195,42 @@ export const UnifiedTimeline = ({
   const getItemVisuals = (item) => {
     switch (item.sourceType) {
       case 'activity':
-        if (item.eventType.includes('Call')) return { Icon: PhoneCall, bg: 'bg-[#EFF6F9]', border: 'border-[#D8E8EF]', text: 'text-[#1D4E63]', badge: 'Call Logged' };
-        if (item.eventType.includes('Email')) return { Icon: Mail, bg: 'bg-[#EFF6F9]', border: 'border-[#D8E8EF]', text: 'text-[#1D4E63]', badge: 'Email Communication' };
-        if (item.eventType.includes('Meeting')) return { Icon: Calendar, bg: 'bg-[#F0F7F3]', border: 'border-[#BCDBC9]', text: 'text-[#255B40]', badge: 'Meeting' };
-        if (item.eventType.includes('Sample')) return { Icon: Package, bg: 'bg-[#FEF8EC]', border: 'border-[#F5DDA9]', text: 'text-[#965700]', badge: 'Sample Event' };
-        return { Icon: FileText, bg: 'bg-[#F6F7F8]', border: 'border-[#E3E6EA]', text: 'text-[#5B6472]', badge: 'Activity' };
+        if (item.eventType.includes('Call')) return { Icon: PhoneCall, bg: 'bg-[var(--primary-subtle)]', border: 'border-[var(--primary-border)]', text: 'text-[var(--primary)]', badge: 'Call Logged' };
+        if (item.eventType.includes('Email')) return { Icon: Mail, bg: 'bg-[var(--primary-subtle)]', border: 'border-[var(--primary-border)]', text: 'text-[var(--primary)]', badge: 'Email Communication' };
+        if (item.eventType.includes('Meeting')) return { Icon: Calendar, bg: 'bg-[var(--success-bg)]', border: 'border-[var(--success-border)]', text: 'text-[var(--success)]', badge: 'Meeting' };
+        if (item.eventType.includes('Sample')) return { Icon: Package, bg: 'bg-[var(--warning-bg)]', border: 'border-[var(--warning-border)]', text: 'text-[var(--warning)]', badge: 'Sample Event' };
+        return { Icon: FileText, bg: 'bg-[var(--canvas)]', border: 'border-[var(--border)]', text: 'text-[var(--ink-muted)]', badge: 'Activity' };
       case 'note':
-        return { Icon: FileText, bg: 'bg-[#FEF8EC]', border: 'border-[#F5DDA9]', text: 'text-[#965700]', badge: 'Internal Note' };
+        return { Icon: FileText, bg: 'bg-[var(--warning-bg)]', border: 'border-[var(--warning-border)]', text: 'text-[var(--warning)]', badge: 'Internal Note' };
       case 'task':
         if (item.eventType.includes('Approval')) {
-          return { Icon: ShieldCheck, bg: 'bg-[#EFF6F9]', border: 'border-[#D8E8EF]', text: 'text-[#1D4E63]', badge: 'Stage Approval' };
+          return { Icon: ShieldCheck, bg: 'bg-[var(--primary-subtle)]', border: 'border-[var(--primary-border)]', text: 'text-[var(--primary)]', badge: 'Stage Approval' };
         }
-        return { Icon: CheckSquare, bg: 'bg-[#F0F7F3]', border: 'border-[#BCDBC9]', text: 'text-[#255B40]', badge: 'Follow-up Task' };
+        return { Icon: CheckSquare, bg: 'bg-[var(--success-bg)]', border: 'border-[var(--success-border)]', text: 'text-[var(--success)]', badge: 'Follow-up Task' };
       case 'stage_gate':
-        return { Icon: ShieldCheck, bg: 'bg-[#EFF6F9]', border: 'border-[#D8E8EF]', text: 'text-[#1D4E63]', badge: 'Stage Gate Check' };
+        return { Icon: ShieldCheck, bg: 'bg-[var(--primary-subtle)]', border: 'border-[var(--primary-border)]', text: 'text-[var(--primary)]', badge: 'Stage Gate Check' };
       case 'audit':
-        if (item.eventType.includes('Stage')) return { Icon: ArrowRight, bg: 'bg-[#EFF6F9]', border: 'border-[#D8E8EF]', text: 'text-[#1D4E63]', badge: 'Stage Transition' };
-        if (item.eventType.includes('Value')) return { Icon: DollarSign, bg: 'bg-[#F0F7F3]', border: 'border-[#BCDBC9]', text: 'text-[#255B40]', badge: 'Deal Value Changed' };
-        if (item.eventType.includes('Renewal') || item.eventType.includes('Rebuy')) return { Icon: RefreshCw, bg: 'bg-[#FEF8EC]', border: 'border-[#F5DDA9]', text: 'text-[#965700]', badge: 'Repeat Cycle Trigger' };
+        if (item.eventType.includes('Stage')) return { Icon: ArrowRight, bg: 'bg-[var(--primary-subtle)]', border: 'border-[var(--primary-border)]', text: 'text-[var(--primary)]', badge: 'Stage Transition' };
+        if (item.eventType.includes('Value')) return { Icon: DollarSign, bg: 'bg-[var(--success-bg)]', border: 'border-[var(--success-border)]', text: 'text-[var(--success)]', badge: 'Deal Value Changed' };
+        if (item.eventType.includes('Renewal') || item.eventType.includes('Rebuy')) return { Icon: RefreshCw, bg: 'bg-[var(--warning-bg)]', border: 'border-[var(--warning-border)]', text: 'text-[var(--warning)]', badge: 'Repeat Cycle Trigger' };
         if (item.eventType.includes('Automated')) return { Icon: Sparkles, bg: 'bg-[#F3E8FF]', border: 'border-[#E9D5FF]', text: 'text-[#7E22CE]', badge: 'Follow-up Automation' };
-        return { Icon: Clock, bg: 'bg-[#F6F7F8]', border: 'border-[#E3E6EA]', text: 'text-[#5B6472]', badge: 'Audit Trail' };
+        return { Icon: Clock, bg: 'bg-[var(--canvas)]', border: 'border-[var(--border)]', text: 'text-[var(--ink-muted)]', badge: 'Audit Trail' };
       default:
-        return { Icon: Clock, bg: 'bg-[#F6F7F8]', border: 'border-[#E3E6EA]', text: 'text-[#5B6472]', badge: 'System' };
+        return { Icon: Clock, bg: 'bg-[var(--canvas)]', border: 'border-[var(--border)]', text: 'text-[var(--ink-muted)]', badge: 'System' };
     }
   };
 
   return (
     <div className="space-y-4 text-xs">
       {/* Quick Composer Header */}
-      <form onSubmit={handleQuickSubmit} className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-4 shadow-2xs space-y-3">
+      <form onSubmit={handleQuickSubmit} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 shadow-2xs space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-[#12161C] font-bold">
-            <Sparkles className="w-4 h-4 text-[#1D4E63]" />
+          <div className="flex items-center gap-1.5 text-[var(--ink)] font-bold">
+            <Sparkles className="w-4 h-4 text-[var(--primary)]" />
             <span>Unified Activity Logger</span>
           </div>
 
-          <div className="flex items-center gap-1 bg-[#F6F7F8] p-1 rounded-xl border border-[#E3E6EA]">
+          <div className="flex items-center gap-1 bg-[var(--canvas)] p-1 rounded-xl border border-[var(--border)]">
             {[
               { label: 'Note', val: 'Note', icon: FileText },
               { label: 'Call', val: 'Outbound Call', icon: PhoneCall },
@@ -244,10 +244,10 @@ export const UnifiedTimeline = ({
                   key={tab.val}
                   type="button"
                   onClick={() => setQuickType(tab.val)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-[transform,opacity] ${
                     isSelected 
-                      ? 'bg-[#FFFFFF] text-[#1D4E63] shadow-xs border border-[#D8E8EF]' 
-                      : 'text-[#5B6472] hover:text-[#12161C]'
+                      ? 'bg-[var(--surface)] text-[var(--primary)] shadow-xs border border-[var(--primary-border)]' 
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <TabIcon className="w-3.5 h-3.5" />
@@ -263,17 +263,17 @@ export const UnifiedTimeline = ({
           value={quickDescription}
           onChange={(e) => setQuickDescription(e.target.value)}
           placeholder={`Log ${quickType.toLowerCase()} details, client commitments, next steps...`}
-          className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-xs text-[#12161C] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/20 transition-all placeholder:text-[#5B6472]/60"
+          className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:bg-[var(--surface)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/20 transition-[transform,opacity] placeholder:text-[var(--ink-muted)]/60"
         />
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[10px] text-[#5B6472]">
-            Posting as <strong className="text-[#12161C]">{currentUser?.name || 'Sales Rep'}</strong>
+          <span className="text-[10px] text-[var(--ink-muted)]">
+            Posting as <strong className="text-[var(--ink)]">{currentUser?.name || 'Sales Rep'}</strong>
           </span>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-4 py-1.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-50"
+            className="px-4 py-1.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-50"
           >
             {isSubmitting ? (
               <RefreshCw className="w-3.5 h-3.5" />
@@ -286,7 +286,7 @@ export const UnifiedTimeline = ({
       </form>
 
       {/* Filter Category Pills */}
-      <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[#E3E6EA] pb-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[var(--border)] pb-2">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
           {[
             { id: 'all', label: 'All History', count: counts.all },
@@ -301,13 +301,13 @@ export const UnifiedTimeline = ({
               onClick={() => setActiveCategory(cat.id)}
               className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                 activeCategory === cat.id
-                  ? 'bg-[#1D4E63] text-white shadow-2xs'
-                  : 'bg-[#FFFFFF] border border-[#E3E6EA] text-[#5B6472] hover:text-[#12161C]'
+                  ? 'bg-[var(--primary)] text-white shadow-2xs'
+                  : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
               <span>{cat.label}</span>
               <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                activeCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[#F6F7F8] text-[#5B6472]'
+                activeCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[var(--canvas)] text-[var(--ink-muted)]'
               }`}>
                 {cat.count}
               </span>
@@ -319,7 +319,7 @@ export const UnifiedTimeline = ({
           type="button"
           onClick={loadTimeline}
           title="Refresh timeline"
-          className="p-1.5 text-[#5B6472] hover:text-[#1D4E63] hover:bg-[#EFF6F9] rounded-lg transition-colors"
+          className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-subtle)] rounded-lg transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
@@ -329,13 +329,13 @@ export const UnifiedTimeline = ({
       {loading && !timelineItems.length ? (
         <TimelineSkeleton />
       ) : filteredItems.length === 0 ? (
-        <div className="p-8 text-center bg-transparent border border-dashed border-[#E3E6EA] rounded-2xl text-[#5B6472] space-y-2">
-          <FileText className="w-8 h-8 mx-auto text-[#5B6472]/40" />
-          <p className="font-bold text-xs text-[#12161C]">No timeline activity found</p>
+        <div className="p-8 text-center bg-transparent border border-dashed border-[var(--border)] rounded-xl text-[var(--ink-muted)] space-y-2">
+          <FileText className="w-8 h-8 mx-auto text-[var(--ink-muted)]/40" />
+          <p className="font-bold text-xs text-[var(--ink)]">No timeline activity found</p>
           <p className="text-[11px]">Use the composer above to log the first call, meeting, or strategic note.</p>
         </div>
       ) : (
-        <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E3E6EA]">
+        <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-[var(--border)]">
           {filteredItems.map(item => {
             const { Icon, bg, border, text, badge } = getItemVisuals(item);
             const isExpanded = !!expandedItems[item.id];
@@ -349,7 +349,7 @@ export const UnifiedTimeline = ({
                 </div>
 
                 {/* Card */}
-                <div className="bg-[#FFFFFF] border border-[#E3E6EA] hover:border-[#CAD2DB] rounded-2xl p-3.5 shadow-[0_1px_2px_rgba(18,22,28,0.04)] transition-all space-y-2">
+                <div className="bg-[var(--surface)] border border-[var(--border)] hover:border-[#CAD2DB] rounded-xl p-3.5 shadow-[0_1px_2px_rgba(18,22,28,0.04)] transition-[transform,opacity] space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${bg} ${border} ${text}`}>
@@ -358,22 +358,22 @@ export const UnifiedTimeline = ({
                       {item.status && (
                         <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${
                           item.status === 'completed' || item.status === 'done' || item.status === 'approved_and_executed'
-                            ? 'bg-[#F0F7F3] text-[#255B40] border-[#BCDBC9]'
+                            ? 'bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-border)]'
                             : item.status === 'pending' || item.status === 'pending_review'
-                            ? 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]'
-                            : 'bg-[#F6F7F8] text-[#5B6472] border-[#E3E6EA]'
+                            ? 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]'
+                            : 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]'
                         }`}>
                           {item.status}
                         </span>
                       )}
                     </div>
 
-                    <span className="text-[10px] text-[#5B6472] font-mono whitespace-nowrap">
+                    <span className="text-[10px] text-[var(--ink-muted)] font-mono whitespace-nowrap">
                       {item.timestamp ? formatDate(item.timestamp) : 'Recently'}
                     </span>
                   </div>
 
-                  <div className="font-bold text-[#12161C] text-xs">
+                  <div className="font-bold text-[var(--ink)] text-xs">
                     {item.title}
                   </div>
 
@@ -381,20 +381,20 @@ export const UnifiedTimeline = ({
                   {item.metadata && (
                     <div className="flex items-center gap-2 flex-wrap text-[10px]">
                       {item.metadata.fromStage && item.metadata.toStage && (
-                        <div className="flex items-center gap-1 font-mono font-bold px-2 py-0.5 rounded bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF]">
+                        <div className="flex items-center gap-1 font-mono font-bold px-2 py-0.5 rounded bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)]">
                           <span>{item.metadata.fromStage}</span>
                           <ArrowRight className="w-3 h-3" />
                           <span>{item.metadata.toStage}</span>
                         </div>
                       )}
                       {item.metadata.dueDate && (
-                        <div className="flex items-center gap-1 font-mono px-2 py-0.5 rounded bg-[#FAFCFD] text-[#5B6472] border border-[#E3E6EA]">
+                        <div className="flex items-center gap-1 font-mono px-2 py-0.5 rounded bg-[var(--surface-tint)] text-[var(--ink-muted)] border border-[var(--border)]">
                           <Clock className="w-3 h-3" />
                           <span>Due: {formatDate(item.metadata.dueDate)}</span>
                         </div>
                       )}
                       {item.metadata.priority && (
-                        <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9]">
+                        <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)]">
                           {item.metadata.priority}
                         </span>
                       )}
@@ -402,14 +402,14 @@ export const UnifiedTimeline = ({
                   )}
 
                   {item.description && (
-                    <div className="text-[11px] text-[#5B6472] leading-relaxed whitespace-pre-wrap">
+                    <div className="text-[11px] text-[var(--ink-muted)] leading-relaxed whitespace-pre-wrap">
                       {hasLongContent && !isExpanded ? (
                         <>
                           {item.description.slice(0, 180)}...
                           <button
                             type="button"
                             onClick={() => toggleExpand(item.id)}
-                            className="ml-1 text-[#1D4E63] font-bold hover:underline inline-flex items-center gap-0.5"
+                            className="ml-1 text-[var(--primary)] font-bold hover:underline inline-flex items-center gap-0.5"
                           >
                             <span>Read more</span>
                             <ChevronDown className="w-3 h-3" />
@@ -422,7 +422,7 @@ export const UnifiedTimeline = ({
                             <button
                               type="button"
                               onClick={() => toggleExpand(item.id)}
-                              className="ml-1 text-[#1D4E63] font-bold hover:underline inline-flex items-center gap-0.5"
+                              className="ml-1 text-[var(--primary)] font-bold hover:underline inline-flex items-center gap-0.5"
                             >
                               <span>Show less</span>
                               <ChevronUp className="w-3 h-3" />
@@ -433,14 +433,14 @@ export const UnifiedTimeline = ({
                     </div>
                   )}
 
-                  <div className="pt-1.5 border-t border-[#F6F7F8] flex items-center justify-between text-[10px] text-[#5B6472]">
+                  <div className="pt-1.5 border-t border-[var(--canvas)] flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
                     <div className="flex items-center gap-1">
-                      <User className="w-3 h-3 text-[#5B6472]" />
+                      <User className="w-3 h-3 text-[var(--ink-muted)]" />
                       <span>{item.authorName || 'System'}</span>
                     </div>
 
                     {item.linkedTitle && (
-                      <span className="font-mono text-[#5B6472]/80 truncate max-w-[200px]">
+                      <span className="font-mono text-[var(--ink-muted)]/80 truncate max-w-[200px]">
                         {item.linkedType}: {item.linkedTitle}
                       </span>
                     )}
@@ -456,7 +456,7 @@ export const UnifiedTimeline = ({
                 type="button"
                 onClick={() => loadTimeline(nextCursor)}
                 disabled={loadingMore}
-                className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#EFF6F9] border border-[#E3E6EA] rounded-xl text-xs font-bold text-[#1D4E63] transition-colors shadow-2xs inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border)] rounded-xl text-xs font-bold text-[var(--primary)] transition-colors shadow-2xs inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {loadingMore ? <TimelineSkeleton rows={1} /> : <><ChevronDown className="w-3.5 h-3.5" /><span>{`Load older history (${timelineItems.length} of ${totalCount})`}</span></>}
               </button>

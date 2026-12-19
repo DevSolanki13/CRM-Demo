@@ -83,31 +83,31 @@ export function AttachmentsPanel({ recordType, recordId }) {
     <section className="space-y-4 text-sm" aria-label="Record files">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-bold text-[#12161C]">Files</h3>
-          <p className="mt-1 text-xs text-[#5B6472]">PDF, image, text, CSV, Word or Excel, up to 5 MB each.</p>
+          <h3 className="font-bold text-[var(--ink)]">Files</h3>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">PDF, image, text, CSV, Word or Excel, up to 5 MB each.</p>
         </div>
-        <label className={`inline-flex items-center gap-2 rounded-lg bg-[#1D4E63] px-3 py-2 text-xs font-bold text-white focus-within:outline-2 focus-within:outline-[#1D4E63] ${busy ? 'opacity-50' : 'cursor-pointer hover:bg-[#153B4B]'}`}>
+        <label className={`inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-bold text-white focus-within:outline-2 focus-within:outline-[var(--primary)] ${busy ? 'opacity-50' : 'cursor-pointer hover:bg-[var(--primary-hover)]'}`}>
           <Upload className="h-4 w-4" aria-hidden="true" />
           {busy ? 'Working…' : 'Add file'}
           <input type="file" className="sr-only" disabled={busy} onChange={addFile}
             accept=".pdf,.png,.jpg,.jpeg,.txt,.csv,.docx,.xlsx" aria-label="Choose attachment" />
         </label>
       </div>
-      {error && <p role="alert" className="rounded-lg bg-[#FDF2F1] p-3 text-[#922D27]">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-[var(--danger-bg)] p-3 text-[var(--danger)]">{error}</p>}
       {loading ? <SkeletonStatus label="files"><div className="space-y-2">{[1,2].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div></SkeletonStatus>
-        : !items.length ? <p className="rounded-lg bg-[#F6F7F8] p-4 text-[#5B6472]">No files attached yet.</p>
-          : <ul className="divide-y divide-[#E3E6EA] rounded-xl border border-[#E3E6EA]">
+        : !items.length ? <p className="rounded-lg bg-[var(--canvas)] p-4 text-[var(--ink-muted)]">No files attached yet.</p>
+          : <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
               {items.map(item => <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-3">
-                <FileText className="h-4 w-4 text-[#1D4E63]" aria-hidden="true" />
-                <span className="min-w-0 flex-1 break-all font-semibold text-[#12161C]">{item.filename}</span>
-                <span className="text-xs text-[#5B6472]">{readableSize(item.size)}</span>
-                <button onClick={() => download(item.id)} className="rounded-lg px-2 py-1.5 text-[#1D4E63] hover:bg-[#EFF6F9] focus-visible:outline-2 focus-visible:outline-[#1D4E63]" aria-label={`Download ${item.filename}`}>
+                <FileText className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                <span className="min-w-0 flex-1 break-all font-semibold text-[var(--ink)]">{item.filename}</span>
+                <span className="text-xs text-[var(--ink-muted)]">{readableSize(item.size)}</span>
+                <button onClick={() => download(item.id)} className="rounded-lg px-2 py-1.5 text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" aria-label={`Download ${item.filename}`}>
                   <Download className="h-4 w-4" />
                 </button>
                 {confirmId === item.id ? <button disabled={busy} onClick={() => remove(item.id)}
-                  className="rounded-lg bg-[#FDF2F1] px-2 py-1.5 text-xs font-bold text-[#922D27] disabled:opacity-50">Confirm remove</button>
+                  className="rounded-lg bg-[var(--danger-bg)] px-2 py-1.5 text-xs font-bold text-[var(--danger)] disabled:opacity-50">Confirm remove</button>
                   : <button disabled={busy} onClick={() => setConfirmId(item.id)}
-                    className="rounded-lg px-2 py-1.5 text-[#922D27] hover:bg-[#FDF2F1] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#922D27]" aria-label={`Remove ${item.filename}`}>
+                    className="rounded-lg px-2 py-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--danger)]" aria-label={`Remove ${item.filename}`}>
                       <Trash2 className="h-4 w-4" />
                     </button>}
               </li>)}

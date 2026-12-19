@@ -45,9 +45,9 @@ export function LoginView({ onLogin, onBack }) {
           </button>
         )}
 
-        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
+        <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
           {/* Left Context Panel */}
-          <div className="flex flex-col justify-between bg-[#0E2732] p-8 text-white lg:col-span-5">
+          <div className="flex flex-col justify-between bg-[var(--primary-900)] p-8 text-white lg:col-span-5">
             <div>
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white shrink-0">
@@ -58,7 +58,7 @@ export function LoginView({ onLogin, onBack }) {
               <p className="mt-6 font-display text-xl font-semibold leading-snug text-white">
                 Role-scoped access for your sales organization.
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-[#AFD3E1]">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--primary-200)]">
                 Sign in with the credentials issued by your administrator to load your workspace view.
               </p>
             </div>
@@ -67,7 +67,7 @@ export function LoginView({ onLogin, onBack }) {
               {ACCESS_TIERS.map(([role, summary]) => (
                 <div key={role} className="text-xs">
                   <div className="font-semibold text-white">{role}</div>
-                  <div className="text-[#AFD3E1]">{summary}</div>
+                  <div className="text-[var(--primary-200)]">{summary}</div>
                 </div>
               ))}
             </div>
@@ -166,7 +166,7 @@ export function AcceptInvitationView({ onAccept }) {
 
   return (
     <main className="h-full overflow-y-auto flex items-center justify-center bg-[var(--canvas)] p-6">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-5">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-5">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--ink)]">Set your password</h1>
           <p className="mt-2 text-xs text-[var(--ink-muted)]">Use this one-time link to activate or recover your account.</p>

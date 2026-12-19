@@ -166,10 +166,10 @@ export function getStageBadgeStyle(stage = {}, stageColor = '') {
 
   if (hex === '#FFFFFF' || hex === 'WHITE') {
     return {
-      bg: 'bg-[#FFFFFF]',
-      text: 'text-[#12161C]',
-      border: 'border-[#E3E6EA]',
-      badgeClass: 'bg-[#FFFFFF] text-[#12161C] border-[#E3E6EA]',
+      bg: 'bg-[var(--surface)]',
+      text: 'text-[var(--ink)]',
+      border: 'border-[var(--border)]',
+      badgeClass: 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)]',
       dotBorder: 'border-[#D1D5DB]'
     };
   }
@@ -238,11 +238,11 @@ export function getStageBadgeStyle(stage = {}, stageColor = '') {
   }
 
   return {
-    bg: 'bg-[#F6F7F8]',
-    text: 'text-[#12161C]',
-    border: 'border-[#E3E6EA]',
-    badgeClass: 'bg-[#F6F7F8] text-[#12161C] border-[#E3E6EA]',
-    dotBorder: 'border-[#E3E6EA]'
+    bg: 'bg-[var(--canvas)]',
+    text: 'text-[var(--ink)]',
+    border: 'border-[var(--border)]',
+    badgeClass: 'bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]',
+    dotBorder: 'border-[var(--border)]'
   };
 }
 
@@ -261,7 +261,7 @@ export function getRecurringLeadRenewalStatus(lead, today = getLocalDateInputVal
   if (lead.recurrencePaused) {
     return {
       label: 'Paused',
-      badgeClass: 'bg-[#F6F7F8] text-[#5B6472] border-[#E3E6EA]',
+      badgeClass: 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]',
       color: '#64748B'
     };
   }
@@ -289,14 +289,14 @@ export function getRecurringLeadRenewalStatus(lead, today = getLocalDateInputVal
   if (state === 'attempted') {
     return {
       label: 'Contact Attempted',
-      badgeClass: 'bg-[#EFF6F9] text-[#1D4E63] border-[#CBD2D8]',
+      badgeClass: 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[#CBD2D8]',
       color: '#A7F3D0'
     };
   }
   if (state === 'postponed') {
     return {
       label: 'Renewal Postponed',
-      badgeClass: 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]',
+      badgeClass: 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]',
       color: '#F59E0B'
     };
   }
@@ -605,10 +605,10 @@ export function getStatusBadgeStyle(status = '') {
   // Converted lead status (Teal Accent)
   if (s === 'converted') {
     return {
-      bg: 'bg-[#EFF6F9]',
-      text: 'text-[#1D4E63]',
-      border: 'border-[#AFD3E1]',
-      badgeClass: 'bg-[#EFF6F9] text-[#1D4E63] border-[#AFD3E1]'
+      bg: 'bg-[var(--primary-subtle)]',
+      text: 'text-[var(--primary)]',
+      border: 'border-[var(--primary-200)]',
+      badgeClass: 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-200)]'
     };
   }
 
@@ -680,10 +680,10 @@ export function getStatusBadgeStyle(status = '') {
 
   // Neutral / White statuses: New, Contacted, Active, Pending, Pending Review
   return {
-    bg: 'bg-[#FFFFFF]',
-    text: 'text-[#12161C]',
-    border: 'border-[#E3E6EA]',
-    badgeClass: 'bg-[#FFFFFF] text-[#12161C] border-[#E3E6EA]'
+    bg: 'bg-[var(--surface)]',
+    text: 'text-[var(--ink)]',
+    border: 'border-[var(--border)]',
+    badgeClass: 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)]'
   };
 }
 
@@ -705,18 +705,18 @@ export function getStageAgingStatus(daysInStage = 0) {
       days,
       label: `${days}d in stage`,
       level: 'attention',
-      bg: 'bg-[#FEF8EC]',
-      text: 'text-[#965700]',
-      border: 'border-[#F5DDA9]'
+      bg: 'bg-[var(--warning-bg)]',
+      text: 'text-[var(--warning)]',
+      border: 'border-[var(--warning-border)]'
     };
   }
   return {
     days,
     label: `${days}d in stage`,
     level: 'normal',
-    bg: 'bg-[#F6F7F8]',
-    text: 'text-[#5B6472]',
-    border: 'border-[#E3E6EA]'
+    bg: 'bg-[var(--canvas)]',
+    text: 'text-[var(--ink-muted)]',
+    border: 'border-[var(--border)]'
   };
 }
 
@@ -758,7 +758,7 @@ export function isProposalExpiringSoon(expiryDateString) {
       expiringSoon: true,
       diffDays,
       label: diffDays === 0 ? 'Expires today' : `Expires in ${diffDays}d`,
-      badgeClass: 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]'
+      badgeClass: 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]'
     };
   }
   return null;

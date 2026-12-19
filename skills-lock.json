@@ -1,11 +1,329 @@
 {
   "version": 1,
   "skills": {
+    "3d-cloth-material": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-cloth-material/SKILL.md",
+      "computedHash": "9c3d8888a18eda62b8a77e85a1b01e843ddce8caf26eff9785514e1fbef216da"
+    },
+    "3d-construction-sequence": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-construction-sequence/SKILL.md",
+      "computedHash": "ca83e55babbbd68d65c3fcca5445e61d768452d37bd3ee059cf54c9d6da0c7f9"
+    },
+    "3d-falling-leaves": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-falling-leaves/SKILL.md",
+      "computedHash": "fdf1f1ba6a65d595bfd02f030a252098934f1dbe999666cfa0c3a1f2a8fdb017"
+    },
+    "3d-feature-objects": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-feature-objects/SKILL.md",
+      "computedHash": "31cc0f1a1c5a082605e144bd57dab3c9639dcf02a55f34401c24513ed9a9f258"
+    },
+    "3d-floorplan-intro": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-floorplan-intro/SKILL.md",
+      "computedHash": "11838d83ca1b20899c8b903337be5a9cbadc20d7314ba4906e015862268b6b37"
+    },
+    "3d-four-seasons": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-four-seasons/SKILL.md",
+      "computedHash": "4099912dcb0c7df7cd64df8030c05380cb939588d0340dca5be28bf2c237d5ad"
+    },
+    "3d-harbour-water": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-harbour-water/SKILL.md",
+      "computedHash": "c4771aafa21124db2c125d4b96addd55c8d070d070faf569c5b5d92fc8a17440"
+    },
+    "3d-high-poly-models": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-high-poly-models/SKILL.md",
+      "computedHash": "1b9934af3824f1095d7ddd514cedc126469b3d20e58f250240db229da0156e50"
+    },
+    "3d-high-resolution-textures": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-high-resolution-textures/SKILL.md",
+      "computedHash": "8011f68ff2471e094ba131d7824b1cb47ed134bd253f4cfc5dd3de72489dc88f"
+    },
+    "3d-kasumidera-ultra-realism": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-kasumidera-ultra-realism/SKILL.md",
+      "computedHash": "316b62a62c3d019629f418cd6e2d026da5ed3ec1864727cfcce4df53e3dbb36f"
+    },
+    "3d-modular-buildings": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-modular-buildings/SKILL.md",
+      "computedHash": "c5a68e7c4b84add4e71d55de5c6d762a2de248b1b5e3133ed12d2c5a39246750"
+    },
+    "3d-orbit-inspect-demo": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-orbit-inspect-demo/SKILL.md",
+      "computedHash": "decf9a71ea7f45f8c3403d18ea4a6e49d60bea74da73a57e8c7d94d27dfe4b2e"
+    },
+    "3d-paper-material": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-paper-material/SKILL.md",
+      "computedHash": "f2a18d4519d6e87c5072a6ebe408e566e01ccd197f44bdb9e8272a361e9deee1"
+    },
+    "3d-realism-with-dream-loop": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/mac-development/3d-realism-with-dream-loop/SKILL.md",
+      "computedHash": "8938d94a526920bd357b8170e151dc97ae8146560c1383d396695b12f6aba395"
+    },
+    "3d-retina-resolution": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-retina-resolution/SKILL.md",
+      "computedHash": "fce439852313965892ccc8d07e24f6977f56153c894c4ad933d6259d9601a07c"
+    },
+    "3d-sky-background": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-sky-background/SKILL.md",
+      "computedHash": "e32d22a9104887456376e42fba59df82a215c5e878a0dbc213e7ba46ded92f66"
+    },
+    "3d-sky-rays": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-sky-rays/SKILL.md",
+      "computedHash": "74b09e6562c219e62a054849f203b7578de9ef4753e9ee400a2bf401f0346ab1"
+    },
+    "3d-survey-scan": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-survey-scan/SKILL.md",
+      "computedHash": "f630044b2510913d91ac446d31d8acff991b32264b2e74d1dd4fa021a5a60ff6"
+    },
+    "3d-ultra-realistic-water": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-ultra-realistic-water/SKILL.md",
+      "computedHash": "7bc9f6e19674218fc97019b9f2227dc59c626eed5904b35f04b6a920bd61b216"
+    },
+    "3d-underwater-god-rays": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-underwater-god-rays/SKILL.md",
+      "computedHash": "f187fbcdb5a5401ca6c9aceefd17042117eb4c42cb4f45022288282b85770a4d"
+    },
+    "3d-virtual-tour": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-virtual-tour/SKILL.md",
+      "computedHash": "59c4528419628692dead746280a6d575954077e6469154f8cb6268c78ae55ce9"
+    },
+    "3d-wood-lighting-scorecard": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-wood-lighting-scorecard/SKILL.md",
+      "computedHash": "fe7c13d4096a41d2668fee97e0760dfe73950c2bd9cee8e1cfce5557e947f6f6"
+    },
+    "3d-wood-material": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/3d-wood-material/SKILL.md",
+      "computedHash": "f1161c18b4da7abc15045476fa1592a52e0c523d1a8f1053d9dfa8ca112f2f1a"
+    },
+    "add-mouse-driven-orbit": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/add-mouse-driven-orbit/SKILL.md",
+      "computedHash": "bb9ee093c91aff994ea76f32efd492f205a5f2fca1416d618d45788b63394de0"
+    },
+    "add-shader-cursor-trail": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/add-shader-cursor-trail/SKILL.md",
+      "computedHash": "f2bf20025754a65fa93b2025a6e4fd312d213a4f09bc7b0a6f72df57c28f643a"
+    },
+    "agency-grid-layout-minimal": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/agency-grid-layout-minimal/SKILL.md",
+      "computedHash": "799fe7809c739098d85473dba0fd9e74fad2c6c4e072563864f7a00bc5ce1827"
+    },
+    "algorithmic-art": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "skillPath": "skills/algorithmic-art/SKILL.md",
+      "computedHash": "987b24aa98171a0d3690420173b2cdb6eaafd57981ed716b5d50371affa82ea3"
+    },
+    "align-diagonal-guides": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/align-diagonal-guides/SKILL.md",
+      "computedHash": "3d7be505c769a83e989f951267c035421aa7bd17356183739b07181e13bc51ed"
+    },
+    "ambient-section-particles": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/ambient-section-particles/SKILL.md",
+      "computedHash": "bfadd0b25b3df237a929c0077e1ef4e4b59f854fdaa125ff587f576b51f96775"
+    },
+    "animate-3d-construction": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/animate-3d-construction/SKILL.md",
+      "computedHash": "08d4cef88bb6e4f9e743dab00a08aef8a27376a9de6426affc0dd30951247a32"
+    },
+    "animate-chrome-wordmarks": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/animate-chrome-wordmarks/SKILL.md",
+      "computedHash": "52e4ec0ba0dd111a86b4a82c4530f8062ccd3646f94364530abd0afe2f3011f1"
+    },
+    "animate-human-and-robot-hands": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/animate-human-and-robot-hands/SKILL.md",
+      "computedHash": "cda451f32982093bc15304a0d9e63493aa8ec525507ca76d0e314831fa0572fc"
+    },
+    "animate-ink-landscapes": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/animate-ink-landscapes/SKILL.md",
+      "computedHash": "257fa8ffffbef19bf2883647257e9e969ecee43007282250102a72a125bf2d55"
+    },
+    "animate-procedural-birds": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/animate-procedural-birds/SKILL.md",
+      "computedHash": "1fd94ac9c2b7df4173fdf52af53cd3018b2879a1d13c3c989d50423b824b42a4"
+    },
+    "animation-on-scroll": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/animation-on-scroll/SKILL.md",
+      "computedHash": "12fd86ebbbe4d7baa11148ecc1bd4dcc1a188f7262d34d47d3b6ca169a432b9e"
+    },
+    "animation-systems": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/animation-systems/SKILL.md",
+      "computedHash": "3b1538b9b7d54531ed0d83745d7748347b0285be6146b50af74b92224301eb3f"
+    },
     "api-and-interface-design": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/api-and-interface-design/SKILL.md",
       "computedHash": "0d823e9ff32f529f21492a3fd7635fc75b43ff1eb1788d4be0974bfa42e22ae3"
+    },
+    "article-prompts-to-skills": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/article-prompts-to-skills/SKILL.md",
+      "computedHash": "340fc5c09e407b2aeb19cbadd1facd47e7a28467c3ab8dea82a24b9b293d1150"
+    },
+    "atmosphere-background": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/atmosphere-background/SKILL.md",
+      "computedHash": "01da4fbcc49dab2606cd1f71cd74549eb76be8b095375398674ea3c366eb6990"
+    },
+    "audit-ai-design-slop": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/audit-ai-design-slop/SKILL.md",
+      "computedHash": "79b57b3916bae97dc1b35f3add316d02f4468de97fe79d115f8dc25993c4347e"
+    },
+    "audit-reference-originality": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/audit-reference-originality/SKILL.md",
+      "computedHash": "6a86df3e0af187b7f2bedc627cf6e21761e23dbb579819cba09f4097344f3064"
+    },
+    "audit-verify-explain-grade-5": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/audit-verify-explain-grade-5/SKILL.md",
+      "computedHash": "424d719f44b6eb539209df26b8d095eb492c7e88d699aee43e153dccea86c691"
+    },
+    "aura-asset-images": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/aura-asset-images/SKILL.md",
+      "computedHash": "688c1a873afc17969ba60a66e506700013bc1d0ebd4920a0e188217ab3daa8b2"
+    },
+    "author-game-foley": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/author-game-foley/SKILL.md",
+      "computedHash": "4389769bbf5fe517e53d4ab95efc48893eba61dd314c8a0d99bf413813b77ad6"
+    },
+    "author-game-levels": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/author-game-levels/SKILL.md",
+      "computedHash": "1a9ba7dbe5b0f22bc0479ad442e279cd9e8bf67d8b076e16311c208a61de57c8"
+    },
+    "background-grid-webgl": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/background-grid-webgl/SKILL.md",
+      "computedHash": "9608441c56baffb7c8450eff51dd8cc3c0672e4de0952d19ffcb81aa8cd78d5b"
+    },
+    "beam-glow-states": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/beam-glow-states/SKILL.md",
+      "computedHash": "30a8f4d10a8938340a57fc91cab94030f92ea6adb8401b51439533b799ece184"
+    },
+    "beautiful-shadows": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/beautiful-shadows/SKILL.md",
+      "computedHash": "cf03e5deece9d7cf226779789c0de6826821e38d90750c2e94839a7354fd352a"
+    },
+    "black-liquid-glass": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/black-liquid-glass/SKILL.md",
+      "computedHash": "b860cb283e2168a1f013048e8bbbe2df0a5d09048e52d7f1f295b1bfbbba56d7"
+    },
+    "block-first-person-camera-motion": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/block-first-person-camera-motion/SKILL.md",
+      "computedHash": "a127b8f16f4086d87a79df48f7d38030ee4389c898430d9b181a247d8179a0cf"
+    },
+    "blue-cloudy-clean-modern": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/blue-cloudy-clean-modern/SKILL.md",
+      "computedHash": "33a3d0b5850a66618169c4fc23c7e34f54b656edebad0acaf19837bb325769aa"
+    },
+    "blue-laser-clean-glass-layout": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/blue-laser-clean-glass-layout/SKILL.md",
+      "computedHash": "4dcf1078b66d2b1b8e52614a9841e820f403708e387c859c072cfaf2f6f9f58e"
+    },
+    "book-serif-index": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/book-serif-index/SKILL.md",
+      "computedHash": "d3b05270b66bc38d8010a0a6e14a48fd6c671bc1c462ca671e43029df059ab8c"
+    },
+    "bright-green-tech-system-webgl": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/bright-green-tech-system-webgl/SKILL.md",
+      "computedHash": "29affa0fc2dc90001288884404a0d4ae17a0f24dfc35545acf9ca1d196ba32b1"
     },
     "browser-testing-with-devtools": {
       "source": "addyosmani/agent-skills",
@@ -13,11 +331,245 @@
       "skillPath": "skills/browser-testing-with-devtools/SKILL.md",
       "computedHash": "4d2eceecc4549d78faa293a28c6a662d0c060dffbfa1b8805ee7572fffea1d9a"
     },
+    "browser-video-recording": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/browser-video-recording/SKILL.md",
+      "computedHash": "c06018338b0b13f8fe4c2645e42f371da3532333b0d7885d11c12943adfbc7c6"
+    },
+    "build-3d-character-selector": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-3d-character-selector/SKILL.md",
+      "computedHash": "dc1f2717720b5d8cb478d860e9114d8fa11a310a1ac8def2e425c7184e5738b3"
+    },
+    "build-a-cyberpunk-room": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/build-a-cyberpunk-room/SKILL.md",
+      "computedHash": "392a2bfd443c1e0e91e835815ccd5fbe47ffa4e9ee391a2d937c037aec1e9389"
+    },
+    "build-awwwards-quality-sites": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/build-awwwards-quality-sites/SKILL.md",
+      "computedHash": "5a1bb2b382c617361c7984c036a834b4153f9160bcb84fa189d005a9e192a2ac"
+    },
+    "build-custom-car-garages": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-custom-car-garages/SKILL.md",
+      "computedHash": "971e768a8d316a5f2afb6d565417f6cec22dd53e9857fc33b7b811ce98ef2ffa"
+    },
+    "build-daily-inspiration-sites": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/build-daily-inspiration-sites/SKILL.md",
+      "computedHash": "ac3cc3ba4cf23320892ca6aaf6a42b59cf31323db702d544f1b4707493c282ab"
+    },
+    "build-elemental-spells": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-combat/build-elemental-spells/SKILL.md",
+      "computedHash": "7ce8540be6948ca5051b29dc5b80299481c5d677eac406a4a9ac5326fb325d3a"
+    },
+    "build-first-person-spellblade": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-first-person-spellblade/SKILL.md",
+      "computedHash": "ef6a038508530bbe888e67d81fc4401c5173bf6da58d241db67bf5351722237f"
+    },
+    "build-game-audio-feedback": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-audio-feedback/SKILL.md",
+      "computedHash": "9ddde7d35c5684b029c705e6ba4ba7b854e68632b5cf9245e5b7cf79c04a5f32"
+    },
+    "build-game-camera-controls": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-camera-controls/SKILL.md",
+      "computedHash": "a35ac5eea412040f849aad774ccc0334e96c5350623373dbf8bbd37c8ddd6bbf"
+    },
+    "build-game-changelog": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-changelog/SKILL.md",
+      "computedHash": "547c10f945f7665e9ff343625e7405dc9351e46bac956acfd3c0490ca8af2bbe"
+    },
+    "build-game-cooking": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-cooking/SKILL.md",
+      "computedHash": "9014a092c15f3f87a09dae7c926caba8fa18194af2332f4763334f053d22ded5"
+    },
+    "build-game-farming": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-farming/SKILL.md",
+      "computedHash": "13daa82dfb82349780d40354ead03cc3bea77eca1e9ebda182673123d3d366b7"
+    },
+    "build-game-fishing": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-fishing/SKILL.md",
+      "computedHash": "3d0929327178ba4992a1438c6f57f5c4b60b03431e1b5e3c450de50b6b616127"
+    },
+    "build-game-inventory": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-inventory/SKILL.md",
+      "computedHash": "6774dd243353f4827906f8ab921b19977bfaa444a9e24cb9bf557a4830bc3cf3"
+    },
+    "build-game-map-editor": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-map-editor/SKILL.md",
+      "computedHash": "306883a729764378b734e74b8b6f1ffb1528b0baa71af78427698188439b1a77"
+    },
+    "build-game-monster-system": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-game-monster-system/SKILL.md",
+      "computedHash": "f7cb7fca317432deca6bdb237a3de0e307f842eb6e9f1c06f5827d5934aedb5e"
+    },
+    "build-hybrid-game-assets": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-hybrid-game-assets/SKILL.md",
+      "computedHash": "08fd43b7ad666524b140811767208a1616667bf324b411b1bc8a07bb188f68f1"
+    },
+    "build-interactive-particle-trail": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/build-interactive-particle-trail/SKILL.md",
+      "computedHash": "95ffbbf6270e6302fb0de16b97b8816c88d547e2e93a8ed4caa3d582f412fd4c"
+    },
+    "build-isometric-arpg": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-isometric-arpg/SKILL.md",
+      "computedHash": "3605530b4f1edb9199e03a63308f5ceebf4a3f09745c6e7b8b5d634e372847df"
+    },
+    "build-japanese-driving-towns": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-japanese-driving-towns/SKILL.md",
+      "computedHash": "b98eeb5087c54016dd5f47bc5f6d6465e259f9d2a64f9a444b59a630ef4c902e"
+    },
+    "build-lens-raindrops": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-lens-raindrops/SKILL.md",
+      "computedHash": "0cae177cf91beaa0fda3d431aaa21d414d3503050d903478a84d13386f5a678a"
+    },
+    "build-mac-app-with-threejs": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/mac-development/build-mac-app-with-threejs/SKILL.md",
+      "computedHash": "e1ad8a29cfd99450c6c702fa2a5aac46f790ace71728ba50443dfb94ab8cfcd3"
+    },
+    "build-mobile-threejs-games": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-mobile-threejs-games/SKILL.md",
+      "computedHash": "9b06b964e0ed90c05f1758f86d38d8fb5cb01abaea3da7ab691217e2f923576a"
+    },
+    "build-point-cloud-scan": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-point-cloud-scan/SKILL.md",
+      "computedHash": "d1b28d7c680565d609461319de6236663b603af8d98dbb6a7ba4205588711230"
+    },
+    "build-readable-3d-books": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/build-readable-3d-books/SKILL.md",
+      "computedHash": "64e77cb3dd8c32552a146265e84477d9bf0c8a54124aea799747fcf99fbf0219"
+    },
+    "build-retrofuturistic-3d-worlds": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-retrofuturistic-3d-worlds/SKILL.md",
+      "computedHash": "a4b5919c1da4955d941e0f00ace4c63a649ece796e27bdea236ee68cfa11527f"
+    },
+    "build-rigged-game-assets": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-rigged-game-assets/SKILL.md",
+      "computedHash": "cfc8b6f50c6c010e0579791a579c869abe642e03b27c85fd547cbc5dec4c4fde"
+    },
+    "build-threejs-enemy-systems": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-threejs-enemy-systems/SKILL.md",
+      "computedHash": "9c5d0ae5f4bb2548ddcd8e8ec70388cff82f69e787b427838c683f0d575568c9"
+    },
+    "build-threejs-scroll-worlds": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/build-threejs-scroll-worlds/SKILL.md",
+      "computedHash": "400b44c6fb0640080db5622d6d19b9df59f7562da6bffa822e105b83c7529891"
+    },
+    "build-ultra-realistic-game-interiors": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-ultra-realistic-game-interiors/SKILL.md",
+      "computedHash": "2f1d6c3d5b728e691eac992f291b57d8ecc157c18c55ee45033575bf8818416c"
+    },
+    "build-vesperfall-review-assets": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-vesperfall-review-assets/SKILL.md",
+      "computedHash": "acbd34d3ceff98ad92327468a6f5843aa1e6940d3ba9401dcdacb35249a61809"
+    },
+    "build-wayfinder-hud": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/build-wayfinder-hud/SKILL.md",
+      "computedHash": "f8c57edd87c517511d5e572d0f5d70b24cafa7dbd4cbeb6f019eb883de23e2c8"
+    },
+    "build-wireframe-scan-reveal": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/build-wireframe-scan-reveal/SKILL.md",
+      "computedHash": "a97beefc5aa54b39746e1fb76e15c154ecb8f1f7c4be38722857a39dd82c910d"
+    },
+    "character-turnaround-sheet": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/character-turnaround-sheet/SKILL.md",
+      "computedHash": "40cae570fbb10ea8fd6b3a7c36242c9e7d2abbf9dd122fa3b2926c1679c8d53d"
+    },
     "ci-cd-and-automation": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/ci-cd-and-automation/SKILL.md",
       "computedHash": "f655c44b80ec36532fa058f7b94e7463330b8ccacda35eba05d85c677a4f6a7d"
+    },
+    "cinematic-gsap-lenis-motion-system": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/cinematic-gsap-lenis-motion-system/SKILL.md",
+      "computedHash": "909ca61ea5c11dae974a222aeb3bc55e1aaa88158abe002b5d7080908cc012af"
+    },
+    "cinematic-scroll-storytelling": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/cinematic-scroll-storytelling/SKILL.md",
+      "computedHash": "d05b2a9b0e1bd0ac139126aa90122947b8c1fa8665fb7faf9fb19349f741f353"
+    },
+    "clean-minimal-beige-light-mode": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/clean-minimal-beige-light-mode/SKILL.md",
+      "computedHash": "124ee3995be9c4f91811435b23af6fcd4e262c22a218908f00f0f053043c0895"
+    },
+    "cobejs": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/cobejs/SKILL.md",
+      "computedHash": "d1151a151344152ef2787784bd5b0a67f98e403225f9736255f57002f348da1e"
     },
     "code-review-and-quality": {
       "source": "addyosmani/agent-skills",
@@ -31,17 +583,107 @@
       "skillPath": "skills/code-simplification/SKILL.md",
       "computedHash": "e4c1f0c12274be9981e1301bfbb9b3112b63e2209413071728b132c9b4ee2f5b"
     },
+    "codex-gpt-image-2-5-flare": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/codex-gpt-image-2-5-flare/SKILL.md",
+      "computedHash": "1c6fe0886f1320fec4a73f2d4d270ee4046de29c7f92ba4ada92beb81f7dcf16"
+    },
+    "company-logos": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/company-logos/SKILL.md",
+      "computedHash": "65072e43dd952f6a6b006d328e53228b89d824a3b07164b268d491854b5e0352"
+    },
+    "compose-a-woodland-landing-page": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/compose-a-woodland-landing-page/SKILL.md",
+      "computedHash": "0190db68928466c81f8fe66d1ee31340a3836bd1f1599927cec2d456f4485945"
+    },
     "constraint-driven-development": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/constraint-driven-development/SKILL.md",
       "computedHash": "3a7229ba08e670f83f1690d01235de1dc3f092ba88ab079ba9557108ecde2213"
     },
+    "container-lines": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/container-lines/SKILL.md",
+      "computedHash": "798e1090879a5eac9d206bcbe92c092c4cd792922f1fe7413354586353095aac"
+    },
     "context-engineering": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/context-engineering/SKILL.md",
       "computedHash": "7cea895d30d9b519abb3ddd7562d26ef91590ab4022d1460fed6ad70c264599a"
+    },
+    "control-camera-lenses": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/control-camera-lenses/SKILL.md",
+      "computedHash": "a050269706ef9c1c379d0ca3b164aa77d8ece52de9b741289e1f5c759a0e3aa7"
+    },
+    "corner-diagonals": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/corner-diagonals/SKILL.md",
+      "computedHash": "70a5990adf6fde8bc744eb1cf09bc9d215742a2c99ce75dab6cb77fdf2c29d79"
+    },
+    "corner-lasers": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/corner-lasers/SKILL.md",
+      "computedHash": "ed949dc3fe0cecd83c04e68bac1eec8c20613530b429e5183e389d7066e9f0fb"
+    },
+    "create-ai-avatar": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/create-ai-avatar/SKILL.md",
+      "computedHash": "2eb8eb4adde2e15e4264b06df0941a4aa1723ce9fa3f8458e896a98d3f2973b6"
+    },
+    "create-game-vfx": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/create-game-vfx/SKILL.md",
+      "computedHash": "5c06bf6145876d4910c5130a2827f3aa1690752a1de390128b95b20b1ef89f02"
+    },
+    "create-photo-grid-ripples": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/create-photo-grid-ripples/SKILL.md",
+      "computedHash": "c321a7e02ba062fcf1d4213c7e8b34d1c4cb52e2b4f8a8c05d7a65322eb794ef"
+    },
+    "css-alpha-masking": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/css-alpha-masking/SKILL.md",
+      "computedHash": "e8ee7173b7e1e40ba87e0c91376e2cad77437d0459ae8fa4c7c8899b91664886"
+    },
+    "css-border-gradient": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/css-border-gradient/SKILL.md",
+      "computedHash": "9ab5a1abd3616c2b9b553b8cc3c9fef9d3746fe88def3e3e94faca86e3faa2c4"
+    },
+    "daily-ui-inspiration-capture": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/daily-ui-inspiration-capture/SKILL.md",
+      "computedHash": "2f55016a593f02488def82c6ec85ed9f9a13a10bdb3cae49cf854bd51a6071f0"
+    },
+    "dark-blue-contrasting-clean": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/dark-blue-contrasting-clean/SKILL.md",
+      "computedHash": "7d9231756a85565afb52a14cf408fd91ae466efaa85b578a5ac7e9d83ad5fc20"
+    },
+    "dark-glass-clean-layout": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/dark-glass-clean-layout/SKILL.md",
+      "computedHash": "432d21dce645ab00aa5f80daf1de90d65d25fc1ead942ac9fc65c18d34a8545c"
     },
     "debugging-and-error-recovery": {
       "source": "addyosmani/agent-skills",
@@ -55,6 +697,96 @@
       "skillPath": "skills/deprecation-and-migration/SKILL.md",
       "computedHash": "5b6d695fac255087957d27b7006d5aba2dcafbfed0dd3bae93b10ae3a7547568"
     },
+    "design-action-combat": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/design-action-combat/SKILL.md",
+      "computedHash": "e53bcb36b127f48f574232b42782c353e0680809da9acda3614d052336826d35"
+    },
+    "design-an-environmental-mystery": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/design-an-environmental-mystery/SKILL.md",
+      "computedHash": "66c0b0fc0e018cf7b7ac937ecaf094586cc13f63f67c820440a47f4291a046d1"
+    },
+    "design-first-ui-prompting": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/design-first-ui-prompting/SKILL.md",
+      "computedHash": "e18db870481191a0b71bedfaad4659b87860f9df55f370a5f0afce26185a74db"
+    },
+    "design-game-encounters": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/design-game-encounters/SKILL.md",
+      "computedHash": "6b94baad0da6a721a6db014132d2289a377eb3864f138fc73259aa0bb1ed8d8a"
+    },
+    "design-glass-game-hud": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/design-glass-game-hud/SKILL.md",
+      "computedHash": "4c802d609c6bbe3372289c077232583c066d9b4f978f0a16d6f0d9947a5616a0"
+    },
+    "design-motion-for-shot-transitions": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/design-motion-for-shot-transitions/SKILL.md",
+      "computedHash": "a9365367266c7e3edf77665bc09ac853d71079b26664a39d2a9382680d48acfd"
+    },
+    "design-neoclassical-pages": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/design-neoclassical-pages/SKILL.md",
+      "computedHash": "ac7ea5621edd51acbb00cb4a88141fcd617699c02932bf454c59b83aafbf2f46"
+    },
+    "design-spatial-ar-readouts": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/design-spatial-ar-readouts/SKILL.md",
+      "computedHash": "80612369acbee11455b597be7c8dc76dac4d80c2a01d5614bd2097cef4a54262"
+    },
+    "design-taste-frontend": {
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "computedHash": "974e1bb8cf7c78d3a63f1456d54a97119c03e7ab8bf374e04ade800892326ec7"
+    },
+    "digital-twin": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/digital-twin/SKILL.md",
+      "computedHash": "64379a6938e1af65ca59737b7cbfb1d4b18a051ea0a67d8e05062da5d59201cd"
+    },
+    "direct-procedural-short-films": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/direct-procedural-short-films/SKILL.md",
+      "computedHash": "a6efd7d0018695eda003f245e1ea9e5b94f5848170ce0a20aa91b96b98322a74"
+    },
+    "dither-ascii-ink-hover": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/dither-ascii-ink-hover/SKILL.md",
+      "computedHash": "fdc5b081ed8d3467e9527d1e9fce2f629082a6f59468becdec2139acf99e009e"
+    },
+    "dither-background": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/dither-background/SKILL.md",
+      "computedHash": "8621c3b3fdb2fd9494bfb8daa7a04a94c55b74530cf14f594ce17f2c8d03cdfe"
+    },
+    "dither-laser-dark-mode": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/dither-laser-dark-mode/SKILL.md",
+      "computedHash": "0a689d098cf81236a714a52dc970d0e62ad8c37f9aaaec4f76ce7d7e8bdb259d"
+    },
+    "documentary-brutalist-agency": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/documentary-brutalist-agency/SKILL.md",
+      "computedHash": "7fec1a67e4a9e45c7bf86e7e153d1b97097d774fc87bdc279cc5c495c9062e89"
+    },
     "documentation-and-adrs": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
@@ -67,11 +799,119 @@
       "skillPath": "skills/doubt-driven-development/SKILL.md",
       "computedHash": "f6f4c46da613b9631c666976169d5fdddafe33e072377824da224e8712abfb2c"
     },
+    "editorial-portfolio-chapters": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/editorial-portfolio-chapters/SKILL.md",
+      "computedHash": "5dc87899a334fcc3b9c24fdaedf09555be70b0171d0cd7765b27905b67a19e56"
+    },
+    "editorial-service-booking": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/editorial-service-booking/SKILL.md",
+      "computedHash": "dc3af380690f26aa0fb66e0d35dcc93dab957646b55d471bc50c257747333471"
+    },
+    "editorial-tech": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/editorial-tech/SKILL.md",
+      "computedHash": "b3e86293f7e24cf337b01d0709856054594591db5fc8af685c7e3d8b79958cff"
+    },
+    "elevenlabs-tts": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/elevenlabs-tts/SKILL.md",
+      "computedHash": "ad2e3ee8247522078a5c857646bca257a2d3d3a7e06a4f57b811a4b72f7e1e29"
+    },
+    "endless-riding-parallax": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/endless-riding-parallax/SKILL.md",
+      "computedHash": "95775e2c29bb8f85c8478fe3d3dbc070b53b95229e7c81c16dcce0cd8aabcb2d"
+    },
+    "falling-leaves": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/falling-leaves/SKILL.md",
+      "computedHash": "b40c7c743a8cc0a5bcdafd0dc8b555c78147c2129863f7615f470c89ced1dd19"
+    },
+    "fire-paper-loader": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/fire-paper-loader/SKILL.md",
+      "computedHash": "25bda1e0aa46ad9fcadd1241609c8a513a11b381c3afc3b552fb298ec5bf466d"
+    },
+    "fold-origami-lettering": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/fold-origami-lettering/SKILL.md",
+      "computedHash": "391e07580ca87f0c4ca0a5ca05a94da34e5155306202993e1f64d39bad43e498"
+    },
+    "forest-floor-specimen": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/forest-floor-specimen/SKILL.md",
+      "computedHash": "4b63781eb20807c3c009c61ff60f3825736a0925e7349fa8ac5d7a9b1026735b"
+    },
+    "framed-grid-layout": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/framed-grid-layout/SKILL.md",
+      "computedHash": "0335e08054d343f8e45a67551628b82401b386f351387ac815cb6dbfab4048b0"
+    },
+    "framed-tech-dark-border-gradient": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/framed-tech-dark-border-gradient/SKILL.md",
+      "computedHash": "0255b79cc9892f0969bddb0ea7e3b721c7404ca4cb3a0e441de1bc6e29bc48ba"
+    },
     "frontend-ui-engineering": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/frontend-ui-engineering/SKILL.md",
       "computedHash": "cd191bdd08c5ec373c6bc98a4ad5435c50fa7453a2276095e52a6ea7e1000c9d"
+    },
+    "funky-purple-container-tech": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/funky-purple-container-tech/SKILL.md",
+      "computedHash": "f45a815192baa4a39134ce242153eefd3191359f57aa1241d731026a0ccf77a2"
+    },
+    "game-dev-character-model": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/game-dev-character-model/SKILL.md",
+      "computedHash": "7b5d342070e02ee2976f330206994132cf26ee57bbb48a2abdc88ee46b2d2a1a"
+    },
+    "game-dev-combat-animation": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-combat/game-dev-combat-animation/SKILL.md",
+      "computedHash": "e0ac168fafe32dd2f8598b3c8b652c603859b70bf390ff2be605abf59808ab34"
+    },
+    "game-dev-combat-skill-polish": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-combat/game-dev-combat-skill-polish/SKILL.md",
+      "computedHash": "1a73f546cd484298ecd9457789aec0f5b60aac9bed65773375d480162952d3ac"
+    },
+    "generate-ledger-logo-register": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/generate-ledger-logo-register/SKILL.md",
+      "computedHash": "d88fa2ea162f47778801b14772bcf44cb41796cf7b5c704ca9a20bc718c3cc71"
+    },
+    "generate-reference-inspired-brand-worlds": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/generate-reference-inspired-brand-worlds/SKILL.md",
+      "computedHash": "8d241a1ddba3dd742a8e0fa9f23925ee5da4d357e7c0af52e551fcb971336b02"
+    },
+    "genjutsu-scene": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/genjutsu-scene/SKILL.md",
+      "computedHash": "f5f7578c48950aaabc367f6c68c582acd7107969483148e1da63dc80b3e6a51a"
     },
     "git-workflow-and-versioning": {
       "source": "addyosmani/agent-skills",
@@ -79,11 +919,173 @@
       "skillPath": "skills/git-workflow-and-versioning/SKILL.md",
       "computedHash": "620a972a0163372c263bf3cd31e9766573353b6d93210ff34812e83c300fba89"
     },
+    "glass-dark-mode-clock": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/glass-dark-mode-clock/SKILL.md",
+      "computedHash": "7d55e18bc1842ebc96e59398b10116653d256f4bc9bfbcdd699bd153db06e2b6"
+    },
+    "glass-dark-ui": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/glass-dark-ui/SKILL.md",
+      "computedHash": "f210b662d8f7ae168886669ec5c2fa7a65b2465e0f5f0fdd2796f13fba1320b0"
+    },
+    "globe-gl": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/globe-gl/SKILL.md",
+      "computedHash": "b12f42bb61059ceadc15ea95e25e97bb176409bca9747b82df0b827c97451d04"
+    },
+    "globe-particles": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/globe-particles/SKILL.md",
+      "computedHash": "0d583f6ff43d747a825349853c7e6642918466b1c444f8d9f03ad5f3e203d66e"
+    },
+    "gooey-blob-system": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/gooey-blob-system/SKILL.md",
+      "computedHash": "b1a2cccf81ae69ea093e330f832cb9fb0378bd5d85d5085cd3c51532f63705f6"
+    },
+    "gradient-border-flashlight": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/gradient-border-flashlight/SKILL.md",
+      "computedHash": "05132b88d3eb7be5c0b867741c6c421bbedae2faa238fbc2fff17061254063fb"
+    },
+    "gsap": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/gsap/SKILL.md",
+      "computedHash": "235082f472d7e1db0a290b694356d5544008c4feab1f2016b4e88b7834b8f091"
+    },
+    "gsap-scrolltrigger-storytelling": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/gsap-scrolltrigger-storytelling/SKILL.md",
+      "computedHash": "f64c1625044168d5ba64587e348a6c58afae989c4539db83edc98dd92688c9f1"
+    },
+    "high-contrast-skeuomorphic-clean": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/high-contrast-skeuomorphic-clean/SKILL.md",
+      "computedHash": "ae903705615997d21f5f689aa35a718431f584dcc0edcd6b75ff359c46cd55ad"
+    },
+    "horizontal-scroll-scenes": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/horizontal-scroll-scenes/SKILL.md",
+      "computedHash": "9528c0f578d502574f87af9d2dbaab5f9da51d66ed0885184c4c8414eaaf8943"
+    },
+    "hover-particle-dissolve": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/hover-particle-dissolve/SKILL.md",
+      "computedHash": "b70adcca81456a5f5f1211f3878b64c2219326fe0ad05997b4bd6945757b1fb5"
+    },
+    "html-demo": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/html-demo/SKILL.md",
+      "computedHash": "5b03c381965e4201c83e1b9efcc73f91df0a242d9928095007a2a6246a5119ee"
+    },
+    "html-explainer-video": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/html-explainer-video/SKILL.md",
+      "computedHash": "deaa7f8ce258d7b4c66c046830d75423ef4b11586b05abac4dae5052c3f49dd8"
+    },
+    "html-reel": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/html-reel/SKILL.md",
+      "computedHash": "782c65626eee1a5b55716358e387e9c94ab7d8f238813e9debe337e82bef2954"
+    },
+    "html-to-interaction-prompts": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/html-to-interaction-prompts/SKILL.md",
+      "computedHash": "156ab6a6994891c88250e0e2898f3b4201dfbf02deeb4b4c1ed942347dcfb87b"
+    },
     "idea-refine": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/idea-refine/SKILL.md",
       "computedHash": "f4400771e231aeaa6d954cc41ea5845b71d96d8f4d1df5e312849cd75bff97dd"
+    },
+    "illustration-framed-panel": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-framed-panel/SKILL.md",
+      "computedHash": "7a72884ce514a078977cb0f628d92591d2bf3a62e17d47813b780f626fff1a1b"
+    },
+    "illustration-grainy-gouache": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-grainy-gouache/SKILL.md",
+      "computedHash": "a84c276e0a20608d56fdd77fa414c25040a13f6cb20776bd0d5c296ac34d0e11"
+    },
+    "illustration-halftone-line": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-halftone-line/SKILL.md",
+      "computedHash": "be9a420ce0418ea63dbc1aa1cd9f1ffb73e1f79253ddd27205993451e37913c7"
+    },
+    "illustration-ink-sketch": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-ink-sketch/SKILL.md",
+      "computedHash": "675dfc5d2b4b6b4e7ac580c6e4301a07cd4ba410a52cb84f9eddd6a91840772e"
+    },
+    "illustration-isometric-v2": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-isometric-v2/SKILL.md",
+      "computedHash": "a52311f84f871436307dbc689de62dd906f15673a7807d862919d725887e3cb6"
+    },
+    "illustration-line-interior": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-line-interior/SKILL.md",
+      "computedHash": "5bdb03179541b6f9e4bfb601261290d166a6488656a88ef57423f380d4f34236"
+    },
+    "illustration-one-line": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/illustration/illustration-one-line/SKILL.md",
+      "computedHash": "bbfd8147d01f97200eed734fec4c2f3d1fedb1cc9ec8fdbcb1e1a6e6fdb19cf8"
+    },
+    "image-first-grid-layout": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/image-first-grid-layout/SKILL.md",
+      "computedHash": "47b9e00b3a7d1dc0c2f589ebb858db59c9c35a2a0d0d31878437136dd2f21b88"
+    },
+    "image-to-3d-character": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/image-to-3d-character/SKILL.md",
+      "computedHash": "9e7c4aaa72978c63d298c6e6874b2bfb551e7f7a1ad4a020112f7519cfe90232"
+    },
+    "image-to-code": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/image-to-code/SKILL.md",
+      "computedHash": "3d2ac14d956fdafc5500d2108b90895e134d847f9f199e7f1d18bf1f814cf7c8"
+    },
+    "image-to-rigged-character": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/image-to-rigged-character/SKILL.md",
+      "computedHash": "0aab16116fbd727da156bd7579243b34f7b71a665307e550ad42941adcd83232"
+    },
+    "implement-fog-of-war": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/implement-fog-of-war/SKILL.md",
+      "computedHash": "67aa728a5cf793f875af0984419b80bc7963f29854d1d3820795cc7bd156ba9b"
     },
     "incremental-implementation": {
       "source": "addyosmani/agent-skills",
@@ -91,11 +1093,161 @@
       "skillPath": "skills/incremental-implementation/SKILL.md",
       "computedHash": "bb1198705f46dc9ff75fb5685a7a872de5924d743b44eb202135f5046750ab7e"
     },
+    "ink-brush-heading": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/ink-brush-heading/SKILL.md",
+      "computedHash": "9e1ee5755f9c04f3310fb64b8334e03d25c0527486ff56b44df79f81c02646d7"
+    },
+    "interactive-topography": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/interactive-topography/SKILL.md",
+      "computedHash": "e0b98be24b1d1dbccf9d9422cb0fc82ca285ac09a6e08712c51f12e5155e27a8"
+    },
     "interview-me": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/interview-me/SKILL.md",
       "computedHash": "4229002dd862e6e037c8a01c3e31d9af097465c58b2c3611912edb2af005f303"
+    },
+    "iterate-until-verified": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/iterate-until-verified/SKILL.md",
+      "computedHash": "b9a7c6d10aca513003069fa34da40707b6fba89ddcc0c7ec1383971e161abfc0"
+    },
+    "landing-page": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/landing-page/SKILL.md",
+      "computedHash": "bb0c2721d98ff0f5839522710d50e57b6470dbe398d4bbc56c6a33be9302c15b"
+    },
+    "landing-page-to-tutorial": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/landing-page-to-tutorial/SKILL.md",
+      "computedHash": "9b377a69a599c3846e728c42e6655ff4dd61bcfa7d545dd2e497df96c8472952"
+    },
+    "light-a-threejs-workspace": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/light-a-threejs-workspace/SKILL.md",
+      "computedHash": "07a24520428a9262310022a3470e97bb24ced0cd4027b289444fffa7b4517bc1"
+    },
+    "light-mode-paper-technical": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/light-mode-paper-technical/SKILL.md",
+      "computedHash": "b4ba9d6948f0bf4402bfe80c405294411fb506bd1a97f4220baae5a8ccc0bad2"
+    },
+    "light-photorealistic-threejs-sets": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/light-photorealistic-threejs-sets/SKILL.md",
+      "computedHash": "cbacee4f37a09b7769eddb7bcdb2f929582c80e6733a85eb49a6269183852587"
+    },
+    "light-shallow-focus-groves": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/light-shallow-focus-groves/SKILL.md",
+      "computedHash": "e5277fad158cc64e708a17f9725169ac91ae39aef6e5e225e251bccc6c1b5211"
+    },
+    "light-threejs-backgrounds": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/light-threejs-backgrounds/SKILL.md",
+      "computedHash": "a13b1563fad871262958f6abeebd25f53b033b9ed4db44e38cedfc114542aeff"
+    },
+    "liquid-metal-border": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/liquid-metal-border/SKILL.md",
+      "computedHash": "ebee9e59022c65f455d01ad8dfbf615d311ddd9c4c03a9ddeed698ff7a25c76e"
+    },
+    "long-video-to-short": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/long-video-to-short/SKILL.md",
+      "computedHash": "d09ce95ce562aa147e0601a444c25ebfcd3dcd273944fa7ab411cabc684f1b94"
+    },
+    "making-of-film": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/making-of-film/SKILL.md",
+      "computedHash": "e9ad8f9ff47890c1488e0c75479d39bad9447f437088f7ce6804e603c56d2144"
+    },
+    "marquee-loop": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/marquee-loop/SKILL.md",
+      "computedHash": "42a626b4cf34594ea9a15652545d0d8069e71c96db8f07794ac5fd43d895f749"
+    },
+    "masked-reveal": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/masked-reveal/SKILL.md",
+      "computedHash": "c99a579b0e075c0fed091c93cbcd526c50fe2a852464b4f692a9b7d9de88e9b8"
+    },
+    "matterjs": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/matterjs/SKILL.md",
+      "computedHash": "e9af1fa519f5f0a4bd399a63a27a637476033a187971f89f8fe16cfb437f6207"
+    },
+    "mesh-gradient-dark-blue-clean": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/mesh-gradient-dark-blue-clean/SKILL.md",
+      "computedHash": "e307e1bea143cdc03f1639cfcf40af5f61169a5a20585397aa49ce28847e0d83"
+    },
+    "model-procedural-3d-cars": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/model-procedural-3d-cars/SKILL.md",
+      "computedHash": "e068ef92993ed70003776079788199690f8b82523d9fd284228e95674217c723"
+    },
+    "model-threejs-control-icons": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/model-threejs-control-icons/SKILL.md",
+      "computedHash": "93d139b3670e7afb111abb4f1296a1eea22a1dbab0a371bcc9bf7c8dbfc7f877"
+    },
+    "moss-glass-controls": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/moss-glass-controls/SKILL.md",
+      "computedHash": "c9f9e6cd8e1fdef2d00afbd7859daa506094e6799f04a6da938d54e15bdf689d"
+    },
+    "neoclassical-ledger-ui": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/neoclassical-ledger-ui/SKILL.md",
+      "computedHash": "f52e08f1c6e6e439aadfecad5e015e382a4bcd9b5f3709e2a59406b287cfdd45"
+    },
+    "nested-container-clean-agency": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/nested-container-clean-agency/SKILL.md",
+      "computedHash": "ec665494387710cf4531d704515843c9c6a8aaf2fa5696b1d4034ec7988a9eab"
+    },
+    "nested-container-frames": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/nested-container-frames/SKILL.md",
+      "computedHash": "09262315e8f0b65f5533f2aecd0388191e52b4e6815ad6998fdeec93d07b660a"
+    },
+    "no-ai-design-slop": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/no-ai-design-slop/SKILL.md",
+      "computedHash": "6c87844491447014047812c128f3196cc7855af4df5363654d2c0ce811513810"
+    },
+    "number-details": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/number-details/SKILL.md",
+      "computedHash": "c93674f765eee0f0bce4bbb27647fda534674144cb6f0a95fd05ee380718f3d0"
     },
     "observability-and-instrumentation": {
       "source": "addyosmani/agent-skills",
@@ -103,17 +1255,89 @@
       "skillPath": "skills/observability-and-instrumentation/SKILL.md",
       "computedHash": "e5eba32f952a29d20c0383728a9505d0ca2a90f1d8d075603e53804b441b2dd2"
     },
+    "operational-enterprise-ai": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/operational-enterprise-ai/SKILL.md",
+      "computedHash": "9cf25276ad56c78ee09d41282b61dc02075d852d39474cbfa7d72383e9f2a05b"
+    },
+    "optimize-threejs-games": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/optimize-threejs-games/SKILL.md",
+      "computedHash": "2d9e8df7ef368735ab4da81fd15733eecfe33ff600fcb6d70262e4f70d751eea"
+    },
+    "optimize-web-animations": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/optimize-web-animations/SKILL.md",
+      "computedHash": "c4dcf3fd5cbc6fc597e37e1da5bd41c01791ffe73076027e6aff4927f929230a"
+    },
+    "orange-clean-paper-saas": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/orange-clean-paper-saas/SKILL.md",
+      "computedHash": "870ffe1810ca24d0248226c0c533c1f2dcdeed87087f713b6c82ed43776ef65c"
+    },
+    "paint-ink-on-scroll": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/paint-ink-on-scroll/SKILL.md",
+      "computedHash": "b502239602a0bbd64066f3684d9020eaac6556bdd6eb14406b2a6ba1fb442a72"
+    },
+    "painted-product-showcase": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/painted-product-showcase/SKILL.md",
+      "computedHash": "ca243a1c3e8087b119a0036d022443d2010c33e7c84754b6b88ba20bd1caf3ca"
+    },
+    "paper-cinder-transition": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/paper-cinder-transition/SKILL.md",
+      "computedHash": "2ecd36bdb9a7833e6930850535776ca3d4d0e65253b834b40f1e8d08a48455ab"
+    },
+    "perching-butterfly": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/perching-butterfly/SKILL.md",
+      "computedHash": "a515c784b709a61a02b1c4805afa53811d1f17cba6547bdcf76d5d4976742259"
+    },
     "performance-optimization": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/performance-optimization/SKILL.md",
       "computedHash": "276aec00aaabae98f4bd6d565745378b498e0d11688315f32179587746b93805"
     },
+    "performance-profiling": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/performance-profiling/SKILL.md",
+      "computedHash": "3b358fe63bbc01f25c83c9dab895b1c9c7d53c1937ac05726d893d651dc729e3"
+    },
     "planning-and-task-breakdown": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/planning-and-task-breakdown/SKILL.md",
       "computedHash": "ce88cca883425a6d8f9ed1140b527ed16d98e4c2f5f60e6bf9fad5efeb3c519f"
+    },
+    "pointer-trail-emitter": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/pointer-trail-emitter/SKILL.md",
+      "computedHash": "b52b7a3913558f4b897cbcd04572ef9952b1cbfcae235d76d1d2901412637d98"
+    },
+    "pollen-pointer-trail": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/pollen-pointer-trail/SKILL.md",
+      "computedHash": "73d495e4dba387be102cf1575397b541cd6e4717479d48e8747254e169c0314d"
+    },
+    "pricing-page": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/pricing-page/SKILL.md",
+      "computedHash": "adddb2de6bdd8ee67aa8ef367e16b57df2d22a3e21a3f5d00b5e4590e497ba5c"
     },
     "prisma-cli": {
       "source": "prisma/skills",
@@ -169,17 +1393,263 @@
       "skillPath": "prisma-upgrade-v7/SKILL.md",
       "computedHash": "dcc6c71adca6b22f37c5bda5ac7fd63c3bb59495596a22e06a29c7c85371558f"
     },
+    "product-proof-saas": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/product-proof-saas/SKILL.md",
+      "computedHash": "afe357f5dd129b148254b28114de97de0b8891b7d4cf16365729ba7e6c32e18d"
+    },
+    "progressive-blur": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/progressive-blur/SKILL.md",
+      "computedHash": "2f2f41a7bcc1ef063473c5853bc0b64b45f3abda0ef0cd621dc9963332e9af15"
+    },
+    "project-depth-mapped-layers": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/project-depth-mapped-layers/SKILL.md",
+      "computedHash": "a7d683d4968c99883f79132bc8cc2c1c8aa3b47282127a3c28c08cdc0393ba21"
+    },
+    "project-scan-ui": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/project-scan-ui/SKILL.md",
+      "computedHash": "e0298af185aeda186aa3296037e09c71e9ced7dbacb0af71a28106b8905d7472"
+    },
+    "project-surface-dot-grids": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/project-surface-dot-grids/SKILL.md",
+      "computedHash": "60f4c835523805e419747fe9e6612eb66cead4747828b0dfcd9acaef195d422e"
+    },
+    "project-to-tutorial-film": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/project-to-tutorial-film/SKILL.md",
+      "computedHash": "92b78cc5f8613b344c3b73aab499828c9522fc98dd0b05fc48b6a012312680d0"
+    },
+    "publish-project-to-github": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/publish-project-to-github/SKILL.md",
+      "computedHash": "5e0b5badd4542225ba93d00f21409ba3679a218feda975596356343dffee1ad1"
+    },
+    "rain-on-controls": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/rain-on-controls/SKILL.md",
+      "computedHash": "8cb8d36edbc27433bf36eb6fca76c779bfee6a13d222938782ec702ff98a05f9"
+    },
+    "refract-liquid-glass": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/refract-liquid-glass/SKILL.md",
+      "computedHash": "9b43ede23421f9f94f8d05fc55de1575a06017e1c84f86832adc478197e80f6e"
+    },
+    "refract-rain-glass": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/refract-rain-glass/SKILL.md",
+      "computedHash": "ded9691ad860517b949c32e939121ee90b6c12bb7beacfb8961c276f4a587ebb"
+    },
+    "release-threeui-demo": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/workflow/release-threeui-demo/SKILL.md",
+      "computedHash": "2fd5faf8fced89da906a673212add19b501795e5a91f2252219e31ae0da9c482"
+    },
+    "relight-layers-in-blender": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/relight-layers-in-blender/SKILL.md",
+      "computedHash": "6c0fefdb6844179fab10a53d4ce84a7e68060f12511c556c178230e957bedb09"
+    },
+    "relight-painted-surfaces": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/relight-painted-surfaces/SKILL.md",
+      "computedHash": "5092b598e2bbec71ce0512b4c39a192eaee3bb8ccdd10623f45e9e47c656c5c8"
+    },
+    "relight-windblown-portraits": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/relight-windblown-portraits/SKILL.md",
+      "computedHash": "80983347f78fade71234923371213b4a31669913b03d9e116130106a012f3bd0"
+    },
+    "render-depth-snow": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/render-depth-snow/SKILL.md",
+      "computedHash": "4051881e63a9e2ec7cbbde649007990d548c6c291b9dfdfc55eaa7eb7e5b3775"
+    },
+    "render-eyewear-and-lens-distortion": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/procedural-film/render-eyewear-and-lens-distortion/SKILL.md",
+      "computedHash": "85271ceab4b57e89a03fdc8053860b7f1ca424f0636b2c651461106447a62c40"
+    },
+    "reveal-hover-effect": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/reveal-hover-effect/SKILL.md",
+      "computedHash": "071fe87a0f9eccec8491277f07fc2eef9c7485b9a13ab587c0f9fe44ab43f39e"
+    },
+    "reveal-ink-on-hover": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/reveal-ink-on-hover/SKILL.md",
+      "computedHash": "55abdddff22b513a0262e66aead9a7646ca3d810548b765e02561e7605661669"
+    },
+    "reverse-engineer-devices-and-apps": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/mac-development/reverse-engineer-devices-and-apps/SKILL.md",
+      "computedHash": "a356bef31603cd0a61cfe0146f4ac1a1ef4ff6893e26a17f7ef199c7a752045f"
+    },
+    "ride-particles-and-clouds": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/ride-particles-and-clouds/SKILL.md",
+      "computedHash": "21c806f10573eacb02336c8920a5e8bd1f90d2cd96a480cf2bd78aab6661b536"
+    },
+    "rig-modular-characters": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/rig-modular-characters/SKILL.md",
+      "computedHash": "0b667d87feaf374199f52ce7fcdbf4f4653cbb29e708bd91ba3b431a2e2a2ac2"
+    },
+    "room-short-9x16": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/room-short-9x16/SKILL.md",
+      "computedHash": "8be09fbedbb97874703ea2f9dc5633e4303b250ccf06ca7de6b90b7c8c81e9ac"
+    },
+    "scroll-3d-scene-tour": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/scroll-3d-scene-tour/SKILL.md",
+      "computedHash": "c2f72ae947c02e7e6331311971b20e532599f5fdb1237b21b86bd5e338737835"
+    },
+    "scroll-fisheye-dolly-zoom": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/scroll-fisheye-dolly-zoom/SKILL.md",
+      "computedHash": "ace5b4a75cacc447879ffed8dcc0a7915057a8e03b6d946455e475ffa001cff4"
+    },
+    "scroll-mesh-survey": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-mesh-survey/SKILL.md",
+      "computedHash": "daf3cb9ff8caf56b736e94987e6e919478c1f77c093600a56d2495e0b3c42ac2"
+    },
+    "scroll-progress-timeline": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-progress-timeline/SKILL.md",
+      "computedHash": "cd7edac49d9565f8fd9e4dc00a45966fd77d7e89ed0aa9b9eca16589e4378c70"
+    },
+    "scroll-scrubbed-object-handoff": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-scrubbed-object-handoff/SKILL.md",
+      "computedHash": "258ad6bf21b481c781742f8ed42aa488a95971ee5779740cf5676b2ce4653791"
+    },
+    "scroll-scrubbed-visual-sequence": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-scrubbed-visual-sequence/SKILL.md",
+      "computedHash": "bd9f568318264af929259ca032cf6c7a79a20fd4ae8e5bf2778f64884189893e"
+    },
+    "scroll-scrubbed-word-reveal": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-scrubbed-word-reveal/SKILL.md",
+      "computedHash": "bdf93c2e765aa7a50461ac3dd203d4696ea0bef1c42cf3ac9b05e68c08781abd"
+    },
+    "scroll-world-storytelling": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-world-storytelling/SKILL.md",
+      "computedHash": "9572e09ab38c2ed7ad1122de63342de8cebe110b76f4e78b696f1ad3e392cc5d"
+    },
+    "sculpt-wax-seals": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/sculpt-wax-seals/SKILL.md",
+      "computedHash": "9ac544bb66738c015657df7d855681674fab8c19148e3e66fae84cc3acc61675"
+    },
     "security-and-hardening": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/security-and-hardening/SKILL.md",
       "computedHash": "e637d98a4144f15bffeb29a00031d0e3a26bdd3364b8d6f4f3f635a8b97e71a7"
     },
+    "segmented-field-menu": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/segmented-field-menu/SKILL.md",
+      "computedHash": "38068556c6ff35e75664bfbac8a96af1a1d37be893a539617f23188b15faa327"
+    },
+    "shade-glass-button-press": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/shade-glass-button-press/SKILL.md",
+      "computedHash": "6f109b8cce9171866b220c8473aac3f23ea8aa1d2918f6a0514e2717fa66e054"
+    },
+    "shaders-cursor-ripples": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/shaders-cursor-ripples/SKILL.md",
+      "computedHash": "b64a52f7f1093e2e4b9b5b32785090fd8808b9fa9af6018f39239ff74107107f"
+    },
+    "ship-web-games": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/ship-web-games/SKILL.md",
+      "computedHash": "6b9ce92e482801e87d83fd9d2196efb542e1612422e4750260d7373e2934928c"
+    },
     "shipping-and-launch": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/shipping-and-launch/SKILL.md",
       "computedHash": "a65272010c824f6b17a2b11be8fdbf7f99d489be9885a295ab0e861102299803"
+    },
+    "short-release": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/short-release/SKILL.md",
+      "computedHash": "9837f69421c2aa8cf2bc463bd48451b326d372b56b467c8f25982f4e9e3f46f9"
+    },
+    "short-twin-camera": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/short-twin-camera/SKILL.md",
+      "computedHash": "1795f76dba645833d977bec04c5417cbc7e2841f7cc7a6d94e4fd588f3066fbb"
+    },
+    "site-3d-game-structures": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/site-3d-game-structures/SKILL.md",
+      "computedHash": "c3f2acfb0d64a5051d58fd90f15c3dfd17d7d8561598daed9a3fcdf51a654e56"
+    },
+    "skeuomorphic-ui": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/skeuomorphic-ui/SKILL.md",
+      "computedHash": "ceec60e7dc000868334914dd1cf8bbb2403d2b2befe22e7a60b313bab824257d"
+    },
+    "slipstream-captions": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/ui/slipstream-captions/SKILL.md",
+      "computedHash": "7886857303de9bb52d84ecb6a3e1383f88bc31c582553876afcde4d628415a50"
+    },
+    "solar-duotone-bold": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/solar-duotone-bold/SKILL.md",
+      "computedHash": "305d578c501b4807d4bce6965060d60cd3a32088cf77f52f28e602e7361ee514"
     },
     "source-driven-development": {
       "source": "addyosmani/agent-skills",
@@ -193,17 +1663,227 @@
       "skillPath": "skills/spec-driven-development/SKILL.md",
       "computedHash": "830bc9de1511284ec28a3c5aea63b545bd7ff405da619100f628e2787a3c71d7"
     },
+    "split-layout-technical": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/split-layout-technical/SKILL.md",
+      "computedHash": "57b0a610558cb2ce171971f8248a19a4ab417c886d159466a33bdbcfe715e530"
+    },
+    "sponsored-tutorial-film": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/sponsored-tutorial-film/SKILL.md",
+      "computedHash": "707d10178c9f6f1be68cbe7955ddfef280d10bfec2f149669cb0428246124b54"
+    },
+    "stage-3d-portraits": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/stage-3d-portraits/SKILL.md",
+      "computedHash": "7aa11707c25b2d71fc239ed24cd44dcf0d0428c11273a5b989fbc4bf0976f977"
+    },
+    "staggered-word-reveal": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/staggered-word-reveal/SKILL.md",
+      "computedHash": "e3f121df446b22d57d86ea4c831222d434bc2158cc4fa9eda6ec839db5b393cd"
+    },
+    "stitched-full-page-capture": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/stitched-full-page-capture/SKILL.md",
+      "computedHash": "4eda9cee1f793be4e6e01248ebe418321d36a032ead2cbe20126d6d95bfdd830"
+    },
+    "sylva-field-guide-layout": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/sylva-field-guide-layout/SKILL.md",
+      "computedHash": "3ea1c6843c9810fdaa51c17921f4843a1fc9594a69f677c2aa37e46d5504b3cd"
+    },
+    "tailwindcss": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/tailwindcss/SKILL.md",
+      "computedHash": "547dc16b24223f4d0010aaec9aaa76df2a74d38a64b890bbb0ebcb9b907ac62c"
+    },
+    "tech-green-dark-mode-modern": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/tech-green-dark-mode-modern/SKILL.md",
+      "computedHash": "c67fac11de09e5393200d30ec7295cd3d7454b1fea2ecce92b12b6d880588679"
+    },
+    "technical-wireframe-info-layout": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/technical-wireframe-info-layout/SKILL.md",
+      "computedHash": "2bfeee37961fb52d77b4bd549f2553b88aca6115c87211b2b77d047f1b5ef42b"
+    },
     "test-driven-development": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/test-driven-development/SKILL.md",
       "computedHash": "c77933271bb4bd64ce499c65fe37664c05387f9f9c8c704f440ef96da75711b8"
     },
+    "test-playable-web-games": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/test-playable-web-games/SKILL.md",
+      "computedHash": "62b3f5c2fc8de3cdf0f1b9f1aec38f0d07fbadf70ca974543a6719ecd02c2da8"
+    },
+    "texture-3d-game-landscapes": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/texture-3d-game-landscapes/SKILL.md",
+      "computedHash": "9440ba264a4cfb94d9c9830deb0513ca8ee07af87662caf0d0d9c59634411a33"
+    },
+    "thinking-orbs": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/thinking-orbs/SKILL.md",
+      "computedHash": "cb0afff061efcb0799392f8997dfaeb0faba5c4c4d48ccc642180837c91cef27"
+    },
+    "threejs": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/threejs/SKILL.md",
+      "computedHash": "435a269d796900850b5a3e7b23081451d2535a5a7d4cc2564f0e2048b65c4af1"
+    },
+    "threejs-landscape": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/threejs-landscape/SKILL.md",
+      "computedHash": "70d7f840760ab32b157113a581b86f2e4cfa7fbcc2ceb4701bf91456473d51df"
+    },
+    "threejs-towers": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/threejs-towers/SKILL.md",
+      "computedHash": "4993c2fa1eec54da037a39caf944c6a58cb4b3ae895c9a4408c72e2f58d0f803"
+    },
+    "threejs-weather": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/threejs-weather/SKILL.md",
+      "computedHash": "9df21f4b77ea09a98e4f65ce8981fc5ffcb0dd1e59a581e43be439a49ecbc537"
+    },
+    "tiktok-post": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/tiktok-post/SKILL.md",
+      "computedHash": "4cde7d81ce012a2326a7a4766c550147314456904659e79f399e57c794241bd4"
+    },
+    "tune-enemy-ai": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/game-development/tune-enemy-ai/SKILL.md",
+      "computedHash": "71f26c237acfabea8af01c08eee40a38552b28aa0d7c68edbeaeec4109702f3b"
+    },
+    "unicorn-studio": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/unicorn-studio/SKILL.md",
+      "computedHash": "7b39423db620d897029585dad58021c4b237200c4ae5dbd37c5e326992664c08"
+    },
+    "unsplash-asset-images": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/unsplash-asset-images/SKILL.md",
+      "computedHash": "ea2d503576887d523309a700a8c9b728ca14c59f99b05c49806d63dd218b28c7"
+    },
+    "url-to-motion-design": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/media/url-to-motion-design/SKILL.md",
+      "computedHash": "401a5889bd17362d3205fca76418e2db71f13c21686828cf6245f8541b667c04"
+    },
     "using-agent-skills": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/using-agent-skills/SKILL.md",
       "computedHash": "4221dc84c943696829025a42c7961b257afdb8f1ba20af42463434a0d9c03812"
+    },
+    "vantajs": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/vantajs/SKILL.md",
+      "computedHash": "c1535dc05f1959d12d75bae22f219f6b329db164a23647a1dbd0632a5c714cbb"
+    },
+    "video-to-superprompt": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/video-to-superprompt/SKILL.md",
+      "computedHash": "97c4e32537f1d73f2129b2cb8625b4281edffa028635ba715bb9f4768a3d60a7"
+    },
+    "web-technique-to-skill": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/web-technique-to-skill/SKILL.md",
+      "computedHash": "08f8920efdd35c5386b097dbf397d4f0f93756043872df7f57c7b80ce87c2882"
+    },
+    "webgl-3d-object": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/webgl-3d-object/SKILL.md",
+      "computedHash": "41897a009228eba1b02a917ceb83ced04c65cfd2fc13d663108c23b7ae83e617"
+    },
+    "webgl-landing-steering": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/webgl-landing-steering/SKILL.md",
+      "computedHash": "52b62caa6b18e7029693cc8ab27a6223415191b58676606c629f36f479c062b3"
+    },
+    "webgl-laser": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/webgl-laser/SKILL.md",
+      "computedHash": "300a70bc056cdeb0fb6c3b892e2c5226408406bbb183f14d97a004e0ee86a7e3"
+    },
+    "weekly-project-roundup": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/video-editing/weekly-project-roundup/SKILL.md",
+      "computedHash": "4d8ee8f2c94c11bebcf13412f603a0e5121490070f188edfd97bd2e84dd2cd4f"
+    },
+    "woodland-chapter-cameras": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/3d/woodland-chapter-cameras/SKILL.md",
+      "computedHash": "500a819fbf6a6c0bcd9ad6ed20fb985ed31b358e37a23cd5fc7f73a01209cf49"
+    },
+    "workflow-progress-screenshots": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/workflow/workflow-progress-screenshots/SKILL.md",
+      "computedHash": "80a59d920ba59c91e9ff3836f6c6cdd3d4ded21ac460a99865daea0e78723773"
+    },
+    "workflow-score-to-target": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/workflow/workflow-score-to-target/SKILL.md",
+      "computedHash": "4a05d1a2ddc2cf76ad2a3d1d772ec5df1ab7dd7261978509e2297c51bb9d42fd"
+    },
+    "workflow-ship-change": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/workflow/workflow-ship-change/SKILL.md",
+      "computedHash": "8f7fc46c63c7f0f93afd2a6a4d0b82dfb3626a480344243dbdb259c950a0a36f"
+    },
+    "workflow-threads-manager": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/workflow/workflow-threads-manager/SKILL.md",
+      "computedHash": "5305233f38b43e78096640f27abb2b4aef3538922b54c0d128d4e6ce9149d4bf"
+    },
+    "write-like-meng-on-x": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/write-like-meng-on-x/SKILL.md",
+      "computedHash": "c36124be5fb0259d0744e145e45bc51753ec223743a9193b3b0414137f5eb5cd"
+    },
+    "x-bookmark-quote-posts": {
+      "source": "MengTo/Skills",
+      "sourceType": "github",
+      "skillPath": "agent-skills/codex/x-bookmark-quote-posts/SKILL.md",
+      "computedHash": "09650f2e0500903ef999f9283bed23b86e3542fe729fbe85692402aeabeb8143"
     }
   }
 }

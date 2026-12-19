@@ -326,14 +326,14 @@ export const DetailDrawer = ({
       <div className="absolute inset-y-0 right-0 max-w-full flex sm:pl-10">
         <div 
           ref={drawerRef}
-          className="w-screen max-w-full sm:max-w-lg bg-[#FFFFFF] border-l border-[#E3E6EA] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200"
+          className="w-screen max-w-full sm:max-w-lg bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200"
         >
           {/* Header */}
-          <div className="p-5 border-b border-[#E3E6EA] bg-[#FAFCFD]">
+          <div className="p-5 border-b border-[var(--border)] bg-[var(--surface-tint)]">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)]">
                     {type === 'deal' ? 'Deal 360°' : 'Lead 360°'}
                   </span>
 
@@ -351,32 +351,32 @@ export const DetailDrawer = ({
                   )}
 
                   {deal && deal.isRecurring && (
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] flex items-center gap-1">
-                      <RefreshCw className="w-2.5 h-2.5 text-[#965700]" />
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] flex items-center gap-1">
+                      <RefreshCw className="w-2.5 h-2.5 text-[var(--warning)]" />
                       <span>{deal.recurrenceDays || 60}d Cycle</span>
                     </span>
                   )}
 
                   {stale && (
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] flex items-center gap-1 animate-pulse">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] flex items-center gap-1 animate-pulse">
                       <AlertTriangle className="w-2.5 h-2.5 text-[#C6790A]" />
                       <span>Stale (&gt;10d)</span>
                     </span>
                   )}
                 </div>
 
-                <h3 id="drawer-title" className="text-base font-display font-extrabold text-[#12161C] truncate leading-tight">
+                <h3 id="drawer-title" className="text-base font-display font-extrabold text-[var(--ink)] truncate leading-tight">
                   {currentItem?.title}
                 </h3>
 
                 {deal && (
-                  <div className="flex items-center gap-3 text-xs text-[#5B6472] mt-1 font-medium">
-                    <span className="font-mono font-extrabold text-[#255B40] text-sm">
+                  <div className="flex items-center gap-3 text-xs text-[var(--ink-muted)] mt-1 font-medium">
+                    <span className="font-mono font-extrabold text-[var(--success)] text-sm">
                       {formatCurrency(deal.value, deal.currency)}
                     </span>
                     {deal.companyName && (
                       <span className="flex items-center gap-1 truncate">
-                        <Building2 className="w-3.5 h-3.5 text-[#5B6472]" />
+                        <Building2 className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                         {deal.companyName}
                       </span>
                     )}
@@ -387,7 +387,7 @@ export const DetailDrawer = ({
               <button
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-xl transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E63]"
+                className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-xl transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                 title="Close drawer (Esc)"
               >
                 <X className="w-5 h-5" />
@@ -398,7 +398,7 @@ export const DetailDrawer = ({
             <div 
               role="tablist" 
               aria-label="Record detail sections" 
-              className="flex items-center gap-1 mt-4 border-b border-[#E3E6EA] -mb-5 pb-0 overflow-x-auto no-scrollbar scroll-smooth"
+              className="flex items-center gap-1 mt-4 border-b border-[var(--border)] -mb-5 pb-0 overflow-x-auto no-scrollbar scroll-smooth"
             >
               <button
                 role="tab"
@@ -408,8 +408,8 @@ export const DetailDrawer = ({
                 onClick={() => setActiveTab('overview')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors focus-visible:outline-none ${
                   activeTab === 'overview'
-                    ? 'border-[#1D4E63] text-[#1D4E63]'
-                    : 'border-transparent text-[#5B6472] hover:text-[#12161C]'
+                    ? 'border-[var(--primary)] text-[var(--primary)]'
+                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 Overview
@@ -424,14 +424,14 @@ export const DetailDrawer = ({
                   onClick={() => setActiveTab('gate')}
                   className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
                     activeTab === 'gate'
-                      ? 'border-[#1D4E63] text-[#1D4E63]'
-                      : 'border-transparent text-[#5B6472] hover:text-[#12161C]'
+                      ? 'border-[var(--primary)] text-[var(--primary)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Stage Gate</span>
                   {deal?.pendingGateCheck && (
-                    <span className="w-2 h-2 rounded-full bg-[#965700] animate-ping" />
+                    <span className="w-2 h-2 rounded-full bg-[var(--warning)] animate-ping" />
                   )}
                 </button>
               )}
@@ -444,8 +444,8 @@ export const DetailDrawer = ({
                 onClick={() => setActiveTab('timeline')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
                   activeTab === 'timeline'
-                    ? 'border-[#1D4E63] text-[#1D4E63]'
-                    : 'border-transparent text-[#5B6472] hover:text-[#12161C]'
+                    ? 'border-[var(--primary)] text-[var(--primary)]'
+                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -460,8 +460,8 @@ export const DetailDrawer = ({
                 onClick={() => setActiveTab('tasks')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
                   activeTab === 'tasks'
-                    ? 'border-[#1D4E63] text-[#1D4E63]'
-                    : 'border-transparent text-[#5B6472] hover:text-[#12161C]'
+                    ? 'border-[var(--primary)] text-[var(--primary)]'
+                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -469,14 +469,14 @@ export const DetailDrawer = ({
               </button>
               <button role="tab" id="tab-files" aria-controls="panel-files"
                 aria-selected={activeTab === 'files'} onClick={() => setActiveTab('files')}
-                className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#1D4E63] ${activeTab === 'files' ? 'border-[#1D4E63] text-[#1D4E63]' : 'border-transparent text-[#5B6472] hover:text-[#12161C]'}`}>
+                className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === 'files' ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                 Files
               </button>
             </div>
           </div>
 
           {/* Drawer Body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[#FFFFFF]">
+          <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[var(--surface)]">
 
             {/* TAB 1: OVERVIEW & INLINE EDIT */}
             {activeTab === 'overview' && (
@@ -485,26 +485,26 @@ export const DetailDrawer = ({
                   
                   {/* Health Metrics Card for Deals */}
                   {deal && (
-                    <div className="p-3.5 bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl space-y-2">
-                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#5B6472]">
+                    <div className="p-3.5 bg-[var(--canvas)] border border-[var(--border)] rounded-xl space-y-2">
+                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                         Stage Health & Progress
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-center">
-                        <div className="p-2 bg-[#FFFFFF] border border-[#E3E6EA] rounded-lg">
-                          <div className="text-[10px] text-[#5B6472]">Days in Stage</div>
-                          <div className="font-mono font-bold text-sm text-[#12161C]">
+                        <div className="p-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg">
+                          <div className="text-[10px] text-[var(--ink-muted)]">Days in Stage</div>
+                          <div className="font-mono font-bold text-sm text-[var(--ink)]">
                             {deal.daysInStage || 0}d
                           </div>
                         </div>
-                        <div className="p-2 bg-[#FFFFFF] border border-[#E3E6EA] rounded-lg">
-                          <div className="text-[10px] text-[#5B6472]">Activity Status</div>
-                          <div className={`font-mono font-bold text-xs ${stale ? 'text-[#965700]' : 'text-[#255B40]'}`}>
+                        <div className="p-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg">
+                          <div className="text-[10px] text-[var(--ink-muted)]">Activity Status</div>
+                          <div className={`font-mono font-bold text-xs ${stale ? 'text-[var(--warning)]' : 'text-[var(--success)]'}`}>
                             {stale ? 'Stale' : 'Active'}
                           </div>
                         </div>
-                        <div className="p-2 bg-[#FFFFFF] border border-[#E3E6EA] rounded-lg">
-                          <div className="text-[10px] text-[#5B6472]">Close Status</div>
-                          <div className={`font-mono font-bold text-xs ${overdue ? 'text-[#922D27]' : 'text-[#255B40]'}`}>
+                        <div className="p-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg">
+                          <div className="text-[10px] text-[var(--ink-muted)]">Close Status</div>
+                          <div className={`font-mono font-bold text-xs ${overdue ? 'text-[var(--danger)]' : 'text-[var(--success)]'}`}>
                             {overdue ? 'Overdue' : 'On Track'}
                           </div>
                         </div>
@@ -515,16 +515,16 @@ export const DetailDrawer = ({
                   {/* Form Fields */}
                   <div className="space-y-3">
                     {type === 'lead' && lead?.isRecurring && (
-                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#D8E8EF] bg-[#F8FBFC] p-3">
+                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--primary-border)] bg-[#F8FBFC] p-3">
                         <div>
-                          <div className="text-[10px] font-semibold text-[#5B6472]">Recurrence start</div>
-                          <div className="mt-1 text-xs font-bold text-[#12161C]">{formatDate(lead.recurrenceDate) || '—'}</div>
+                          <div className="text-[10px] font-semibold text-[var(--ink-muted)]">Recurrence start</div>
+                          <div className="mt-1 text-xs font-bold text-[var(--ink)]">{formatDate(lead.recurrenceDate) || '—'}</div>
                         </div>
                         <div>
-                          <div className="text-[10px] font-semibold text-[#5B6472]">Next recurrence</div>
-                          <div className="mt-1 text-xs font-bold text-[#1D4E63]">{formatDate(lead.nextRecurrenceDate) || '—'}</div>
+                          <div className="text-[10px] font-semibold text-[var(--ink-muted)]">Next recurrence</div>
+                          <div className="mt-1 text-xs font-bold text-[var(--primary)]">{formatDate(lead.nextRecurrenceDate) || '—'}</div>
                         </div>
-                        <div className="col-span-2 text-[10px] text-[#5B6472]">
+                        <div className="col-span-2 text-[10px] text-[var(--ink-muted)]">
                           Frequency: {lead.recurrenceFrequency || 'monthly'}
                           {lead.recurrenceFrequency === 'custom' && lead.recurrenceInterval
                             ? ` · every ${lead.recurrenceInterval} days` : ''}
@@ -532,37 +532,37 @@ export const DetailDrawer = ({
                       </div>
                     )}
                     <div>
-                      <label htmlFor="drawer-field-title" className="block text-[11px] font-bold text-[#5B6472] mb-1">Title</label>
+                      <label htmlFor="drawer-field-title" className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">Title</label>
                       <input
                         id="drawer-field-title"
                         type="text"
                         value={formData.title || ''}
                         disabled={readOnlyRecurringLead}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                        className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                       />
                     </div>
 
                     {type === 'deal' && (
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label htmlFor="drawer-field-value" className="block text-[11px] font-bold text-[#5B6472] mb-1">Deal Value (₹)</label>
+                          <label htmlFor="drawer-field-value" className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">Deal Value (₹)</label>
                           <input
                             id="drawer-field-value"
                             type="number"
                             value={formData.value || 0}
                             onChange={(e) => setFormData({ ...formData, value: parseFloat(e.target.value) || 0 })}
-                            className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                            className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                           />
                         </div>
                         <div>
-                          <label htmlFor="drawer-field-expected-close" className="block text-[11px] font-bold text-[#5B6472] mb-1">Expected Close</label>
+                          <label htmlFor="drawer-field-expected-close" className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">Expected Close</label>
                           <input
                             id="drawer-field-expected-close"
                             type="date"
                             value={formData.expectedCloseDate || ''}
                             onChange={(e) => setFormData({ ...formData, expectedCloseDate: e.target.value })}
-                            className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                            className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                           />
                         </div>
                       </div>
@@ -570,13 +570,13 @@ export const DetailDrawer = ({
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label htmlFor="drawer-field-owner" className="block text-[11px] font-bold text-[#5B6472] mb-1">Assigned Owner</label>
+                        <label htmlFor="drawer-field-owner" className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">Assigned Owner</label>
                         <select
                           id="drawer-field-owner"
                           disabled={!canManageTeam(currentUser) || readOnlyRecurringLead}
                           value={formData.ownerId || ''}
                           onChange={(e) => setFormData({ ...formData, ownerId: e.target.value })}
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                         >
                           {canManageTeam(currentUser) && <option value="">Unassigned</option>}
                           {users.map(u => (
@@ -586,13 +586,13 @@ export const DetailDrawer = ({
                       </div>
 
                       <div>
-                        <label htmlFor="drawer-field-priority" className="block text-[11px] font-bold text-[#5B6472] mb-1">Priority</label>
+                        <label htmlFor="drawer-field-priority" className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">Priority</label>
                         <select
                           id="drawer-field-priority"
                           disabled={readOnlyRecurringLead}
                           value={formData.priority || 'Medium'}
                           onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                         >
                           <option value="High">High</option>
                           <option value="Medium">Medium</option>
@@ -602,7 +602,7 @@ export const DetailDrawer = ({
                     </div>
 
                     <div>
-                      <label htmlFor="drawer-field-notes" className="block text-[11px] font-bold text-[#5B6472] mb-1">Internal Notes & Context</label>
+                      <label htmlFor="drawer-field-notes" className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">Internal Notes & Context</label>
                       <textarea
                         id="drawer-field-notes"
                         rows={3}
@@ -610,7 +610,7 @@ export const DetailDrawer = ({
                         disabled={readOnlyRecurringLead}
                         onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                         placeholder="Add strategic notes or customer context..."
-                        className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                        className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                       />
                     </div>
                   </div>
@@ -620,7 +620,7 @@ export const DetailDrawer = ({
                       <button
                         type="submit"
                         disabled={isSaving}
-                        className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white font-bold rounded-xl text-xs transition-colors shadow-2xs flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E63]"
+                        className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs transition-colors shadow-2xs flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                       >
                         {isSaving && <RefreshCw className="w-3.5 h-3.5" />}
                         <span>Save Changes</span>
@@ -634,28 +634,28 @@ export const DetailDrawer = ({
             {/* TAB 2: STAGE GATE CHECKLIST */}
             {activeTab === 'gate' && deal && (
               <div role="tabpanel" id="panel-gate" aria-labelledby="tab-gate" className="space-y-4 text-xs">
-                <div className="p-3.5 bg-[#EFF6F9] border border-[#D8E8EF] rounded-xl text-[#1D4E63] space-y-1">
+                <div className="p-3.5 bg-[var(--primary-subtle)] border border-[var(--primary-border)] rounded-xl text-[var(--primary)] space-y-1">
                   <div className="font-bold flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#1D4E63]" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--primary)]" />
                     <span>Stage Gate Control System</span>
                   </div>
-                  <p className="text-[11px] text-[#5B6472]">
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     Deals cannot advance to subsequent stages without satisfying stage checklist requirements and manager verification.
                   </p>
                 </div>
 
                 {deal.pendingGateCheck ? (
-                  <div className="p-4 bg-[#FEF8EC] border border-[#F5DDA9] rounded-xl space-y-3">
-                    <div className="flex items-center gap-2 text-[#965700] font-bold">
-                      <Clock className="w-4 h-4 animate-pulse text-[#965700]" />
+                  <div className="p-4 bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-xl space-y-3">
+                    <div className="flex items-center gap-2 text-[var(--warning)] font-bold">
+                      <Clock className="w-4 h-4 animate-pulse text-[var(--warning)]" />
                       <span>Stage Gate Review Pending Manager Approval</span>
                     </div>
-                    <p className="text-xs text-[#5B6472]">
-                      Target stage: <strong className="text-[#12161C]">{stages.find(s => s.id === deal.pendingGateCheck.targetStageId)?.name || 'Next Stage'}</strong>
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      Target stage: <strong className="text-[var(--ink)]">{stages.find(s => s.id === deal.pendingGateCheck.targetStageId)?.name || 'Next Stage'}</strong>
                     </p>
                     <button
                       onClick={() => onOpenStageGateModal && onOpenStageGateModal(deal, stages.find(s => s.id === deal.pendingGateCheck.targetStageId))}
-                      className="w-full py-2 px-3 bg-[#965700] hover:bg-[#7D4600] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                      className="w-full py-2 px-3 bg-[var(--warning)] hover:bg-[#7D4600] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>Open Review & Approval Checklist</span>
@@ -663,21 +663,21 @@ export const DetailDrawer = ({
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="p-3.5 bg-[#FAFCFD] border border-[#E3E6EA] rounded-xl space-y-2">
-                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#5B6472]">
+                    <div className="p-3.5 bg-[var(--surface-tint)] border border-[var(--border)] rounded-xl space-y-2">
+                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                         Gate Checklist Status
                       </div>
                       <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 text-xs text-[#12161C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#255B40]" />
+                        <div className="flex items-center gap-2 text-xs text-[var(--ink)]">
+                          <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
                           <span>Contact & Decision Maker Identified</span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-[#12161C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#255B40]" />
+                        <div className="flex items-center gap-2 text-xs text-[var(--ink)]">
+                          <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
                           <span>Commercial Requirement Confirmed</span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-[#5B6472]">
-                          <Clock className="w-4 h-4 text-[#5B6472]" />
+                        <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+                          <Clock className="w-4 h-4 text-[var(--ink-muted)]" />
                           <span>Budget & Timeline Formalized</span>
                         </div>
                       </div>
@@ -685,9 +685,9 @@ export const DetailDrawer = ({
 
                     <button
                       onClick={() => onOpenStageGateModal && onOpenStageGateModal(deal, null)}
-                      className="w-full py-2.5 px-3 bg-[#F6F7F8] hover:bg-[#EFF6F9] border border-[#E3E6EA] text-[#1D4E63] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-[var(--canvas)] hover:bg-[var(--primary-subtle)] border border-[var(--border)] text-[var(--primary)] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <ShieldCheck className="w-4 h-4 text-[#1D4E63]" />
+                      <ShieldCheck className="w-4 h-4 text-[var(--primary)]" />
                       <span>Initiate Stage Gate Verification</span>
                     </button>
                   </div>
@@ -721,8 +721,8 @@ export const DetailDrawer = ({
             {activeTab === 'tasks' && (
               <div role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks" className="space-y-4 text-xs">
                 {/* Add Quick Task Form */}
-                <form onSubmit={handleAddQuickTask} className="p-3.5 bg-[#FAFCFD] border border-[#E3E6EA] rounded-xl space-y-2.5">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#5B6472]">
+                <form onSubmit={handleAddQuickTask} className="p-3.5 bg-[var(--surface-tint)] border border-[var(--border)] rounded-xl space-y-2.5">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                     Schedule Follow-up Task
                   </div>
                   <div className="flex items-center gap-2">
@@ -731,17 +731,17 @@ export const DetailDrawer = ({
                       value={newTaskTitle}
                       onChange={(e) => setNewTaskTitle(e.target.value)}
                       placeholder="Task description (e.g. Follow up on proposal quote)..."
-                      className="flex-1 bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-3 py-1.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                      className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                     />
                     <input
                       type="date"
                       value={newTaskDueDate}
                       onChange={(e) => setNewTaskDueDate(e.target.value)}
-                      className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl px-2 py-1.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]/30 transition-all"
+                      className="bg-[var(--surface)] border border-[var(--border)] rounded-xl px-2 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30 transition-[transform,opacity]"
                     />
                     <button
                       type="submit"
-                      className="px-3 py-1.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white font-bold rounded-xl text-xs flex items-center gap-1 transition-colors shadow-2xs"
+                      className="px-3 py-1.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1 transition-colors shadow-2xs"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add</span>
@@ -752,27 +752,27 @@ export const DetailDrawer = ({
                 {/* Tasks List */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#5B6472]">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                       Connected Tasks ({taskPage.total > 0 ? taskPage.total : connectedTasks.length})
                     </div>
                     {taskPage.total > 0 && (
-                      <div className="text-[10px] text-[#5B6472] font-mono">
+                      <div className="text-[10px] text-[var(--ink-muted)] font-mono">
                         Page {taskPage.number} of {Math.max(1, Math.ceil(taskPage.total / 25))}
                       </div>
                     )}
                   </div>
 
                   {connectedTasks.length === 0 ? (
-                    <div className="text-center py-6 bg-transparent border border-dashed border-[#E3E6EA] rounded-xl text-[#5B6472]">
-                      <CheckSquare className="w-6 h-6 mx-auto mb-1 text-[#5B6472]/60" />
+                    <div className="text-center py-6 bg-transparent border border-dashed border-[var(--border)] rounded-xl text-[var(--ink-muted)]">
+                      <CheckSquare className="w-6 h-6 mx-auto mb-1 text-[var(--ink-muted)]/60" />
                       <p className="font-medium">No open tasks for this record.</p>
                     </div>
                   ) : (
                     connectedTasks.map(t => (
                       <div
                         key={t.id}
-                        className={`p-3 bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl flex items-center justify-between gap-2 transition-colors ${
-                          t.status === 'completed' ? 'opacity-60 bg-[#F6F7F8]' : ''
+                        className={`p-3 bg-[var(--surface)] border border-[var(--border)] rounded-xl flex items-center justify-between gap-2 transition-colors ${
+                          t.status === 'completed' ? 'opacity-60 bg-[var(--canvas)]' : ''
                         }`}
                       >
                         <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -780,13 +780,13 @@ export const DetailDrawer = ({
                             type="checkbox"
                             checked={t.status === 'completed'}
                             onChange={() => handleToggleTask(t)}
-                            className="w-4 h-4 rounded text-[#1D4E63] focus:ring-[#1D4E63] cursor-pointer"
+                            className="w-4 h-4 rounded text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
                           />
                           <div className="truncate">
-                            <div className={`text-xs font-bold text-[#12161C] truncate ${t.status === 'completed' ? 'line-through text-[#5B6472]' : ''}`}>
+                            <div className={`text-xs font-bold text-[var(--ink)] truncate ${t.status === 'completed' ? 'line-through text-[var(--ink-muted)]' : ''}`}>
                               {t.title}
                             </div>
-                            <div className="text-[10px] text-[#5B6472] font-mono">
+                            <div className="text-[10px] text-[var(--ink-muted)] font-mono">
                               Due: {t.dueDate ? formatDate(t.dueDate) : 'No date'} &bull; Priority: {t.priority || 'Medium'}
                             </div>
                           </div>
@@ -794,8 +794,8 @@ export const DetailDrawer = ({
 
                         <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
                           t.status === 'completed' 
-                            ? 'bg-[#F0F7F3] text-[#255B40] border-[#BCDBC9]' 
-                            : 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]'
+                            ? 'bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-border)]' 
+                            : 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]'
                         }`}>
                           {t.status}
                         </span>
@@ -804,23 +804,23 @@ export const DetailDrawer = ({
                   )}
 
                   {(taskPage.number > 1 || taskPage.nextCursor) && (
-                    <div className="flex items-center justify-between pt-2 border-t border-[#E3E6EA]">
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">
                       <button
                         type="button"
                         onClick={taskPage.previous}
                         disabled={taskPage.number <= 1}
-                        className="px-2.5 py-1 text-xs font-semibold border border-[#E3E6EA] rounded-lg bg-[#FFFFFF] hover:bg-[#F6F7F8] disabled:opacity-40 disabled:cursor-not-allowed text-[#12161C] transition cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded-lg bg-[var(--surface)] hover:bg-[var(--canvas)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--ink)] transition cursor-pointer"
                       >
                         Previous
                       </button>
-                      <span className="text-[11px] text-[#5B6472] font-mono">
+                      <span className="text-[11px] text-[var(--ink-muted)] font-mono">
                         Page {taskPage.number}
                       </span>
                       <button
                         type="button"
                         onClick={taskPage.next}
                         disabled={!taskPage.nextCursor}
-                        className="px-2.5 py-1 text-xs font-semibold border border-[#E3E6EA] rounded-lg bg-[#FFFFFF] hover:bg-[#F6F7F8] disabled:opacity-40 disabled:cursor-not-allowed text-[#12161C] transition cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded-lg bg-[var(--surface)] hover:bg-[var(--canvas)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--ink)] transition cursor-pointer"
                       >
                         Next
                       </button>
@@ -833,7 +833,7 @@ export const DetailDrawer = ({
           </div>
 
           {/* Drawer Footer Actions */}
-          <div className="p-4 border-t border-[#E3E6EA] bg-[#FAFCFD] flex items-center justify-between gap-3">
+          <div className="p-4 border-t border-[var(--border)] bg-[var(--surface-tint)] flex items-center justify-between gap-3">
             {type === 'deal' && deal.status === 'Won' &&
               stages.some(stage => stage.pipelineId === deal.pipelineId && isRenewalStage(stage)) ? (
               <button
@@ -846,16 +846,16 @@ export const DetailDrawer = ({
             ) : type === 'deal' && deal.status !== 'Lost' ? (
               <button
                 onClick={() => onCloseLostDeal && onCloseLostDeal(deal)}
-                className="py-1.5 px-3 text-[#922D27] hover:bg-[#FDF2F1] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="py-1.5 px-3 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
-                <Ban className="w-3.5 h-3.5 text-[#922D27]" />
+                <Ban className="w-3.5 h-3.5 text-[var(--danger)]" />
                 <span>Mark as Lost</span>
               </button>
             ) : null}
 
             <button
               onClick={onClose}
-              className="ml-auto px-4 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] border border-[#E3E6EA] text-[#12161C] font-semibold rounded-xl text-xs transition-colors"
+              className="ml-auto px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] border border-[var(--border)] text-[var(--ink)] font-semibold rounded-xl text-xs transition-colors"
             >
               Close
             </button>

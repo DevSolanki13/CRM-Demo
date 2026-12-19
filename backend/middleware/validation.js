@@ -98,7 +98,7 @@ export const leadSchema = z.object({
   source: z.string().nullable().optional(),
   isOutbound: z.boolean().nullable().optional().default(false),
   status: z.union([
-    z.enum(['New', 'Working', 'Qualified', 'Unqualified', 'Converted', 'Follow up', 'Pending Review']),
+    z.enum(['New', 'Contacted', 'Working', 'Qualified', 'Unqualified', 'Converted', 'Follow up', 'Pending Review']),
     z.literal(''),
     z.null(),
   ]).optional().default('New'),

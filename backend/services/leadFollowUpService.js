@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../prisma.js';
 import { getLocalDateString, getLocalDateStringAfterDays, localDateInTimeZone } from '../utils/dateUtils.js';
-import { isLostStage } from '../constants/stageConstants.js';
+import { isLostStage, semanticStageCode } from '../constants/stageConstants.js';
 import { createApprovalRequestInTransaction } from './approvalExecutionService.js';
 
 const fail = (message, statusCode) => Object.assign(new Error(message), { statusCode });
@@ -176,22 +176,36 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
       }
     }
 
-    if (!deal && lead) {
-      const initialStage = await tx.stage.findFirst({
+    const targetStageId = optionalValue(input.targetStageId);
+    const targetStage = targetStageId
+      ? await tx.stage.findUnique({ where: { id: targetStageId } })
+      : null;
+    if (targetStageId && !targetStage) throw fail('Target stage not found.', 400);
+
+    const targetCode = targetStage ? semanticStageCode(targetStage) : null;
+    const isPreConversionStage = Boolean(
+      targetStage && (isLostStage(targetStage) || ['NEW_LEAD', 'CONTACTED'].includes(targetCode))
+    );
+    const movesPastContacted = Boolean(targetStage && !isPreConversionStage);
+
+    // A Lead stays a Lead in New Lead and Contacted; it converts to a Deal only when moving past Contacted.
+    if (!deal && lead && movesPastContacted) {
+      const stages = await tx.stage.findMany({
         where: { pipelineId: 'pipeline-sales' },
         orderBy: { order: 'asc' },
       });
-      if (!initialStage) throw fail('Initial sales pipeline stage not found.', 409);
+      const sourceStage = stages.find((s) => semanticStageCode(s) === 'CONTACTED') || stages[0];
+      if (!sourceStage) throw fail('Initial sales pipeline stage not found.', 409);
       deal = await tx.deal.create({
         data: {
           id: `dl-${randomUUID()}`,
-          pipelineId: initialStage.pipelineId,
+          pipelineId: sourceStage.pipelineId,
           leadId: lead.id,
           title: `${lead.companyName || lead.title} - Opportunity`,
           value: 0,
           currency: 'INR',
-          stageId: initialStage.id,
-          stageName: initialStage.name,
+          stageId: sourceStage.id,
+          stageName: sourceStage.name,
           expectedCloseDate: getLocalDateStringAfterDays(30),
           contactName: lead.contactName || '',
           companyName: lead.companyName || '',
@@ -204,7 +218,7 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
           updatedAt: today,
           lastActivityDate: today,
           daysInStage: 0,
-          valueHistory: [{ date: today, value: 0, stage: initialStage.name, reason: 'Created from follow-up update' }],
+          valueHistory: [{ date: today, value: 0, stage: sourceStage.name, reason: 'Converted when moving past Contacted' }],
           customFields: {},
         },
       });
@@ -231,26 +245,28 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
       },
     });
 
-    if (lead && contactDone) {
+    if (lead) {
+      const leadUpdates = { lastActivityDate: today };
+      if (contactDone) leadUpdates.lastContactedDate = today;
+      if (!deal && !movesPastContacted) {
+        if (targetStage && isLostStage(targetStage)) {
+          leadUpdates.status = 'Unqualified';
+        } else if (contactDone || targetCode === 'CONTACTED') {
+          if (['New', 'Follow up', 'Working'].includes(lead.status || 'New')) {
+            leadUpdates.status = 'Contacted';
+          }
+        }
+      }
       await tx.lead.update({
         where: { id: lead.id },
-        data: { lastContactedDate: today, lastActivityDate: today },
-      });
-    } else if (lead) {
-      await tx.lead.update({
-        where: { id: lead.id },
-        data: { lastActivityDate: today },
+        data: leadUpdates,
       });
     }
 
-    const targetStageId = optionalValue(input.targetStageId);
-    const shouldMoveStage = Boolean(deal && targetStageId && targetStageId !== deal.stageId);
-    let targetStage = null;
+    const shouldMoveStage = Boolean(deal && targetStage && targetStage.id !== deal.stageId);
     let approvalCheck = null;
 
     if (shouldMoveStage) {
-      targetStage = await tx.stage.findUnique({ where: { id: targetStageId } });
-      if (!targetStage) throw fail('Target stage not found.', 400);
       const answers = input.answers && typeof input.answers === 'object' ? input.answers : {};
       const answerEntries = Object.values(answers);
       const passedSummary = answerEntries.length

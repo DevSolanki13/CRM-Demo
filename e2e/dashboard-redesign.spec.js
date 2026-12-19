@@ -112,12 +112,18 @@ async function mockDashboard(page, { role = 'Admin', failQueue = false, empty = 
   return { writes, user, accounts };
 }
 
-test('account menu shows Sign out and does not render role switcher', async ({ page }) => {
+test('account info and Sign out are shown in sidebar only and not in header', async ({ page }) => {
   await mockDashboard(page);
   await page.goto('/');
-  await page.locator('header summary[aria-label^="Account:"]').click();
+  await expect(page.locator('header summary[aria-label^="Account:"]')).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Workspace accounts' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  const nav = page.locator('aside[aria-label="Main Navigation"]');
+  await nav.getByRole('button', { name: /Account details for Dev Solanki/i }).click();
+  const details = nav.getByRole('region', { name: 'Account details' });
+  await expect(details.getByText('Dev Solanki')).toBeVisible();
+  await expect(details.getByText('dev@example.test')).toBeVisible();
+  await expect(details.getByText('Admin')).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Sign out of CRM' })).toBeVisible();
 });
 
 test('Team Pulse renders source filtering, Admin shortcuts, funnel, and rep pacing', async ({ page }) => {

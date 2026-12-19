@@ -1,7 +1,6 @@
 import { Skeleton, SkeletonAvatar, SkeletonStatus } from './skeletons/primitives.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bell, Briefcase, ChevronDown, Menu, Plus, Search, UserCheck, UserPlus, X } from 'lucide-react';
-import { Avatar } from './DashboardPrimitives.jsx';
+import { ArrowUpRight, Bell, Briefcase, Menu, Moon, Plus, Search, Sun, UserCheck, UserPlus, X } from 'lucide-react';
 import { useRecordsPage } from '../hooks/useRecordsPage.js';
 import { fetchNotifications, markNotificationRead } from '../api/crmClient.js';
 
@@ -55,15 +54,67 @@ function HeaderSearch({ onSelectResult }) {
 }
 
 export const Header = ({
-  currentUser, activeTab = 'dashboard', leadSection = 'new', onLogout, onSelectSearchResult, onOpenQuickAction, onNavigateNotification,
+  activeTab = 'dashboard', leadSection = 'new', onSelectSearchResult, onOpenQuickAction, onNavigateNotification,
   isMobileMenuOpen = false, onToggleMobileMenu,
-}) => <header className="crm-header" onKeyDown={event => {
-  if (event.key === 'Escape') {
-    const details = event.target.closest('details');
-    details?.querySelector('summary')?.focus();
-    details?.removeAttribute('open');
-  }
-}}>
+}) => {
+  const headerRef = useRef(null);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return document.documentElement.dataset.theme === 'dark' || localStorage.getItem('crm.theme') === 'dark'
+        ? 'dark'
+        : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    if (next === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    try {
+      localStorage.setItem('crm.theme', next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
+  const closeAllMenus = () => {
+    headerRef.current?.querySelectorAll('details[open]').forEach(node => node.removeAttribute('open'));
+  };
+
+  useEffect(() => {
+    closeAllMenus();
+  }, [activeTab, leadSection]);
+
+  useEffect(() => {
+    const onPointerDown = event => {
+      headerRef.current?.querySelectorAll('details[open]').forEach(node => {
+        if (!node.contains(event.target)) node.removeAttribute('open');
+      });
+    };
+    const onKeyDown = event => {
+      if (event.key === 'Escape') closeAllMenus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  return <header ref={headerRef} className="crm-header" onKeyDown={event => {
+    if (event.key === 'Escape') {
+      const details = event.target.closest('details');
+      details?.querySelector('summary')?.focus();
+      details?.removeAttribute('open');
+    }
+  }}>
   <div className="crm-header-location">
     <button type="button" className="crm-mobile-menu dashboard-icon-button" onClick={onToggleMobileMenu}
       aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={isMobileMenuOpen}><Menu size={20} aria-hidden="true" /></button>
@@ -73,6 +124,15 @@ export const Header = ({
       : pageTitles[activeTab] || 'Workspace'}</span>
   </div>
   <div className="crm-header-actions">
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className="dashboard-icon-button"
+      aria-label={theme === 'dark' ? 'Switch to light beige theme' : 'Switch to dark charcoal theme'}
+      title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+    >
+      {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+    </button>
     <NotificationMenu onNavigate={onNavigateNotification} />
     <HeaderSearch onSelectResult={onSelectSearchResult} />
     {activeTab !== 'dashboard' && <details className="crm-account-menu">
@@ -82,15 +142,9 @@ export const Header = ({
           <button type="button" key={type} onClick={event => { event.currentTarget.closest('details').removeAttribute('open'); onOpenQuickAction(type); }}><Icon size={16} aria-hidden="true" />{label}</button>)}
       </div>
     </details>}
-    <details className="crm-account-menu">
-      <summary aria-label={'Account: ' + currentUser.name}><Avatar name={currentUser.name} src={currentUser.avatarUrl} />
-        <span className="crm-account-name">{currentUser.name?.split(' ')[0]}</span><ChevronDown size={16} aria-hidden="true" /></summary>
-      <div className="crm-account-dropdown"><strong>{currentUser.name}</strong><p>{currentUser.email}</p><p>{currentUser.role}</p>
-        {onLogout && <button type="button" onClick={onLogout}>Sign out</button>}
-      </div>
-    </details>
   </div>
 </header>;
+};
 
 function NotificationMenu({ onNavigate }) {
   const [notifications, setNotifications] = useState([]);
@@ -131,17 +185,17 @@ function NotificationMenu({ onNavigate }) {
   return <details className="crm-account-menu">
     <summary className="dashboard-icon-button relative" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
       <span className="inline-flex"><Bell size={18} aria-hidden="true" /></span>
-      {unreadCount > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-4 rounded-full bg-[#922D27] px-1 text-[9px] font-bold leading-4 text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+      {unreadCount > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-4 rounded-full bg-[var(--danger)] px-1 text-[9px] font-bold leading-4 text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
     </summary>
     <div className="crm-account-dropdown w-80 max-w-[calc(100vw-2rem)]">
       <strong>Notifications</strong>
       {error && <p role="alert" className="crm-account-error">{error}</p>}
-      {!notifications.length && !error ? <p className="py-2 text-sm text-[#5B6472]">You’re all caught up.</p>
+      {!notifications.length && !error ? <p className="py-2 text-sm text-[var(--ink-muted)]">You’re all caught up.</p>
         : <div className="max-h-96 overflow-y-auto">
           {notifications.map(notification => <button key={notification.id} type="button" onClick={event => openNotification(event, notification)}
-            className={`w-full whitespace-normal text-left ${notification.readAt ? 'opacity-75' : 'bg-[#EFF6F9]'}`}>
+            className={`w-full whitespace-normal text-left ${notification.readAt ? 'opacity-75' : 'bg-[var(--primary-subtle)]'}`}>
             <span className="block text-sm font-semibold">{notification.title}</span>
-            <span className="mt-1 block text-xs text-[#5B6472]">{notification.body}</span>
+            <span className="mt-1 block text-xs text-[var(--ink-muted)]">{notification.body}</span>
           </button>)}
         </div>}
     </div>

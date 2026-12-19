@@ -1,4 +1,22 @@
 import React, { useState } from 'react';
+import { CountUpValue, SeededEmptyMark } from './SeededMarks.jsx';
+
+function formatAnimatedMetric(raw) {
+  const str = String(raw ?? '');
+  const match = str.match(/^([^0-9.-]*)(-?\d+(?:\.\d+)?)(.*)$/);
+  if (!match) return str;
+  const [, prefix, numStr, suffix] = match;
+  const target = Number(numStr);
+  if (!Number.isFinite(target)) return str;
+  const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0;
+  return (
+    <CountUpValue
+      value={target}
+      cacheKey={`metric:${prefix}:${suffix}:${numStr}`}
+      format={(n) => `${prefix}${decimals > 0 ? n.toFixed(decimals) : Math.round(n).toLocaleString()}${suffix}`}
+    />
+  );
+}
 
 export function Avatar({ name = 'Unassigned', src, size = 'normal' }) {
   const [failedSource, setFailedSource] = useState(null);
@@ -15,7 +33,7 @@ export function StatusBadge({ children, tone = 'info' }) {
 export function MetricCard({ label, value, context, icon: Icon, danger = false, progress = null, onClick, title }) {
   const pct = progress ? Math.max(0, Math.min(100, Math.round(progress.percent || 0))) : 0;
   const content = <><div className="dashboard-metric-copy"><span className="dashboard-metric-label">{label}</span>
-    <strong className="dashboard-metric-value" title={title}>{value}</strong>
+    <strong className="dashboard-metric-value tabular-nums" title={title}>{formatAnimatedMetric(value)}</strong>
     <span className="dashboard-metric-context">{context}</span>
     {progress && <div className="dashboard-metric-progress">
       <div className="dashboard-metric-progress-track" aria-hidden="true">
@@ -38,6 +56,6 @@ export function DashboardPanel({ title, description, action, children, className
   </section>;
 }
 
-export function DashboardEmptyState({ title, children, icon: Icon }) {
-  return <div className="dashboard-empty">{Icon && <Icon size={24} strokeWidth={1.5} aria-hidden="true" />}<strong>{title}</strong>{children && <p>{children}</p>}</div>;
+export function DashboardEmptyState({ title, children }) {
+  return <div className="dashboard-empty"><SeededEmptyMark seed={title} /><strong>{title}</strong>{children && <p>{children}</p>}</div>;
 }

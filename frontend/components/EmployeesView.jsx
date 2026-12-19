@@ -82,16 +82,16 @@ export const EmployeesView = ({
   };
 
   return (
-    <div className="p-6 md:p-8 space-y-6 bg-[#F6F7F8] min-h-screen text-[#12161C]">
+    <div className="p-6 md:p-8 space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] border border-[#E3E6EA] p-6 rounded-2xl shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl shadow-2xs">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-[#12161C] flex items-center gap-2">
-            <Users2 className="w-5 h-5 text-[#1D4E63]" />
+          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
+            <Users2 className="w-5 h-5 text-[var(--primary)]" />
             <span>Team & Workload Management</span>
           </h1>
-          <p className="text-xs text-[#5B6472] mt-1 font-medium">
+          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
             Admin team role assignments (Admin, Manager, Sales Rep) and workload distribution
           </p>
         </div>
@@ -99,14 +99,14 @@ export const EmployeesView = ({
         <div className="flex items-center gap-2">
           {inactiveUserCount > 0 && currentUser.role === 'Admin' && (
             <button type="button" onClick={() => setShowInactiveUsers(value => !value)}
-              className="rounded-xl border border-[#E3E6EA] px-4 py-2 text-xs font-semibold text-[#5B6472] hover:bg-[#F6F7F8]">
+              className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
               {showInactiveUsers ? 'Hide inactive accounts' : `Show inactive accounts (${inactiveUserCount})`}
             </button>
           )}
           {currentUser.role === 'Admin' && (
             <button
               onClick={handleOpenAdd}
-              className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
+              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>Add Team Member</span>
@@ -126,7 +126,7 @@ export const EmployeesView = ({
           return (
             <div 
               key={u.id}
-              className="bg-[#FFFFFF] border border-[#E3E6EA] p-5 rounded-2xl space-y-4 hover:border-[#1D4E63] transition-all shadow-2xs flex flex-col justify-between"
+              className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl space-y-4 hover:border-[var(--primary)] transition-[transform,opacity] shadow-2xs flex flex-col justify-between"
             >
               <div className="space-y-3">
                 
@@ -135,17 +135,17 @@ export const EmployeesView = ({
                     <div
                       aria-label={`${u.name} initials avatar`}
                       title={u.name}
-                      className="w-10 h-10 rounded-full ring-2 ring-[#E3E6EA] flex items-center justify-center text-xs font-bold text-[#1D4E63]"
+                      className="w-10 h-10 rounded-full ring-2 ring-[var(--border)] flex items-center justify-center text-xs font-bold text-[var(--primary)]"
                       style={{ backgroundColor: getAvatarColor(u) }}
                     >
                       {getInitials(u.name)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-display font-bold text-sm text-[#12161C]">{u.name}</h3>
-                        {u.active === false && <span className="rounded-full bg-[#F6F7F8] px-2 py-0.5 text-[9px] font-semibold text-[#5B6472]">Inactive</span>}
+                        <h3 className="font-display font-bold text-sm text-[var(--ink)]">{u.name}</h3>
+                        {u.active === false && <span className="rounded-full bg-[var(--canvas)] px-2 py-0.5 text-[9px] font-semibold text-[var(--ink-muted)]">Inactive</span>}
                       </div>
-                      <div className="text-[11px] text-[#5B6472] font-mono">{u.email}</div>
+                      <div className="text-[11px] text-[var(--ink-muted)] font-mono">{u.email}</div>
                     </div>
                   </div>
 
@@ -153,7 +153,7 @@ export const EmployeesView = ({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleOpenEdit(u)} aria-label={`Edit ${u.name}`}
-                        className="text-[#5B6472] hover:text-[#12161C] p-1.5 rounded-lg hover:bg-[#F6F7F8]"
+                        className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1.5 rounded-lg hover:bg-[var(--canvas)]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -161,9 +161,9 @@ export const EmployeesView = ({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-[#E3E6EA]">
-                  <span className="text-[#5B6472] font-medium">Role:</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[#F6F7F8] text-[#12161C] border-[#E3E6EA]">
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)]">
+                  <span className="text-[var(--ink-muted)] font-medium">Role:</span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
                     {u.role}
                   </span>
                 </div>
@@ -171,23 +171,23 @@ export const EmployeesView = ({
               </div>
 
               {/* Workload Stats */}
-              <div className="bg-[#F6F7F8] p-3.5 rounded-xl border border-[#E3E6EA] space-y-2 text-xs font-mono">
-                <div className="flex items-center justify-between text-[#5B6472]">
+              <div className="bg-[var(--canvas)] p-3.5 rounded-xl border border-[var(--border)] space-y-2 text-xs font-mono">
+                <div className="flex items-center justify-between text-[var(--ink-muted)]">
                   <span>Assigned Leads:</span>
-                  <span className="font-bold text-[#12161C]">{workload?.leads ?? empLeads.length}</span>
+                  <span className="font-bold text-[var(--ink)]">{workload?.leads ?? empLeads.length}</span>
                 </div>
-                <div className="flex items-center justify-between text-[#5B6472]">
+                <div className="flex items-center justify-between text-[var(--ink-muted)]">
                   <span>Active Deals:</span>
-                  <span className="font-bold text-[#12161C]">{workload?.deals ?? empDeals.length}</span>
+                  <span className="font-bold text-[var(--ink)]">{workload?.deals ?? empDeals.length}</span>
                 </div>
-                <div className="flex items-center justify-between text-[#5B6472] border-t border-[#E3E6EA] pt-2">
+                <div className="flex items-center justify-between text-[var(--ink-muted)] border-t border-[var(--border)] pt-2">
                   <span>Pipeline Value:</span>
-                  <span className="font-extrabold text-[#255B40]">{formatCurrency(totalDealVal)}</span>
+                  <span className="font-extrabold text-[var(--success)]">{formatCurrency(totalDealVal)}</span>
                 </div>
                 {Number(u.monthlyTarget) > 0 && (
-                  <div className="flex items-center justify-between text-[#5B6472]">
+                  <div className="flex items-center justify-between text-[var(--ink-muted)]">
                     <span>Monthly Target:</span>
-                    <span className="font-bold text-[#1D4E63]">{formatCurrency(u.monthlyTarget)}</span>
+                    <span className="font-bold text-[var(--primary)]">{formatCurrency(u.monthlyTarget)}</span>
                   </div>
                 )}
               </div>
@@ -200,53 +200,53 @@ export const EmployeesView = ({
       {/* Add / Edit Employee Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FAFCFD] border border-[#E3E6EA] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-[0_8px_24px_rgba(18,22,28,0.12)] text-[#12161C]">
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
-              <h2 className="font-display text-sm font-bold text-[#12161C]">
+          <div className="bg-[var(--surface-tint)] border border-[var(--border)] rounded-xl max-w-md w-full p-6 space-y-4 shadow-[0_8px_24px_rgba(18,22,28,0.12)] text-[var(--ink)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <h2 className="font-display text-sm font-bold text-[var(--ink)]">
                 {editingUser ? 'Edit Team Member' : 'Add Team Member'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-[#5B6472] hover:text-[#12161C] p-1">
+              <button onClick={() => setIsModalOpen(false)} className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Name *</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. Elena Rostova"
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Email *</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Email *</label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="elena@company.com"
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1" htmlFor="member-password">Password (optional)</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1" htmlFor="member-password">Password (optional)</label>
                 <input id="member-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border p-2.5" />
-                <p className="mt-1 text-[#5B6472]">Admins can add accounts now. Password login will be available when the login page is added.</p>
+                <p className="mt-1 text-[var(--ink-muted)]">Admins can add accounts now. Password login will be available when the login page is added.</p>
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Role</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Role</label>
                 <select
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                 >
                   <option value="Sales Rep">Sales Rep</option>
                   <option value="Manager">Manager</option>
@@ -255,33 +255,33 @@ export const EmployeesView = ({
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1" htmlFor="member-time-zone">Time zone</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1" htmlFor="member-time-zone">Time zone</label>
                 <input id="member-time-zone" type="text" maxLength={64} required value={formData.timeZone || 'UTC'}
                   onChange={event => setFormData({ ...formData, timeZone: event.target.value })}
                   placeholder="e.g. Asia/Kolkata"
-                  className="w-full rounded-xl border border-[#E3E6EA] bg-[#F6F7F8] p-2.5 text-[#12161C] focus-visible:outline-2 focus-visible:outline-[#1D4E63]" />
-                <p className="mt-1 text-[11px] text-[#5B6472]">Use an IANA zone such as America/Los_Angeles or Europe/London.</p>
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" />
+                <p className="mt-1 text-[11px] text-[var(--ink-muted)]">Use an IANA zone such as America/Los_Angeles or Europe/London.</p>
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1" htmlFor="member-monthly-target">Monthly revenue target (optional)</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1" htmlFor="member-monthly-target">Monthly revenue target (optional)</label>
                 <input id="member-monthly-target" type="number" min="0" step="1000" value={formData.monthlyTarget ?? ''}
                   onChange={event => setFormData({ ...formData, monthlyTarget: event.target.value })}
                   placeholder="Leave blank if no quota"
-                  className="w-full rounded-xl border border-[#E3E6EA] bg-[#F6F7F8] p-2.5 text-[#12161C] font-mono focus:outline-none focus:border-[#1D4E63]" />
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] font-mono focus:outline-none focus:border-[var(--primary)]" />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3E6EA]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] rounded-full font-semibold border border-[#E3E6EA]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-full font-bold shadow-2xs"
+                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs"
                 >
                   Save Member
                 </button>

@@ -180,19 +180,27 @@ export const LeadJourneyView = ({
       const match = sortedStages.find(s => s.id === linkedDeal.stageId);
       if (match) return match;
     }
+    if (lead?.stageId) {
+      const match = sortedStages.find(s => s.id === lead.stageId);
+      if (match) return match;
+    }
+    if (lead?.status) {
+      const match = sortedStages.find(s => s.name === lead.status);
+      if (match) return match;
+    }
     if (lead?.isRecurring) {
       const renewalStage = sortedStages.find(s => s.category === 'Buy Again' || s.name === 'Buy Again (Renewal)' || s.id === 'stg-7');
       if (renewalStage) return renewalStage;
     }
     return sortedStages[0] || { id: 'unconfigured', name: 'No stage configured', order: 1 };
-  }, [linkedDeal, sortedStages, lead?.isRecurring]);
+  }, [linkedDeal, sortedStages, lead?.stageId, lead?.status, lead?.isRecurring]);
 
-  // Set initial selected stage to the current actual stage
+  // Reset selected stage to the lead's current active stage whenever the lead changes
   useEffect(() => {
-    if (currentActualStage && selectedStageId === null) {
+    if (currentActualStage?.id) {
       setSelectedStageId(currentActualStage.id);
     }
-  }, [currentActualStage, selectedStageId]);
+  }, [lead?.id, currentActualStage?.id]);
 
   // Fetch unified timeline
   const loadTimeline = async (cursor = null) => {
@@ -576,27 +584,27 @@ export const LeadJourneyView = ({
   const getItemVisuals = (item) => {
     switch (item.sourceType) {
       case 'activity':
-        if (item.eventType.includes('Call')) return { Icon: PhoneCall, circleBg: 'bg-[#EFF6F9] border border-[#D8E8EF] text-[#1D4E63]', badge: 'Outbound Call' };
-        if (item.eventType.includes('Email')) return { Icon: Mail, circleBg: 'bg-[#EFF6F9] border border-[#D8E8EF] text-[#1D4E63]', badge: 'Email Communication' };
-        if (item.eventType.includes('Meeting')) return { Icon: Calendar, circleBg: 'bg-[#F0F7F3] border border-[#BCDBC9] text-[#255B40]', badge: 'Meeting' };
-        if (item.eventType.includes('Sample')) return { Icon: Package, circleBg: 'bg-[#FEF8EC] border border-[#F5DDA9] text-[#965700]', badge: 'Sample Trial' };
-        if (item.eventType.includes('Note')) return { Icon: FileText, circleBg: 'bg-[#FEF8EC] border border-[#F5DDA9] text-[#965700]', badge: 'Internal Note' };
-        return { Icon: FileText, circleBg: 'bg-[#F6F7F8] border border-[#E3E6EA] text-[#5B6472]', badge: 'Logged Activity' };
+        if (item.eventType.includes('Call')) return { Icon: PhoneCall, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Outbound Call' };
+        if (item.eventType.includes('Email')) return { Icon: Mail, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Email Communication' };
+        if (item.eventType.includes('Meeting')) return { Icon: Calendar, circleBg: 'bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success)]', badge: 'Meeting' };
+        if (item.eventType.includes('Sample')) return { Icon: Package, circleBg: 'bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning)]', badge: 'Sample Trial' };
+        if (item.eventType.includes('Note')) return { Icon: FileText, circleBg: 'bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning)]', badge: 'Internal Note' };
+        return { Icon: FileText, circleBg: 'bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink-muted)]', badge: 'Logged Activity' };
       case 'note':
-        return { Icon: FileText, circleBg: 'bg-[#FEF8EC] border border-[#F5DDA9] text-[#965700]', badge: 'Internal Note' };
+        return { Icon: FileText, circleBg: 'bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning)]', badge: 'Internal Note' };
       case 'task':
         if (item.eventType.includes('Approval')) {
-          return { Icon: ShieldCheck, circleBg: 'bg-[#EFF6F9] border border-[#D8E8EF] text-[#1D4E63]', badge: 'Stage Gate Review' };
+          return { Icon: ShieldCheck, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Stage Gate Review' };
         }
-        return { Icon: CheckSquare, circleBg: 'bg-[#F0F7F3] border border-[#BCDBC9] text-[#255B40]', badge: 'Follow-up Task' };
+        return { Icon: CheckSquare, circleBg: 'bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success)]', badge: 'Follow-up Task' };
       case 'stage_gate':
-        return { Icon: ShieldCheck, circleBg: 'bg-[#EFF6F9] border border-[#D8E8EF] text-[#1D4E63]', badge: 'Stage Gate Evaluation' };
+        return { Icon: ShieldCheck, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Stage Gate Evaluation' };
       case 'audit':
-        if (item.eventType.includes('Stage')) return { Icon: ArrowRight, circleBg: 'bg-[#EFF6F9] border border-[#D8E8EF] text-[#1D4E63]', badge: 'Stage Advancement' };
-        if (item.eventType.includes('Value')) return { Icon: DollarSign, circleBg: 'bg-[#F0F7F3] border border-[#BCDBC9] text-[#255B40]', badge: 'Deal Value Update' };
-        return { Icon: Clock, circleBg: 'bg-[#F6F7F8] border border-[#E3E6EA] text-[#5B6472]', badge: 'System Audit' };
+        if (item.eventType.includes('Stage')) return { Icon: ArrowRight, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Stage Advancement' };
+        if (item.eventType.includes('Value')) return { Icon: DollarSign, circleBg: 'bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success)]', badge: 'Deal Value Update' };
+        return { Icon: Clock, circleBg: 'bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink-muted)]', badge: 'System Audit' };
       default:
-        return { Icon: Clock, circleBg: 'bg-[#F6F7F8] border border-[#E3E6EA] text-[#5B6472]', badge: 'System Event' };
+        return { Icon: Clock, circleBg: 'bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink-muted)]', badge: 'System Event' };
     }
   };
 
@@ -619,45 +627,45 @@ export const LeadJourneyView = ({
   };
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[#F6F7F8] min-h-screen text-[#12161C] font-sans">
+    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)] font-sans">
 
       {/* ============================================================ */}
       {/* 1. SEAMLESS CRM SUMMARY PANEL (HEADER)                       */}
       {/* ============================================================ */}
-      <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-4 sm:p-6 shadow-2xs space-y-4 sm:space-y-5">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 sm:p-6 shadow-2xs space-y-4 sm:space-y-5">
 
         {/* Top Breadcrumb & Actions Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E3E6EA] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
 
           {/* Left: Entity Badge, Breadcrumb, Lead Title */}
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="w-11 h-11 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0 shadow-2xs">
               <UserCheck className="w-6 h-6" />
             </div>
 
             <div>
-              <div className="flex items-center gap-2 text-xs text-[#5B6472] font-semibold flex-wrap">
+              <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] font-semibold flex-wrap">
                 <button
                   onClick={onBack}
-                  className="hover:text-[#1D4E63] hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                  className="hover:text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5 text-[#1D4E63]" />
+                  <ArrowLeft className="w-3.5 h-3.5 text-[var(--primary)]" />
                   <span>Leads</span>
                 </button>
                 <span className="text-[#CAD2DB]">•</span>
-                <span className="uppercase tracking-wider font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF]">
+                <span className="uppercase tracking-wider font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)]">
                   {lead.isOutbound ? 'Cold Outbound Effort' : 'Inbound Inquiry'}
                 </span>
                 <span className="text-[#CAD2DB]">•</span>
-                <span className="text-[11px] text-[#5B6472]">Lead Journey Console</span>
+                <span className="text-[11px] text-[var(--ink-muted)]">Lead Journey Console</span>
               </div>
 
               <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#12161C] tracking-tight">
+                <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[var(--ink)] tracking-tight">
                   {lead.title}
                 </h1>
                 {lead.companyName && (
-                  <span className="text-xs font-semibold text-[#1D4E63] flex items-center gap-1.5 bg-[#EFF6F9] px-3 py-1 rounded-full border border-[#D8E8EF]">
+                  <span className="text-xs font-semibold text-[var(--primary)] flex items-center gap-1.5 bg-[var(--primary-subtle)] px-3 py-1 rounded-full border border-[var(--primary-border)]">
                     <Building2 className="w-3.5 h-3.5" />
                     <span>{lead.companyName}</span>
                   </span>
@@ -670,18 +678,18 @@ export const LeadJourneyView = ({
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
               onClick={onBack}
-              className="px-3.5 py-2 bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#12161C] border border-[#E3E6EA] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--ink)] border border-[var(--border)] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#1D4E63]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Back to Ledger</span>
             </button>
 
             <button
               onClick={() => onOpenDrawer && onOpenDrawer('lead', lead)}
-              className="px-3.5 py-2 bg-[#EFF6F9] hover:bg-[#D8E8EF] text-[#1D4E63] border border-[#D8E8EF] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 bg-[var(--primary-subtle)] hover:bg-[var(--primary-border)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
               title="Open full 360 record drawer"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#1D4E63]" />
+              <ExternalLink className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Open Lead 360</span>
             </button>
 
@@ -691,7 +699,7 @@ export const LeadJourneyView = ({
                 setStageTransitionNote('');
                 setIsStageModalOpen(true);
               }}
-              className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5 text-white" />
               <span>Change Stage</span>
@@ -702,8 +710,8 @@ export const LeadJourneyView = ({
         {/* CRM Key Fields Ribbon (6 Responsive Cards Matching CRM Design System) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {/* 1. Lead Status */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[#5B6472] uppercase tracking-wider block font-bold">
+          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">
               {lead?.isRecurring ? 'Renewal Status' : 'Lead Status'}
             </span>
             {lead?.isRecurring ? (() => {
@@ -715,10 +723,10 @@ export const LeadJourneyView = ({
               );
             })() : (
               <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${lead.status === 'Qualified' || lead.status === 'Converted'
-                  ? 'bg-[#F0F7F3] text-[#255B40] border-[#BCDBC9]'
+                  ? 'bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-border)]'
                   : lead.status === 'Unqualified'
-                    ? 'bg-[#FDF2F1] text-[#922D27] border-[#F4C4C1]'
-                    : 'bg-[#EFF6F9] text-[#1D4E63] border-[#D8E8EF]'
+                    ? 'bg-[var(--danger-bg)] text-[var(--danger)] border-[var(--danger-border)]'
+                    : 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-border)]'
                 }`}>
                 {lead.status || 'New'}
               </span>
@@ -726,19 +734,19 @@ export const LeadJourneyView = ({
           </div>
 
           {/* 2. Pipeline Stage */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[#5B6472] uppercase tracking-wider block font-bold">Pipeline Stage</span>
-            <div className="flex items-center gap-1.5 font-bold text-xs text-[#1D4E63] truncate">
-              <span className="w-2 h-2 rounded-full bg-[#1D4E63] animate-pulse shrink-0" />
+          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Pipeline Stage</span>
+            <div className="flex items-center gap-1.5 font-bold text-xs text-[var(--primary)] truncate">
+              <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse shrink-0" />
               <span className="truncate">{currentActualStage.name}</span>
             </div>
           </div>
 
           {/* 3. Lead Owner */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[#5B6472] uppercase tracking-wider block font-bold">Lead Owner</span>
-            <div className="flex items-center gap-1.5 font-bold text-xs text-[#12161C] truncate">
-              <div className="w-4 h-4 rounded-full bg-[#1D4E63] text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">
+          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Lead Owner</span>
+            <div className="flex items-center gap-1.5 font-bold text-xs text-[var(--ink)] truncate">
+              <div className="w-4 h-4 rounded-full bg-[var(--primary)] text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">
                 {lead.ownerName ? lead.ownerName.charAt(0) : 'U'}
               </div>
               <span className="truncate">{lead.ownerName || 'Unassigned'}</span>
@@ -746,25 +754,25 @@ export const LeadJourneyView = ({
           </div>
 
           {/* 4. Estimated Value */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[#5B6472] uppercase tracking-wider block font-bold">Estimated Value</span>
-            <span className="font-mono font-bold text-xs text-[#255B40] block truncate">
+          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Estimated Value</span>
+            <span className="font-mono font-bold text-xs text-[var(--success)] block truncate">
               {linkedDeal?.value ? `₹${Number(linkedDeal.value).toLocaleString('en-IN')}` : '₹0'}
             </span>
           </div>
 
           {/* 5. Contact Email */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[#5B6472] uppercase tracking-wider block font-bold">Contact Email</span>
-            <span className="font-mono text-[11px] text-[#12161C] truncate block" title={lead.contactEmail || ''}>
+          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Contact Email</span>
+            <span className="font-mono text-[11px] text-[var(--ink)] truncate block" title={lead.contactEmail || ''}>
               {lead.contactEmail || 'No email registered'}
             </span>
           </div>
 
           {/* 6. Phone */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[#5B6472] uppercase tracking-wider block font-bold">Contact Phone</span>
-            <span className="font-mono text-[11px] text-[#12161C] truncate block">
+          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Contact Phone</span>
+            <span className="font-mono text-[11px] text-[var(--ink)] truncate block">
               {lead.contactPhone || 'No phone registered'}
             </span>
           </div>
@@ -772,9 +780,9 @@ export const LeadJourneyView = ({
 
       </div>
 
-      {lead.isRecurring && <nav role="tablist" aria-label="Lead detail sections" className="flex gap-2 border-b border-[#E3E6EA]">
+      {lead.isRecurring && <nav role="tablist" aria-label="Lead detail sections" className="flex gap-2 border-b border-[var(--border)]">
         {[['overview', 'Overview'], ['history', 'History']].map(([tab, label]) => <button key={tab} type="button" role="tab" aria-selected={detailTab === tab}
-          onClick={() => setDetailTab(tab)} className={`min-h-10 border-b-2 px-4 text-sm font-semibold ${detailTab === tab ? 'border-[#1D4E63] text-[#1D4E63]' : 'border-transparent text-[#5B6472] hover:text-[#12161C]'}`}>
+          onClick={() => setDetailTab(tab)} className={`min-h-10 border-b-2 px-4 text-sm font-semibold ${detailTab === tab ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
           {label}
         </button>)}
       </nav>}
@@ -786,17 +794,17 @@ export const LeadJourneyView = ({
       {/* ============================================================ */}
       {/* 2. SIGNATURE INTERLOCKING CHEVRON STAGE PATH (FULL BAR)       */}
       {/* ============================================================ */}
-      <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 sm:p-5 shadow-2xs space-y-3">
 
         {/* Mobile Swipe Hint */}
-        <div className="flex items-center justify-between text-[11px] text-[#5B6472] font-semibold md:hidden px-1">
+        <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)] font-semibold md:hidden px-1">
           <span>Stage Milestones</span>
-          <span className="text-[#1D4E63] font-mono text-[10px] font-bold">Swipe to inspect ➔</span>
+          <span className="text-[var(--primary)] font-mono text-[10px] font-bold">Swipe to inspect ➔</span>
         </div>
 
         {/* Full-Width Interlocking Chevron Arrow Track */}
         <div className="w-full overflow-x-auto no-scrollbar scroll-smooth py-1">
-          <div className="flex items-center w-full min-w-[760px] bg-[#EEF0F3] p-1 rounded-2xl">
+          <div className="flex items-center w-full min-w-[760px] bg-[var(--border-subtle)] p-1 rounded-xl">
             {hybridPathStages.map((stage, idx) => {
               const status = getStageStatus(stage);
               const isSelected = selectedStageId === stage.id || (stage.isTarget && selectedStageId === stage.id);
@@ -819,9 +827,9 @@ export const LeadJourneyView = ({
               const isInteractable = !isUpcoming;
 
               // Website Theme Tokens
-              let chevronBg = 'bg-[#FFFFFF] text-[#5B6472] hover:bg-[#F8F9FA] hover:text-[#12161C]';
+              let chevronBg = 'bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[#F8F9FA] hover:text-[var(--ink)]';
               let iconElement = (
-                <span className="w-4 h-4 rounded-full bg-[#F6F7F8] border border-[#CAD2DB] text-[9px] font-mono flex items-center justify-center font-bold text-[#5B6472] shrink-0">
+                <span className="w-4 h-4 rounded-full bg-[var(--canvas)] border border-[#CAD2DB] text-[9px] font-mono flex items-center justify-center font-bold text-[var(--ink-muted)] shrink-0">
                   {idx + 1}
                 </span>
               );
@@ -830,38 +838,38 @@ export const LeadJourneyView = ({
                 // Future stages — neutral, muted, not interactable
                 chevronBg = 'bg-[#F0F1F3] text-[#A8B2BD] cursor-not-allowed opacity-60';
                 iconElement = (
-                  <span className="w-4 h-4 rounded-full bg-[#E3E6EA] border border-[#CAD2DB] text-[9px] font-mono flex items-center justify-center font-bold text-[#A8B2BD] shrink-0">
+                  <span className="w-4 h-4 rounded-full bg-[var(--border)] border border-[#CAD2DB] text-[9px] font-mono flex items-center justify-center font-bold text-[#A8B2BD] shrink-0">
                     {idx + 1}
                   </span>
                 );
               } else if (isOffRamp) {
-                chevronBg = 'bg-[#FEF8EC] text-[#965700] hover:bg-[#FDF0D5] font-bold';
+                chevronBg = 'bg-[var(--warning-bg)] text-[var(--warning)] hover:bg-[#FDF0D5] font-bold';
                 iconElement = (
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#965700] shrink-0" />
+                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--warning)] shrink-0" />
                 );
               } else if (status === 'completed') {
-                chevronBg = 'bg-[#F0F7F3] text-[#255B40] hover:bg-[#E2F2E9]';
+                chevronBg = 'bg-[var(--success-bg)] text-[var(--success)] hover:bg-[#E2F2E9]';
                 iconElement = (
-                  <span className="w-4 h-4 rounded-full bg-[#255B40] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                  <span className="w-4 h-4 rounded-full bg-[var(--success)] text-white flex items-center justify-center shrink-0 shadow-2xs">
                     <Check className="w-2.5 h-2.5 stroke-[3]" />
                   </span>
                 );
               } else if (status === 'current') {
-                chevronBg = 'bg-[#1D4E63] text-white font-extrabold hover:bg-[#153B4B] shadow-sm';
+                chevronBg = 'bg-[var(--primary)] text-white font-extrabold hover:bg-[var(--primary-hover)] shadow-sm';
                 iconElement = (
                   <Loader2 className="w-3.5 h-3.5 text-white shrink-0" />
                 );
               } else if (status === 'closed_won') {
-                chevronBg = 'bg-[#255B40] text-white font-extrabold shadow-sm hover:bg-[#1C4731]';
+                chevronBg = 'bg-[var(--success)] text-white font-extrabold shadow-sm hover:bg-[#1C4731]';
                 iconElement = <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />;
               } else if (status === 'closed_lost') {
-                chevronBg = 'bg-[#922D27] text-white font-extrabold shadow-sm hover:bg-[#7D2620]';
+                chevronBg = 'bg-[var(--danger)] text-white font-extrabold shadow-sm hover:bg-[#7D2620]';
                 iconElement = <XCircle className="w-3.5 h-3.5 text-white shrink-0" />;
               } else if (stage.isTarget && !isWon && !isLost) {
                 // In-flight "Closed" target — neutral colour, flag icon
-                chevronBg = 'bg-[#FFFFFF] text-[#5B6472] hover:bg-[#F8F9FA] hover:text-[#12161C]';
+                chevronBg = 'bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[#F8F9FA] hover:text-[var(--ink)]';
                 iconElement = (
-                  <Flag className="w-3.5 h-3.5 text-[#5B6472] shrink-0" />
+                  <Flag className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
                 );
               }
 
@@ -893,10 +901,10 @@ export const LeadJourneyView = ({
                     }
                   }}
                   style={{ clipPath: clipStyle }}
-                  className={`relative flex-1 min-w-[105px] h-11 px-3 flex items-center justify-center gap-1.5 sm:gap-2 font-bold text-xs transition-all select-none shrink-0 ${
+                  className={`relative flex-1 min-w-[105px] h-11 px-3 flex items-center justify-center gap-1.5 sm:gap-2 font-bold text-xs transition-[transform,opacity] select-none shrink-0 ${
                     isUpcoming ? 'cursor-not-allowed' : 'cursor-pointer'
                   } ${chevronBg} ${!isFirst ? '-ml-2.5' : 'rounded-l-xl'
-                    } ${isLast ? 'rounded-r-xl' : ''} ${isSelected && isInteractable ? 'ring-2 ring-offset-1 ring-[#1D4E63] z-20 brightness-95' : 'z-10'
+                    } ${isLast ? 'rounded-r-xl' : ''} ${isSelected && isInteractable ? 'ring-2 ring-offset-1 ring-[var(--primary)] z-20 brightness-95' : 'z-10'
                     }`}
                   title={
                     isUpcoming
@@ -909,14 +917,14 @@ export const LeadJourneyView = ({
                   {iconElement}
                   <span className="truncate">{stage.name}</span>
                   {isOffRamp && (
-                    <span className="hidden sm:inline-block text-[8px] font-mono px-1 py-0.2 rounded font-extrabold bg-[#F5DDA9] text-[#965700] uppercase">
+                    <span className="hidden sm:inline-block text-[8px] font-mono px-1 py-0.2 rounded font-extrabold bg-[var(--warning-border)] text-[var(--warning)] uppercase">
                       Exit
                     </span>
                   )}
                   {count > 0 && !isOffRamp && (
                     <span className={`text-[9px] font-mono px-1.5 py-0.2 rounded-full font-extrabold ${status === 'current' || status === 'closed_won' || status === 'closed_lost'
                         ? 'bg-white/20 text-white'
-                        : 'bg-black/5 text-[#5B6472]'
+                        : 'bg-black/5 text-[var(--ink-muted)]'
                       }`}>
                       {count}
                     </span>
@@ -929,20 +937,20 @@ export const LeadJourneyView = ({
 
         {/* Off-Ramp Diagnostic Banner for Closed Lost Deals */}
         {isLost && offRampStageInfo && (
-          <div className="bg-[#FEF8EC] border border-[#F5DDA9] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-[#965700] shadow-2xs flex-wrap gap-2">
+          <div className="bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-[var(--warning)] shadow-2xs flex-wrap gap-2">
             <div className="flex items-center gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-[#965700] shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-[var(--warning)] shrink-0" />
               <div>
                 <span className="font-bold">Deal Closed Lost at {offRampStageInfo.stageName}</span>
                 {offRampStageInfo.reason && (
-                  <span className="text-[11px] text-[#965700]/90 ml-2">
+                  <span className="text-[11px] text-[var(--warning)]/90 ml-2">
                     • Loss Reason: <strong>{offRampStageInfo.reason}</strong>
                   </span>
                 )}
               </div>
             </div>
             {offRampStageInfo.note && (
-              <span className="text-[11px] text-[#5B6472] italic truncate max-w-xs hidden md:block">
+              <span className="text-[11px] text-[var(--ink-muted)] italic truncate max-w-xs hidden md:block">
                 "{offRampStageInfo.note}"
               </span>
             )}
@@ -951,18 +959,18 @@ export const LeadJourneyView = ({
 
         {/* Automated Repeat Replenishment Banner for Closed Won Deals */}
         {isWon && (
-          <div className="bg-[#F0F7F3] border border-[#BCDBC9] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-[#255B40] shadow-2xs flex-wrap gap-2">
+          <div className="bg-[var(--success-bg)] border border-[var(--success-border)] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-[var(--success)] shadow-2xs flex-wrap gap-2">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#255B40] shrink-0" />
+              <Sparkles className="w-4 h-4 text-[var(--success)] shrink-0" />
               <div>
                 <span className="font-bold">Deal Won & Converted Successfully</span>
-                <span className="hidden sm:inline text-[11px] text-[#255B40]/80 ml-2">
+                <span className="hidden sm:inline text-[11px] text-[var(--success)]/80 ml-2">
                   • Automated {linkedDeal?.recurrenceDays || 60}-day repeat replenishment cycle active
                 </span>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#255B40] text-white">
+              <span className="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[var(--success)] text-white">
                 Replenishment Cycle (~{linkedDeal?.recurrenceDays || 60}d)
               </span>
             </div>
@@ -970,10 +978,10 @@ export const LeadJourneyView = ({
         )}
 
         {/* Sub-bar: Journey Filters + Historical Read-only Indicator */}
-        <div className="flex items-center justify-between text-xs pt-3 border-t border-[#E3E6EA] flex-wrap gap-2 text-[#5B6472]">
+        <div className="flex items-center justify-between text-xs pt-3 border-t border-[var(--border)] flex-wrap gap-2 text-[var(--ink-muted)]">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#12161C]">Viewing:</span>
-            <strong className="text-[#1D4E63] font-bold">
+            <span className="font-semibold text-[var(--ink)]">Viewing:</span>
+            <strong className="text-[var(--primary)] font-bold">
               {selectedStageId === 'ALL'
                 ? 'All Stages (Full Customer Journey)'
                 : selectedStageId === 'UNASSIGNED'
@@ -982,7 +990,7 @@ export const LeadJourneyView = ({
             </strong>
 
             {selectedStageObj && selectedStageObj.id !== currentActualStage.id && selectedStageId !== 'ALL' && selectedStageId !== 'UNASSIGNED' && (
-              <span className="text-[10px] font-mono bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] px-2 py-0.5 rounded-full font-bold">
+              <span className="text-[10px] font-mono bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] px-2 py-0.5 rounded-full font-bold">
                 Historical Review (Lead is currently in {currentActualStage.name})
               </span>
             )}
@@ -992,8 +1000,8 @@ export const LeadJourneyView = ({
             <button
               onClick={() => setSelectedStageId('ALL')}
               className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer border transition-colors ${selectedStageId === 'ALL'
-                  ? 'bg-[#1D4E63] text-white border-[#1D4E63] shadow-2xs'
-                  : 'bg-[#FFFFFF] text-[#5B6472] border-[#E3E6EA] hover:bg-[#F6F7F8]'
+                  ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-2xs'
+                  : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border)] hover:bg-[var(--canvas)]'
                 }`}
             >
               All History ({stageActivityCounts.ALL})
@@ -1003,8 +1011,8 @@ export const LeadJourneyView = ({
               <button
                 onClick={() => setSelectedStageId('UNASSIGNED')}
                 className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer border transition-colors ${selectedStageId === 'UNASSIGNED'
-                    ? 'bg-[#965700] text-white border-[#965700] shadow-2xs'
-                    : 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]'
+                    ? 'bg-[var(--warning)] text-white border-[var(--warning)] shadow-2xs'
+                    : 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]'
                   }`}
               >
                 Unassigned ({stageActivityCounts.UNASSIGNED})
@@ -1017,31 +1025,31 @@ export const LeadJourneyView = ({
       {/* ============================================================ */}
       {/* 3. GUIDANCE FOR SUCCESS (ASSISTANT PANEL)                     */}
       {/* ============================================================ */}
-      <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl shadow-2xs overflow-hidden">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xs overflow-hidden">
         <button
           onClick={() => setIsGuidanceOpen(!isGuidanceOpen)}
-          className="w-full px-5 py-3.5 bg-[#FFFFFF] hover:bg-[#F6F7F8] border-b border-[#E3E6EA] flex items-center justify-between font-bold text-xs text-[#12161C] transition-colors cursor-pointer"
+          className="w-full px-5 py-3.5 bg-[var(--surface)] hover:bg-[var(--canvas)] border-b border-[var(--border)] flex items-center justify-between font-bold text-xs text-[var(--ink)] transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] flex items-center justify-center shrink-0 shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-[#1D4E63]" />
+            <div className="w-7 h-7 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0 shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" />
             </div>
             <div className="text-left">
-              <span className="font-display font-bold text-xs text-[#12161C]">
+              <span className="font-display font-bold text-xs text-[var(--ink)]">
                 Guidance for Success — {selectedStageObj?.name || currentActualStage.name}
               </span>
-              <span className="hidden sm:inline text-[11px] text-[#5B6472] font-normal ml-2">
+              <span className="hidden sm:inline text-[11px] text-[var(--ink-muted)] font-normal ml-2">
                 • Stage objectives & execution checklist
               </span>
             </div>
           </div>
           {isGuidanceOpen ? (
-            <div className="flex items-center gap-1 text-[11px] text-[#5B6472]">
+            <div className="flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
               <span>Hide</span>
               <ChevronUp className="w-4 h-4" />
             </div>
           ) : (
-            <div className="flex items-center gap-1 text-[11px] text-[#5B6472]">
+            <div className="flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
               <span>Show</span>
               <ChevronDown className="w-4 h-4" />
             </div>
@@ -1049,24 +1057,24 @@ export const LeadJourneyView = ({
         </button>
 
         {isGuidanceOpen && (
-          <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs bg-[#FAFCFD]">
-            <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-4 space-y-2 shadow-2xs">
-              <span className="text-[10px] uppercase font-mono font-bold text-[#1D4E63] tracking-wider block">
+          <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs bg-[var(--surface-tint)]">
+            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 space-y-2 shadow-2xs">
+              <span className="text-[10px] uppercase font-mono font-bold text-[var(--primary)] tracking-wider block">
                 Sales Best Practices
               </span>
-              <p className="text-[#12161C] font-medium leading-relaxed">
+              <p className="text-[var(--ink)] font-medium leading-relaxed">
                 {guidanceInfo.guidance}
               </p>
             </div>
 
-            <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-4 space-y-2 shadow-2xs">
-              <span className="text-[10px] uppercase font-mono font-bold text-[#255B40] tracking-wider block">
+            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 space-y-2 shadow-2xs">
+              <span className="text-[10px] uppercase font-mono font-bold text-[var(--success)] tracking-wider block">
                 Stage Checklist
               </span>
               <ul className="space-y-2">
                 {guidanceInfo.keyQuestions.map((q, idx) => (
-                  <li key={idx} className="flex items-center gap-2.5 text-[#12161C] font-medium">
-                    <span className="w-4 h-4 rounded-full bg-[#F0F7F3] text-[#255B40] border border-[#BCDBC9] flex items-center justify-center shrink-0 text-[10px] font-bold">
+                  <li key={idx} className="flex items-center gap-2.5 text-[var(--ink)] font-medium">
+                    <span className="w-4 h-4 rounded-full bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)] flex items-center justify-center shrink-0 text-[10px] font-bold">
                       ✓
                     </span>
                     <span>{q}</span>
@@ -1087,10 +1095,10 @@ export const LeadJourneyView = ({
         <div className="lg:col-span-2 space-y-5">
 
           {/* Activity Composer Card */}
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl shadow-2xs overflow-hidden">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xs overflow-hidden">
 
             {/* Segmented Composer Tabs */}
-            <div className="flex items-center gap-1.5 p-2 bg-[#F6F7F8] border-b border-[#E3E6EA] overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 p-2 bg-[var(--canvas)] border-b border-[var(--border)] overflow-x-auto no-scrollbar">
               {[
                 { id: 'Call', label: 'Log a Call', icon: PhoneCall },
                 { id: 'Task', label: 'New Task', icon: CheckSquare },
@@ -1104,12 +1112,12 @@ export const LeadJourneyView = ({
                   <button
                     key={tab.id}
                     onClick={() => setComposerTab(tab.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${isSelected
-                        ? 'bg-[#FFFFFF] text-[#1D4E63] shadow-2xs border border-[#E3E6EA]'
-                        : 'text-[#5B6472] hover:text-[#12161C] hover:bg-[#FFFFFF]/50'
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-[transform,opacity] flex items-center gap-2 cursor-pointer whitespace-nowrap ${isSelected
+                        ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs border border-[var(--border)]'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface)]/50'
                       }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-[#1D4E63]' : 'text-[#5B6472]'}`} />
+                    <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)]'}`} />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -1135,7 +1143,7 @@ export const LeadJourneyView = ({
                             ? 'Event: e.g. Technical walkthrough meeting'
                             : 'Note Title: e.g. Client budget notes'
                   }
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl px-3.5 py-2.5 text-xs text-[#12161C] placeholder-[#5B6472] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
                 />
               </div>
 
@@ -1153,18 +1161,18 @@ export const LeadJourneyView = ({
                         ? 'Task instructions and details...'
                         : 'Details...'
                   }
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 text-xs text-[#12161C] placeholder-[#5B6472] focus:outline-none focus:border-[#1D4E63] focus:ring-1 focus:ring-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
                 />
               </div>
 
               {/* Performer, Assignee, Due Date Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
                 <div>
-                  <label className="block text-[10px] font-mono text-[#5B6472] uppercase font-bold mb-1">Assigned To</label>
+                  <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Assigned To</label>
                   <select
                     value={composerAssignedId}
                     onChange={(e) => setComposerAssignedId(e.target.value)}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                   >
                     {users.map(u => (
                       <option key={u.id} value={u.id}>{u.name}</option>
@@ -1173,11 +1181,11 @@ export const LeadJourneyView = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono text-[#5B6472] uppercase font-bold mb-1">Performed By</label>
+                  <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Performed By</label>
                   <select
                     value={composerPerformerId}
                     onChange={(e) => setComposerPerformerId(e.target.value)}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                   >
                     {users.map(u => (
                       <option key={u.id} value={u.id}>{u.name}</option>
@@ -1186,26 +1194,26 @@ export const LeadJourneyView = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono text-[#5B6472] uppercase font-bold mb-1">Due Date</label>
+                  <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Due Date</label>
                   <input
                     type="date"
                     value={composerDueDate}
                     onChange={(e) => setComposerDueDate(e.target.value)}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
               </div>
 
               {/* Save Button Row */}
-              <div className="flex items-center justify-between pt-3 border-t border-[#E3E6EA]">
-                <span className="text-[11px] text-[#5B6472]">
-                  Tagging to stage: <strong className="text-[#1D4E63]">{selectedStageObj?.name || currentActualStage.name}</strong>
+              <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+                <span className="text-[11px] text-[var(--ink-muted)]">
+                  Tagging to stage: <strong className="text-[var(--primary)]">{selectedStageObj?.name || currentActualStage.name}</strong>
                 </span>
 
                 <button
                   type="submit"
                   disabled={isSubmittingComposer}
-                  className="px-5 py-2.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingComposer ? (
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -1219,23 +1227,23 @@ export const LeadJourneyView = ({
           </div>
 
           {/* Upcoming & Overdue Tasks Section */}
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl shadow-2xs overflow-hidden">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xs overflow-hidden">
             <button
               onClick={() => setIsUpcomingOpen(!isUpcomingOpen)}
-              className="w-full px-5 py-3 bg-[#FFFFFF] hover:bg-[#F6F7F8] border-b border-[#E3E6EA] flex items-center justify-between font-bold text-xs text-[#12161C] transition-colors cursor-pointer"
+              className="w-full px-5 py-3 bg-[var(--surface)] hover:bg-[var(--canvas)] border-b border-[var(--border)] flex items-center justify-between font-bold text-xs text-[var(--ink)] transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#965700]" />
+                <Clock className="w-4 h-4 text-[var(--warning)]" />
                 <span>Upcoming & Overdue Work ({pendingTasks.length})</span>
               </div>
-              {isUpcomingOpen ? <ChevronUp className="w-4 h-4 text-[#5B6472]" /> : <ChevronDown className="w-4 h-4 text-[#5B6472]" />}
+              {isUpcomingOpen ? <ChevronUp className="w-4 h-4 text-[var(--ink-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--ink-muted)]" />}
             </button>
 
             {isUpcomingOpen && (
-              <div className="p-4 divide-y divide-[#E3E6EA]">
+              <div className="p-4 divide-y divide-[var(--border)]">
                 {pendingTasks.length === 0 ? (
-                  <div className="py-4 text-center text-xs text-[#5B6472] flex items-center justify-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#255B40]" />
+                  <div className="py-4 text-center text-xs text-[var(--ink-muted)] flex items-center justify-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
                     <span>No upcoming tasks overdue. Everything is on schedule.</span>
                   </div>
                 ) : (
@@ -1246,32 +1254,32 @@ export const LeadJourneyView = ({
                         <div className="flex items-start gap-3">
                           <button
                             onClick={() => handleToggleTaskStatus(task)}
-                            className="mt-0.5 w-4 h-4 rounded border border-[#E3E6EA] hover:border-[#255B40] flex items-center justify-center transition-colors cursor-pointer"
+                            className="mt-0.5 w-4 h-4 rounded border border-[var(--border)] hover:border-[var(--success)] flex items-center justify-center transition-colors cursor-pointer"
                             title="Mark task completed"
                           >
-                            <span className="hidden group-hover:block text-[#255B40] text-[10px]">✓</span>
+                            <span className="hidden group-hover:block text-[var(--success)] text-[10px]">✓</span>
                           </button>
 
                           <div>
-                            <div className="font-bold text-xs text-[#12161C] flex items-center gap-2 flex-wrap">
+                            <div className="font-bold text-xs text-[var(--ink)] flex items-center gap-2 flex-wrap">
                               <span>{task.title}</span>
                               {isOverdue && (
-                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#FDF2F1] text-[#922D27] font-bold border border-[#F4C4C1]">
+                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--danger-bg)] text-[var(--danger)] font-bold border border-[var(--danger-border)]">
                                   OVERDUE
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#5B6472] flex items-center gap-3 mt-1 font-mono">
+                            <div className="text-[11px] text-[var(--ink-muted)] flex items-center gap-3 mt-1 font-mono">
                               <span>Due: {task.metadata?.dueDate ? formatDate(task.metadata.dueDate) : 'No due date'}</span>
                               <span>•</span>
-                              <span>Assigned to: <strong className="text-[#12161C]">{task.assignedToName || task.authorName}</strong></span>
+                              <span>Assigned to: <strong className="text-[var(--ink)]">{task.assignedToName || task.authorName}</strong></span>
                             </div>
                           </div>
                         </div>
 
                         <button
                           onClick={() => handleToggleTaskStatus(task)}
-                          className="px-3 py-1 bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#1D4E63] border border-[#E3E6EA] rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                          className="px-3 py-1 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--primary)] border border-[var(--border)] rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0"
                         >
                           Complete
                         </button>
@@ -1284,14 +1292,14 @@ export const LeadJourneyView = ({
           </div>
 
           {/* Activity History Timeline Stream */}
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl shadow-2xs p-5 space-y-4">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xs p-5 space-y-4">
 
             {/* Timeline Header & Filters */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-[#E3E6EA]">
-              <div className="font-bold text-xs text-[#12161C] flex items-center gap-2">
-                <History className="w-4 h-4 text-[#1D4E63]" />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+              <div className="font-bold text-xs text-[var(--ink)] flex items-center gap-2">
+                <History className="w-4 h-4 text-[var(--primary)]" />
                 <span>Activity History</span>
-                <span className="text-[10px] font-mono text-[#5B6472] bg-[#F6F7F8] px-2 py-0.5 rounded-full font-bold">
+                <span className="text-[10px] font-mono text-[var(--ink-muted)] bg-[var(--canvas)] px-2 py-0.5 rounded-full font-bold">
                   {filteredTimelineItems.length}
                 </span>
               </div>
@@ -1302,13 +1310,13 @@ export const LeadJourneyView = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search history..."
-                  className="flex-1 sm:w-48 bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl px-3 py-1.5 text-xs text-[#12161C] placeholder-[#5B6472] focus:outline-none focus:border-[#1D4E63]"
+                  className="flex-1 sm:w-48 bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
                 />
 
                 <select
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value)}
-                  className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl px-3 py-1.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                  className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                 >
                   <option value="ALL">All Types</option>
                   <option value="call">Calls</option>
@@ -1325,13 +1333,13 @@ export const LeadJourneyView = ({
             {loadingTimeline && !timelineItems.length ? (
               <TimelineSkeleton />
             ) : filteredTimelineItems.length === 0 ? (
-              <div className="p-8 text-center bg-transparent border border-dashed border-[#E3E6EA] rounded-2xl text-[#5B6472] space-y-2">
-                <FileText className="w-6 h-6 mx-auto text-[#5B6472]/50" />
-                <p className="font-bold text-xs text-[#12161C]">No activities recorded in this view</p>
+              <div className="p-8 text-center bg-transparent border border-dashed border-[var(--border)] rounded-xl text-[var(--ink-muted)] space-y-2">
+                <FileText className="w-6 h-6 mx-auto text-[var(--ink-muted)]/50" />
+                <p className="font-bold text-xs text-[var(--ink)]">No activities recorded in this view</p>
                 <p className="text-[11px]">Use the activity tabs above to log calls, emails, or tasks for this lead.</p>
               </div>
             ) : (
-              <div className="relative pl-7 space-y-4 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E3E6EA]">
+              <div className="relative pl-7 space-y-4 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-[var(--border)]">
                 {filteredTimelineItems.map(item => {
                   const { Icon, circleBg, badge } = getItemVisuals(item);
                   const isExpanded = !!expandedItems[item.id];
@@ -1345,48 +1353,48 @@ export const LeadJourneyView = ({
                       </div>
 
                       {/* Card */}
-                      <div className="bg-[#FFFFFF] border border-[#E3E6EA] hover:border-[#CAD2DB] rounded-2xl p-4 shadow-2xs space-y-2 transition-all">
+                      <div className="bg-[var(--surface)] border border-[var(--border)] hover:border-[#CAD2DB] rounded-xl p-4 shadow-2xs space-y-2 transition-[transform,opacity]">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-xs text-[#12161C]">
+                              <span className="font-bold text-xs text-[var(--ink)]">
                                 {item.title}
                               </span>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#F6F7F8] text-[#5B6472] border border-[#E3E6EA] font-semibold">
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--canvas)] text-[var(--ink-muted)] border border-[var(--border)] font-semibold">
                                 {badge}
                               </span>
                               {item.stageLabel && (
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] font-bold">
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] font-bold">
                                   {item.stageLabel}
                                 </span>
                               )}
                             </div>
 
-                            <div className="text-[11px] text-[#5B6472] mt-1 flex items-center gap-2 flex-wrap">
-                              <span>Done by: <strong className="text-[#12161C]">{item.performedByName || item.authorName}</strong></span>
+                            <div className="text-[11px] text-[var(--ink-muted)] mt-1 flex items-center gap-2 flex-wrap">
+                              <span>Done by: <strong className="text-[var(--ink)]">{item.performedByName || item.authorName}</strong></span>
                               {item.assignedToName && item.assignedToName !== item.performedByName && (
                                 <>
                                   <span>•</span>
-                                  <span>Assigned to: <strong className="text-[#12161C]">{item.assignedToName}</strong></span>
+                                  <span>Assigned to: <strong className="text-[var(--ink)]">{item.assignedToName}</strong></span>
                                 </>
                               )}
                             </div>
                           </div>
 
-                          <span className="text-[10px] font-mono text-[#5B6472] shrink-0">
+                          <span className="text-[10px] font-mono text-[var(--ink-muted)] shrink-0">
                             {formatDate(item.timestamp)}
                           </span>
                         </div>
 
                         {/* Description */}
                         {item.description && (
-                          <div className="text-xs text-[#5B6472] leading-relaxed whitespace-pre-wrap pt-1 border-t border-[#F6F7F8]">
+                          <div className="text-xs text-[var(--ink-muted)] leading-relaxed whitespace-pre-wrap pt-1 border-t border-[var(--canvas)]">
                             {hasLongText && !isExpanded ? (
                               <>
                                 {item.description.slice(0, 150)}...
                                 <button
                                   onClick={() => toggleExpand(item.id)}
-                                  className="ml-1 text-[#1D4E63] font-bold hover:underline cursor-pointer"
+                                  className="ml-1 text-[var(--primary)] font-bold hover:underline cursor-pointer"
                                 >
                                   More
                                 </button>
@@ -1397,7 +1405,7 @@ export const LeadJourneyView = ({
                                 {hasLongText && (
                                   <button
                                     onClick={() => toggleExpand(item.id)}
-                                    className="ml-1 text-[#1D4E63] font-bold hover:underline cursor-pointer"
+                                    className="ml-1 text-[var(--primary)] font-bold hover:underline cursor-pointer"
                                   >
                                     Less
                                   </button>
@@ -1409,13 +1417,13 @@ export const LeadJourneyView = ({
 
                         {/* Stage Transition Note if present */}
                         {(item.fromStageName || item.toStageName || item.metadata?.fromStage) && (
-                          <div className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[11px] font-mono flex items-center gap-2 flex-wrap text-[#12161C]">
-                            <span className="text-[#5B6472]">Transition:</span>
+                          <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[11px] font-mono flex items-center gap-2 flex-wrap text-[var(--ink)]">
+                            <span className="text-[var(--ink-muted)]">Transition:</span>
                             <span>{item.fromStageName || item.metadata?.fromStage || 'Initial'}</span>
-                            <ArrowRight className="w-3 h-3 text-[#1D4E63]" />
-                            <strong className="text-[#1D4E63]">{item.toStageName || item.metadata?.toStage || item.stageName}</strong>
+                            <ArrowRight className="w-3 h-3 text-[var(--primary)]" />
+                            <strong className="text-[var(--primary)]">{item.toStageName || item.metadata?.toStage || item.stageName}</strong>
                             {item.metadata?.reason && (
-                              <span className="text-[#5B6472] text-[10px] block w-full mt-0.5">
+                              <span className="text-[var(--ink-muted)] text-[10px] block w-full mt-0.5">
                                 Reason: {item.metadata.reason}
                               </span>
                             )}
@@ -1431,7 +1439,7 @@ export const LeadJourneyView = ({
                       type="button"
                       onClick={() => loadTimeline(timelineNextCursor)}
                       disabled={loadingMoreTimeline}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E3E6EA] bg-[#FFFFFF] hover:bg-[#F6F7F8] text-xs font-semibold text-[#1D4E63] disabled:opacity-50 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--canvas)] text-xs font-semibold text-[var(--primary)] disabled:opacity-50 transition cursor-pointer"
                     >
                       {loadingMoreTimeline ? (
                         <TimelineSkeleton rows={1} />
@@ -1451,97 +1459,97 @@ export const LeadJourneyView = ({
         <div className="space-y-5">
 
           {/* Lead Details Card */}
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-5 shadow-2xs space-y-4">
-            <h3 className="font-bold text-xs text-[#12161C] flex items-center gap-1.5 uppercase font-mono tracking-wider">
-              <Info className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 shadow-2xs space-y-4">
+            <h3 className="font-bold text-xs text-[var(--ink)] flex items-center gap-1.5 uppercase font-mono tracking-wider">
+              <Info className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Lead Information</span>
             </h3>
 
-            <div className="space-y-2.5 text-xs divide-y divide-[#F6F7F8]">
+            <div className="space-y-2.5 text-xs divide-y divide-[var(--canvas)]">
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[#5B6472]">Company</span>
-                <span className="font-bold text-[#12161C]">{lead.companyName || 'Unlinked'}</span>
+                <span className="text-[var(--ink-muted)]">Company</span>
+                <span className="font-bold text-[var(--ink)]">{lead.companyName || 'Unlinked'}</span>
               </div>
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[#5B6472]">Contact Name</span>
-                <span className="font-bold text-[#12161C]">{lead.contactName || 'Unassigned'}</span>
+                <span className="text-[var(--ink-muted)]">Contact Name</span>
+                <span className="font-bold text-[var(--ink)]">{lead.contactName || 'Unassigned'}</span>
               </div>
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[#5B6472]">Lead Source</span>
-                <span className="font-bold text-[#12161C]">{lead.source || 'Website'}</span>
+                <span className="text-[var(--ink-muted)]">Lead Source</span>
+                <span className="font-bold text-[var(--ink)]">{lead.source || 'Website'}</span>
               </div>
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[#5B6472]">Pipeline Type</span>
-                <span className="font-mono text-[#12161C] font-semibold">{lead.isOutbound ? 'Cold Outbound' : 'Inbound'}</span>
+                <span className="text-[var(--ink-muted)]">Pipeline Type</span>
+                <span className="font-mono text-[var(--ink)] font-semibold">{lead.isOutbound ? 'Cold Outbound' : 'Inbound'}</span>
               </div>
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[#5B6472]">Created Date</span>
-                <span className="font-mono text-[#5B6472]">{formatDate(lead.createdAt)}</span>
+                <span className="text-[var(--ink-muted)]">Created Date</span>
+                <span className="font-mono text-[var(--ink-muted)]">{formatDate(lead.createdAt)}</span>
               </div>
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[#5B6472]">Last Activity</span>
-                <span className="font-mono text-[#5B6472]">{formatDate(lead.lastActivityDate)}</span>
+                <span className="text-[var(--ink-muted)]">Last Activity</span>
+                <span className="font-mono text-[var(--ink-muted)]">{formatDate(lead.lastActivityDate)}</span>
               </div>
             </div>
           </div>
 
           {/* Opportunity / Deal Link Card */}
           {linkedDeal && (
-            <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-5 shadow-2xs space-y-3">
-              <h3 className="font-bold text-xs text-[#12161C] flex items-center gap-1.5 uppercase font-mono tracking-wider">
-                <DollarSign className="w-3.5 h-3.5 text-[#255B40]" />
+            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 shadow-2xs space-y-3">
+              <h3 className="font-bold text-xs text-[var(--ink)] flex items-center gap-1.5 uppercase font-mono tracking-wider">
+                <DollarSign className="w-3.5 h-3.5 text-[var(--success)]" />
                 <span>Linked Opportunity</span>
               </h3>
 
               <div className="space-y-2 text-xs">
-                <div className="font-bold text-xs text-[#1D4E63] truncate">{linkedDeal.title}</div>
-                <div className="flex items-center justify-between py-1 border-t border-[#F6F7F8]">
-                  <span className="text-[#5B6472]">Deal Value</span>
-                  <span className="font-mono font-bold text-[#255B40]">
+                <div className="font-bold text-xs text-[var(--primary)] truncate">{linkedDeal.title}</div>
+                <div className="flex items-center justify-between py-1 border-t border-[var(--canvas)]">
+                  <span className="text-[var(--ink-muted)]">Deal Value</span>
+                  <span className="font-mono font-bold text-[var(--success)]">
                     ₹{Number(linkedDeal.value || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-t border-[#F6F7F8]">
-                  <span className="text-[#5B6472]">Expected Close</span>
-                  <span className="font-mono text-[#5B6472]">{formatDate(linkedDeal.expectedCloseDate)}</span>
+                <div className="flex items-center justify-between py-1 border-t border-[var(--canvas)]">
+                  <span className="text-[var(--ink-muted)]">Expected Close</span>
+                  <span className="font-mono text-[var(--ink-muted)]">{formatDate(linkedDeal.expectedCloseDate)}</span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-t border-[#F6F7F8]">
-                  <span className="text-[#5B6472]">Recurring Order</span>
-                  <span className="font-bold text-[#12161C]">{linkedDeal.isRecurring ? `Yes (${linkedDeal.recurrenceDays || 60}d)` : 'No'}</span>
+                <div className="flex items-center justify-between py-1 border-t border-[var(--canvas)]">
+                  <span className="text-[var(--ink-muted)]">Recurring Order</span>
+                  <span className="font-bold text-[var(--ink)]">{linkedDeal.isRecurring ? `Yes (${linkedDeal.recurrenceDays || 60}d)` : 'No'}</span>
                 </div>
               </div>
             </div>
           )}
 
           {/* Collaborators / Team Card */}
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-5 shadow-2xs space-y-3">
-            <h3 className="font-bold text-xs text-[#12161C] flex items-center gap-1.5 uppercase font-mono tracking-wider">
-              <User className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 shadow-2xs space-y-3">
+            <h3 className="font-bold text-xs text-[var(--ink)] flex items-center gap-1.5 uppercase font-mono tracking-wider">
+              <User className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Sales Team & Ownership</span>
             </h3>
 
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-xl bg-[#1D4E63] text-white text-xs font-bold flex items-center justify-center shadow-2xs">
+                  <div className="w-7 h-7 rounded-xl bg-[var(--primary)] text-white text-xs font-bold flex items-center justify-center shadow-2xs">
                     {lead.ownerName ? lead.ownerName.charAt(0) : 'U'}
                   </div>
                   <div>
-                    <div className="font-bold text-[#12161C]">{lead.ownerName || 'Unassigned'}</div>
-                    <div className="text-[10px] text-[#5B6472]">Record Owner</div>
+                    <div className="font-bold text-[var(--ink)]">{lead.ownerName || 'Unassigned'}</div>
+                    <div className="text-[10px] text-[var(--ink-muted)]">Record Owner</div>
                   </div>
                 </div>
               </div>
 
               {currentUser && currentUser.name !== lead.ownerName && (
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#F6F7F8]">
+                <div className="flex items-center justify-between pt-2.5 border-t border-[var(--canvas)]">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-xl bg-[#255B40] text-white text-xs font-bold flex items-center justify-center shadow-2xs">
+                    <div className="w-7 h-7 rounded-xl bg-[var(--success)] text-white text-xs font-bold flex items-center justify-center shadow-2xs">
                       {currentUser.name.charAt(0)}
                     </div>
                     <div>
-                      <div className="font-bold text-[#12161C]">{currentUser.name}</div>
-                      <div className="text-[10px] text-[#5B6472]">Active Contributor ({currentUser.role})</div>
+                      <div className="font-bold text-[var(--ink)]">{currentUser.name}</div>
+                      <div className="text-[10px] text-[var(--ink-muted)]">Active Contributor ({currentUser.role})</div>
                     </div>
                   </div>
                 </div>
@@ -1558,26 +1566,26 @@ export const LeadJourneyView = ({
       {/* ============================================================ */}
       {isStageModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl text-[#12161C]">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl text-[var(--ink)]">
 
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] flex items-center justify-center shadow-2xs">
+                <div className="w-8 h-8 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shadow-2xs">
                   <ArrowRight className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-display font-bold text-sm text-[#12161C]">
+                  <h3 className="font-display font-bold text-sm text-[var(--ink)]">
                     Change Pipeline Stage
                   </h3>
-                  <p className="text-[11px] text-[#5B6472]">
-                    Current Stage: <strong className="text-[#1D4E63]">{currentActualStage.name}</strong>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
+                    Current Stage: <strong className="text-[var(--primary)]">{currentActualStage.name}</strong>
                   </p>
                 </div>
               </div>
 
               <button
                 onClick={() => setIsStageModalOpen(false)}
-                className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg cursor-pointer"
+                className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1602,11 +1610,11 @@ export const LeadJourneyView = ({
               className="space-y-3.5 text-xs"
             >
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Destination Stage *</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Destination Stage *</label>
                 <select
                   value={targetStageId}
                   onChange={(e) => setTargetStageId(e.target.value)}
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                 >
                   {sortedStages.map(s => (
                     <option key={s.id} value={s.id}>
@@ -1617,28 +1625,28 @@ export const LeadJourneyView = ({
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Reason / Transition Note</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Reason / Transition Note</label>
                 <textarea
                   rows={2}
                   value={stageTransitionNote}
                   onChange={(e) => setStageTransitionNote(e.target.value)}
                   placeholder="Reason for advancing or moving to this stage..."
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3E6EA]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
                   onClick={() => setIsStageModalOpen(false)}
-                  className="px-4 py-2 border border-[#E3E6EA] text-[#5B6472] hover:bg-[#F6F7F8] font-bold rounded-xl text-xs cursor-pointer"
+                  className="px-4 py-2 border border-[var(--border)] text-[var(--ink-muted)] hover:bg-[var(--canvas)] font-bold rounded-xl text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingStage || targetStageId === currentActualStage.id}
-                  className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingStage ? (
                     <RefreshCw className="w-3.5 h-3.5" />

@@ -49,7 +49,7 @@ export function ConnectionsView() {
     </div>}
     {notice && <p role="status" className="rounded-xl bg-[var(--primary-subtle)] p-4 text-sm text-[var(--primary)]">{notice}</p>}
     {!state && !error && <ConnectionsSkeleton cardOnly />}
-    {state && <div className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    {state && <div className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold"><Mail size={20} aria-hidden="true" />Google Workspace<Calendar size={18} aria-hidden="true" /></h2>

@@ -225,13 +225,13 @@ export default function App() {
       navigateToLeadSection('new');
       return;
     }
-    navigate(APP_PAGE_PATHS[tab] || APP_PAGE_PATHS.dashboard);
+    navigate(APP_PAGE_PATHS[tab] || APP_PAGE_PATHS.dashboard, { viewTransition: true });
   };
 
   const handleNavigateTab = (tab, pipelineId) => {
     if (!canAccessPage(currentUser, tab)) return;
     if (tab === 'pipeline' && pipelineId) {
-      navigate(`${APP_PAGE_PATHS.pipeline}?pipeline=${encodeURIComponent(pipelineId)}`);
+      navigate(`${APP_PAGE_PATHS.pipeline}?pipeline=${encodeURIComponent(pipelineId)}`, { viewTransition: true });
       return;
     }
     navigateToTab(tab);
@@ -981,12 +981,15 @@ export default function App() {
 
   const handleConvertToDeal = async (lead) => {
     try {
-      const initialStage = state.stages.find(s => s.pipelineId === 'pipeline-sales' && s.order === 1);
+      const salesStages = state.stages.filter(s => s.pipelineId === 'pipeline-sales').sort((a, b) => a.order - b.order);
+      const targetStage = salesStages.find(s => s.code === 'SAMPLE_SENT' || s.id === 'stg-3')
+        || salesStages[2]
+        || salesStages[0];
       const newDeal = {
         title: `${lead.companyName || lead.title} - Opportunity`,
         value: 35000,
-        stageId: initialStage.id,
-        stageName: initialStage.name,
+        stageId: targetStage.id,
+        stageName: targetStage.name,
         status: 'Active',
         companyId: lead.companyId || '',
         companyName: lead.companyName || '',
@@ -1070,10 +1073,10 @@ export default function App() {
             isMobileMenuOpen={isMobileMenuOpen}
             onToggleMobileMenu={() => setIsMobileMenuOpen(prev => !prev)} />
           {/* Dynamic Tab Content View */}
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[var(--canvas)] overscroll-contain pb-16 md:pb-0">
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[var(--canvas)] overscroll-contain pb-16 md:pb-0" style={{ viewTransitionName: 'app-main' }}>
             <Suspense fallback={<PageSkeleton tab={activeTab} journey={Boolean(selectedLeadForJourney)} stages={state.stages?.filter(stage => stage.pipelineId === selectedPipelineId)} />}>
             {(TAB_COLLECTIONS[activeTab] || []).some(key => state[key] === undefined)
-              ? tabLoadError ? <div className="p-8 text-sm text-[#5B6472]" role="alert">{tabLoadError}<button className="ml-3 underline" onClick={() => setTabRetry(value => value + 1)}>Retry</button></div>
+              ? tabLoadError ? <div className="p-8 text-sm text-[var(--ink-muted)]" role="alert">{tabLoadError}<button className="ml-3 underline" onClick={() => setTabRetry(value => value + 1)}>Retry</button></div>
                 : <PageSkeleton tab={activeTab} stages={state.stages?.filter(stage => stage.pipelineId === selectedPipelineId)} />
               : <>
             {activeTab === 'dashboard' && (
@@ -1149,10 +1152,10 @@ export default function App() {
 
             {activeTab === 'pipeline' && (
               <div>
-              <div className="px-4 pt-4 sm:px-6 md:px-8 flex items-center gap-3 bg-[#F6F7F8]">
-                <label htmlFor="active-pipeline" className="text-xs font-bold text-[#5B6472]">Pipeline</label>
+              <div className="px-4 pt-4 sm:px-6 md:px-8 flex items-center gap-3 bg-[var(--canvas)]">
+                <label htmlFor="active-pipeline" className="text-xs font-bold text-[var(--ink-muted)]">Pipeline</label>
                 <select id="active-pipeline" value={selectedPipelineId} onChange={event => setSelectedPipelineId(event.target.value)}
-                  className="rounded-lg border border-[#CBD2D8] bg-white px-3 py-2 text-sm text-[#12161C] focus-visible:outline-2 focus-visible:outline-[#1D4E63]">
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
                   {(state.pipelines || []).filter(pipeline => pipeline.active || pipeline.id === selectedPipelineId).map(pipeline =>
                     <option key={pipeline.id} value={pipeline.id}>{pipeline.name}</option>)}
                 </select>
@@ -1333,7 +1336,7 @@ export default function App() {
         {/* Mobile Bottom Navigation Bar (< md) */}
         <nav 
           aria-label="Mobile Navigation Bar"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF] border-t border-[#E3E6EA] px-2 py-1.5 flex items-center justify-around shadow-[0_-2px_10px_rgba(18,22,28,0.06)]"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] px-2 py-1.5 flex items-center justify-around shadow-[0_-2px_10px_rgba(18,22,28,0.06)]"
         >
           {[
             { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -1358,16 +1361,16 @@ export default function App() {
                 }}
                 aria-label={item.label}
                 aria-current={isActive && !item.isAction ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all relative cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-[transform,opacity] relative cursor-pointer ${
                   isActive && !item.isAction
-                    ? 'text-[#1D4E63] font-bold'
-                    : 'text-[#5B6472] hover:text-[#12161C] font-medium'
+                    ? 'text-[var(--primary)] font-bold'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)] font-medium'
                 }`}
               >
                 <div className="relative">
-                  <Icon className={`w-5 h-5 ${isActive && !item.isAction ? 'text-[#1D4E63]' : 'text-[#5B6472]'}`} />
+                  <Icon className={`w-5 h-5 ${isActive && !item.isAction ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)]'}`} />
                   {item.badge && (
-                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#965700]" />
+                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--warning)]" />
                   )}
                 </div>
                 <span className="text-[10px] mt-0.5 leading-tight">{item.label}</span>

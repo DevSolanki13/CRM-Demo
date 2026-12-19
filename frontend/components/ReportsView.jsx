@@ -79,34 +79,34 @@ export const ReportsView = ({
   const maxLostStageVal = Math.max(...lostByStage.map(s => s.value), 1);
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[#F6F7F8] min-h-screen text-[#12161C]">
+    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] border border-[#E3E6EA] p-4 sm:p-6 rounded-2xl shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl shadow-2xs">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-[#12161C] flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-[#1D4E63]" />
+          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-[var(--primary)]" />
             <span>Sales reports</span>
           </h1>
-          <p className="text-xs text-[#5B6472] mt-1 font-medium">
+          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
             Review revenue, renewals, lost deals and customer value.
           </p>
         </div>
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="report-pipeline" className="text-xs text-[#5B6472] font-semibold">Pipeline:</label>
+          <label htmlFor="report-pipeline" className="text-xs text-[var(--ink-muted)] font-semibold">Pipeline:</label>
           <select id="report-pipeline" value={selectedPipeline} onChange={event => setSelectedPipeline(event.target.value)}
-            className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl px-3 py-1.5 text-xs text-[#12161C] focus-visible:outline-2 focus-visible:outline-[#1D4E63]">
+            className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
             <option value="All">All pipelines</option>
             {pipelines.map(pipeline => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}</option>)}
           </select>
-          <span className="text-xs text-[#5B6472] font-semibold">Sales Rep:</span>
+          <span className="text-xs text-[var(--ink-muted)] font-semibold">Sales Rep:</span>
           <select
             value={selectedRep}
             onChange={(e) => setSelectedRep(e.target.value)}
             disabled={currentUser?.role === 'Sales Rep'}
-            className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl px-3 py-1.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+            className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
           >
             {currentUser?.role !== 'Sales Rep' && <option value="All">All Team Members</option>}
             {users.filter(u => currentUser?.role !== 'Sales Rep' || u.id === currentUser.id).map(u => (
@@ -119,86 +119,86 @@ export const ReportsView = ({
       {/* Top Metrics Row (5 Stat Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-5 rounded-2xl shadow-2xs">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="font-display text-xs text-[#5B6472] font-semibold uppercase tracking-wider">Total Won Revenue</span>
-            <Trophy className="w-4 h-4 text-[#255B40]" />
+            <span className="font-display text-xs text-[var(--ink-muted)] font-semibold uppercase tracking-wider">Total Won Revenue</span>
+            <Trophy className="w-4 h-4 text-[var(--success)]" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-[#255B40] mt-2">{formatCurrency(totalRevenue)}</div>
-          <div className="text-[11px] text-[#5B6472] mt-1 font-mono">{wonCount} closed won contracts</div>
+          <div className="font-mono text-2xl font-extrabold text-[var(--success)] mt-2">{formatCurrency(totalRevenue)}</div>
+          <div className="text-[11px] text-[var(--ink-muted)] mt-1 font-mono">{wonCount} closed won contracts</div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-5 rounded-2xl shadow-2xs">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="font-display text-xs text-[#5B6472] font-semibold uppercase tracking-wider">Win Rate</span>
-            <TrendingUp className="w-4 h-4 text-[#1D4E63]" />
+            <span className="font-display text-xs text-[var(--ink-muted)] font-semibold uppercase tracking-wider">Win Rate</span>
+            <TrendingUp className="w-4 h-4 text-[var(--primary)]" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-[#12161C] mt-2">{winRate}%</div>
-          <div className="text-[11px] text-[#5B6472] mt-1 font-mono">{wonCount} won vs {lostCount} lost</div>
+          <div className="font-mono text-2xl font-extrabold text-[var(--ink)] mt-2">{winRate}%</div>
+          <div className="text-[11px] text-[var(--ink-muted)] mt-1 font-mono">{wonCount} won vs {lostCount} lost</div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-5 rounded-2xl shadow-2xs">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="font-display text-xs text-[#5B6472] font-semibold uppercase tracking-wider">Avg Deal Size</span>
-            <DollarSign className="w-4 h-4 text-[#1D4E63]" />
+            <span className="font-display text-xs text-[var(--ink-muted)] font-semibold uppercase tracking-wider">Avg Deal Size</span>
+            <DollarSign className="w-4 h-4 text-[var(--primary)]" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-[#12161C] mt-2">{formatCurrency(avgDealSize)}</div>
-          <div className="text-[11px] text-[#5B6472] mt-1 font-medium">Per closed contract</div>
+          <div className="font-mono text-2xl font-extrabold text-[var(--ink)] mt-2">{formatCurrency(avgDealSize)}</div>
+          <div className="text-[11px] text-[var(--ink-muted)] mt-1 font-medium">Per closed contract</div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-5 rounded-2xl shadow-2xs">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="font-display text-xs text-[#5B6472] font-semibold uppercase tracking-wider">Rebuy Deals Active</span>
-            <RefreshCw className="w-4 h-4 text-[#1D4E63]" />
+            <span className="font-display text-xs text-[var(--ink-muted)] font-semibold uppercase tracking-wider">Rebuy Deals Active</span>
+            <RefreshCw className="w-4 h-4 text-[var(--primary)]" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-[#1D4E63] mt-2">{activeRebuyCount}</div>
-          <div className="text-[11px] text-[#5B6472] mt-1 font-medium">{formatCurrency(rebuyRevenue)} rebuy revenue</div>
+          <div className="font-mono text-2xl font-extrabold text-[var(--primary)] mt-2">{activeRebuyCount}</div>
+          <div className="text-[11px] text-[var(--ink-muted)] mt-1 font-medium">{formatCurrency(rebuyRevenue)} rebuy revenue</div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-5 rounded-2xl shadow-2xs">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="font-display text-xs text-[#5B6472] font-semibold uppercase tracking-wider">Renewals Due</span>
-            <RefreshCw className="w-4 h-4 text-[#965700]" />
+            <span className="font-display text-xs text-[var(--ink-muted)] font-semibold uppercase tracking-wider">Renewals Due</span>
+            <RefreshCw className="w-4 h-4 text-[var(--warning)]" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-[#965700] mt-2">{renewalDueCount}</div>
-          <div className="text-[11px] text-[#5B6472] mt-1 font-medium">Repeat order cycle reached</div>
+          <div className="font-mono text-2xl font-extrabold text-[var(--warning)] mt-2">{renewalDueCount}</div>
+          <div className="text-[11px] text-[var(--ink-muted)] mt-1 font-medium">Repeat order cycle reached</div>
         </div>
 
       </div>
 
-      <div className="bg-white border border-[#E3E6EA] rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="bg-white border border-[var(--border)] rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-sm font-bold">Forecast for {forecastMonth}</h2>
-          <p className="text-xs text-[#5B6472] mt-1">Open deals expected this month, weighted by their configured stage probability.</p>
-          <p className="font-mono text-2xl font-bold text-[#1D4E63] mt-2">{formatCurrency(forecast)}</p>
+          <p className="text-xs text-[var(--ink-muted)] mt-1">Open deals expected this month, weighted by their configured stage probability.</p>
+          <p className="font-mono text-2xl font-bold text-[var(--primary)] mt-2">{formatCurrency(forecast)}</p>
         </div>
         <div className="sm:text-right">
-          <p className="text-xs font-semibold text-[#5B6472]">Sales target</p>
+          <p className="text-xs font-semibold text-[var(--ink-muted)]">Sales target</p>
           <p className="font-mono text-xl font-bold">{formatCurrency(target)}</p>
-          <p className="text-xs text-[#5B6472]">{target > 0 ? `${Math.round(forecast / target * 100)}% of target forecast` : 'Set a target in Settings'}</p>
+          <p className="text-xs text-[var(--ink-muted)]">{target > 0 ? `${Math.round(forecast / target * 100)}% of target forecast` : 'Set a target in Settings'}</p>
         </div>
       </div>
 
       {/* ACCOUNT LIFETIME VALUE (LTV) LEADERBOARD */}
-      <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-6 rounded-2xl space-y-4 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+      <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl space-y-4 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
           <div>
-            <h2 className="font-display text-sm font-bold text-[#12161C] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#1D4E63]" />
+            <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[var(--primary)]" />
               <span>Customer value &amp; repeat orders</span>
             </h2>
-            <p className="text-xs text-[#5B6472] mt-0.5">
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
               Won value across original and repeat orders for each customer
             </p>
           </div>
-          <span className="text-xs font-mono font-bold text-[#1D4E63] bg-[#EFF6F9] border border-[#D8E8EF] px-2.5 py-1 rounded-full">
+          <span className="text-xs font-mono font-bold text-[var(--primary)] bg-[var(--primary-subtle)] border border-[var(--primary-border)] px-2.5 py-1 rounded-full">
             {accountCount} Accounts Tracked
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#12161C]">
-            <thead className="bg-[#F6F7F8] text-[#5B6472] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[#E3E6EA]">
+          <table className="w-full text-left text-xs text-[var(--ink)]">
+            <thead className="bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)]">
               <tr>
                 <th className="px-4 py-3.5">Company / Account</th>
                 <th className="px-4 py-3.5">Cumulative Won LTV</th>
@@ -208,41 +208,41 @@ export const ReportsView = ({
                 <th className="px-4 py-3.5 text-right">Account Tier</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E6EA]">
+            <tbody className="divide-y divide-[var(--border)]">
               {accountLTV.slice(0, 6).map((acc, idx) => {
                 const tier = acc.wonTotal >= 80000
                   ? { label: 'Key Enterprise', bg: 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]' }
                   : acc.rebuyCount > 0
-                    ? { label: 'High-Repeat Client', bg: 'bg-[#EFF6F9] text-[#1D4E63] border-[#D8E8EF]' }
-                    : { label: 'Standard Account', bg: 'bg-[#F6F7F8] text-[#5B6472] border-[#E3E6EA]' };
+                    ? { label: 'High-Repeat Client', bg: 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-border)]' }
+                    : { label: 'Standard Account', bg: 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]' };
 
                 return (
-                  <tr key={acc.id} className="hover:bg-[#F6F7F8]/60 transition-colors">
+                  <tr key={acc.id} className="hover:bg-[var(--canvas)]/60 transition-colors">
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#12161C] flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#1D4E63] text-white text-[10px] flex items-center justify-center font-mono">
+                      <div className="font-bold text-[var(--ink)] flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-white text-[10px] flex items-center justify-center font-mono">
                           {idx + 1}
                         </span>
                         <span>{acc.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 font-mono font-bold text-[#255B40] text-sm">
+                    <td className="px-4 py-3.5 font-mono font-bold text-[var(--success)] text-sm">
                       {formatCurrency(acc.wonTotal)}
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-[#12161C]">
+                    <td className="px-4 py-3.5 font-mono text-[var(--ink)]">
                       {acc.wonCount} contract{acc.wonCount !== 1 ? 's' : ''}
                     </td>
                     <td className="px-4 py-3.5 font-mono">
                       {acc.rebuyCount > 0 ? (
-                        <span className="text-[#1D4E63] font-bold flex items-center gap-1">
+                        <span className="text-[var(--primary)] font-bold flex items-center gap-1">
                           <RefreshCw className="w-3 h-3" />
                           <span>{acc.rebuyCount} rebuy order{acc.rebuyCount !== 1 ? 's' : ''}</span>
                         </span>
                       ) : (
-                        <span className="text-[#5B6472]">0</span>
+                        <span className="text-[var(--ink-muted)]">0</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-[#5B6472]">
+                    <td className="px-4 py-3.5 font-mono text-[var(--ink-muted)]">
                       {acc.activeCount} open
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -262,16 +262,16 @@ export const ReportsView = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Lost Deals by Stage Chart */}
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-4 sm:p-6 rounded-2xl space-y-4 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl space-y-4 shadow-2xs">
+          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="font-display text-sm font-bold text-[#12161C] flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-[#922D27]" />
+              <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-[var(--danger)]" />
                 <span>Lost Deals by Pipeline Stage</span>
               </h2>
-              <p className="text-xs text-[#5B6472] mt-0.5 font-medium">Identifies where deals drop out during qualification check</p>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5 font-medium">Identifies where deals drop out during qualification check</p>
             </div>
-            <span className="text-xs font-mono font-bold text-[#922D27] bg-[#FDF2F1] border border-[#F4C4C1] px-2.5 py-0.5 rounded-full">
+            <span className="text-xs font-mono font-bold text-[var(--danger)] bg-[var(--danger-bg)] border border-[var(--danger-border)] px-2.5 py-0.5 rounded-full">
               {lostCount} Lost Total
             </span>
           </div>
@@ -282,16 +282,16 @@ export const ReportsView = ({
               return (
                 <div key={stage.id} className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#12161C] flex items-center gap-2">
+                    <span className="text-[var(--ink)] flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full border border-[#D1D5DB]" style={{ backgroundColor: stage.color || '#FFFFFF' }} />
                       <span className="font-bold">{stage.name}</span>
-                      <span className="text-[#5B6472] font-mono">({count})</span>
+                      <span className="text-[var(--ink-muted)] font-mono">({count})</span>
                     </span>
-                    <span className="font-bold text-[#922D27] font-mono">{formatCurrency(value)}</span>
+                    <span className="font-bold text-[var(--danger)] font-mono">{formatCurrency(value)}</span>
                   </div>
-                  <div className="h-2.5 w-full bg-[#F6F7F8] rounded-full overflow-hidden border border-[#E3E6EA]">
+                  <div className="h-2.5 w-full bg-[var(--canvas)] rounded-full overflow-hidden border border-[var(--border)]">
                     <div
-                      className="h-full bg-[#922D27] rounded-full transition-all duration-500"
+                      className="h-full bg-[var(--danger)] rounded-full transition-[transform,opacity] duration-500"
                       style={{ width: `${Math.max(pct, count > 0 ? 5 : 0)}%` }}
                     />
                   </div>
@@ -302,23 +302,23 @@ export const ReportsView = ({
         </div>
 
         {/* Lost Deals by Reason Breakdown */}
-        <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-4 sm:p-6 rounded-2xl space-y-4 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl space-y-4 shadow-2xs">
+          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="font-display text-sm font-bold text-[#12161C] flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-[#965700]" />
+              <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[var(--warning)]" />
                 <span>Lost Deals by Reason Category</span>
               </h2>
-              <p className="text-xs text-[#5B6472] mt-0.5 font-medium">Distribution of mandatory reasons logged on qualification failure</p>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5 font-medium">Distribution of mandatory reasons logged on qualification failure</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-1">
             {lostByReason.map(({ reason, count, value }) => (
-              <div key={reason} className="p-3.5 bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl space-y-1">
-                <div className="text-[11px] font-bold text-[#12161C] truncate">{reason}</div>
-                <div className="text-lg font-black font-mono text-[#12161C]">{count} <span className="text-xs text-[#5B6472] font-normal">deals</span></div>
-                <div className="text-[11px] font-mono text-[#922D27] font-semibold">{formatCurrency(value)}</div>
+              <div key={reason} className="p-3.5 bg-[var(--canvas)] border border-[var(--border)] rounded-xl space-y-1">
+                <div className="text-[11px] font-bold text-[var(--ink)] truncate">{reason}</div>
+                <div className="text-lg font-black font-mono text-[var(--ink)]">{count} <span className="text-xs text-[var(--ink-muted)] font-normal">deals</span></div>
+                <div className="text-[11px] font-mono text-[var(--danger)] font-semibold">{formatCurrency(value)}</div>
               </div>
             ))}
           </div>
@@ -327,24 +327,24 @@ export const ReportsView = ({
       </div>
 
       {/* PERMANENT AUDIT TRAIL LEDGER */}
-      <div className="bg-[#FFFFFF] border border-[#E3E6EA] p-6 rounded-2xl space-y-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E3E6EA] pb-3">
+      <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl space-y-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div>
-            <h2 className="font-display text-sm font-bold text-[#12161C] flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#1D4E63]" />
+            <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[var(--primary)]" />
               <span>Change history</span>
             </h2>
-            <p className="text-xs text-[#5B6472] mt-0.5">
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
               Stage changes, manager decisions and repeat-order activity
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#5B6472] font-semibold">Filter Event:</span>
+            <span className="text-xs text-[var(--ink-muted)] font-semibold">Filter Event:</span>
             <select
               value={auditFilterAction}
               onChange={(e) => setAuditFilterAction(e.target.value)}
-              className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl px-3 py-1.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+              className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
             >
               <option value="All">All Actions</option>
               <option value="STAGE_TRANSITION">Stage Transitions</option>
@@ -358,8 +358,8 @@ export const ReportsView = ({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#12161C]">
-            <thead className="bg-[#F6F7F8] text-[#5B6472] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[#E3E6EA]">
+          <table className="w-full text-left text-xs text-[var(--ink)]">
+            <thead className="bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)]">
               <tr>
                 <th className="px-4 py-3.5">Actor</th>
                 <th className="px-4 py-3.5">Event Action</th>
@@ -369,10 +369,10 @@ export const ReportsView = ({
                 <th className="px-4 py-3.5 text-right">Timestamp</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E6EA]">
+            <tbody className="divide-y divide-[var(--border)]">
               {auditRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[#5B6472] italic">
+                  <td colSpan={6} className="px-4 py-8 text-center text-[var(--ink-muted)] italic">
                     {auditLoading ? <Skeleton className="h-6 w-full" /> : 'No matching audit records in ledger.'}
                   </td>
                 </tr>
@@ -384,29 +384,29 @@ export const ReportsView = ({
                   const isDemotion = log.action === 'STAGE_DEMOTION';
 
                   return (
-                    <tr key={log.id} className="hover:bg-[#F6F7F8]/60 transition-colors">
+                    <tr key={log.id} className="hover:bg-[var(--canvas)]/60 transition-colors">
                       <td className="px-4 py-3.5">
-                        <div className="font-bold text-[#12161C]">{log.actorName || 'System'}</div>
+                        <div className="font-bold text-[var(--ink)]">{log.actorName || 'System'}</div>
                       </td>
 
                       <td className="px-4 py-3.5">
                         {isAdminOverride ? (
-                          <span className="bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
-                            <ShieldAlert className="w-3 h-3 text-[#965700]" />
+                          <span className="bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
+                            <ShieldAlert className="w-3 h-3 text-[var(--warning)]" />
                             <span>Admin Override</span>
                           </span>
                         ) : isRebuy ? (
-                          <span className="bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
-                            <RefreshCw className="w-3 h-3 text-[#1D4E63]" />
+                          <span className="bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
+                            <RefreshCw className="w-3 h-3 text-[var(--primary)]" />
                             <span>Rebuy Created</span>
                           </span>
                         ) : isLost ? (
-                          <span className="bg-[#FDF2F1] text-[#922D27] border border-[#F4C4C1] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
-                            <XCircle className="w-3 h-3 text-[#922D27]" />
+                          <span className="bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
+                            <XCircle className="w-3 h-3 text-[var(--danger)]" />
                             <span>Deal Lost</span>
                           </span>
                         ) : isDemotion ? (
-                          <span className="bg-[#FEF8EC] text-[#C6790A] border-[#F3D9A2] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
+                          <span className="bg-[var(--warning-bg)] text-[#C6790A] border-[#F3D9A2] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1 w-max">
                             <span>Stage Demoted</span>
                           </span>
                         ) : (
@@ -417,25 +417,25 @@ export const ReportsView = ({
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 font-semibold text-[#12161C]">
+                      <td className="px-4 py-3.5 font-semibold text-[var(--ink)]">
                         {log.entityTitle || log.entityId}
                       </td>
 
-                      <td className="px-4 py-3.5 text-[#5B6472] font-mono text-[11px]">
+                      <td className="px-4 py-3.5 text-[var(--ink-muted)] font-mono text-[11px]">
                         {log.fromStage && log.toStage ? (
-                          <span>{log.fromStage} &rarr; <strong className="text-[#12161C]">{log.toStage}</strong></span>
+                          <span>{log.fromStage} &rarr; <strong className="text-[var(--ink)]">{log.toStage}</strong></span>
                         ) : (
                           <span>&mdash;</span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-[#5B6472] max-w-sm">
-                        <div className="font-medium text-[#12161C] line-clamp-2">
+                      <td className="px-4 py-3.5 text-[var(--ink-muted)] max-w-sm">
+                        <div className="font-medium text-[var(--ink)] line-clamp-2">
                           {log.reason || 'Standard system action'}
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 text-right text-[#5B6472] font-mono">
+                      <td className="px-4 py-3.5 text-right text-[var(--ink-muted)] font-mono">
                         {formatDate(log.timestamp)}
                       </td>
                     </tr>
@@ -447,7 +447,7 @@ export const ReportsView = ({
         </div>
         {auditError && <p role="alert" className="text-sm text-red-700">{auditError}</p>}
         {auditCursor && <button type="button" onClick={loadMoreAudit} disabled={auditLoading}
-          className="rounded-lg border border-[#E3E6EA] px-4 py-2 text-sm font-semibold text-[#1D4E63] disabled:opacity-50">
+          className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--primary)] disabled:opacity-50">
           {auditLoading ? <Skeleton className="h-4 w-32" /> : 'Load more history'}
         </button>}
       </div>

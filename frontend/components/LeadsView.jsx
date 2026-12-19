@@ -78,7 +78,7 @@ const ViewportMenu = ({ anchor, children }) => {
     <div
       ref={menuRef}
       role="menu"
-      className="w-44 max-h-[calc(100vh-16px)] overflow-y-auto bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl shadow-xl py-1 text-left text-xs font-semibold text-[#12161C]"
+      className="w-44 max-h-[calc(100vh-16px)] overflow-y-auto bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl py-1 text-left text-xs font-semibold text-[var(--ink)]"
       style={{ position: 'fixed', left: position?.left ?? -1000, top: position?.top ?? -1000, zIndex: 1000, visibility: position ? 'visible' : 'hidden' }}
       onClick={event => event.stopPropagation()}
     >
@@ -534,37 +534,37 @@ export const LeadsView = ({
   if ((leadSection === 'recurring' ? recurringPage : leadSection === 'archived' ? archivedPage : page).loading) return <LeadsSkeleton recurring={leadSection === 'recurring'} archived={leadSection === 'archived'} />;
 
   return (
-    <div className="flex min-h-full flex-col bg-[#F6F7F8] px-3 py-3 text-[#12161C] md:px-6 md:py-4">
+    <div className="flex min-h-full flex-col bg-[var(--canvas)] px-3 py-3 text-[var(--ink)] md:px-6 md:py-4">
 
       {openLeadMenu && <ViewportMenu anchor={openLeadMenu.anchor}>
         <button
           role="menuitem"
           onClick={() => { setOpenLeadMenu(null); if (onOpenLeadJourney) onOpenLeadJourney(openLeadMenu.lead); }}
-          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+          className="w-full px-3.5 py-2 hover:bg-[var(--canvas)] flex items-center gap-2 text-[var(--ink)] transition-colors"
         >
-          <Layers className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <Layers className="w-3.5 h-3.5 text-[var(--primary)]" />
           <span>Lead Journey</span>
         </button>
         <button
           role="menuitem"
           onClick={() => { setOpenLeadMenu(null); if (onOpenDrawer) onOpenDrawer('lead', openLeadMenu.lead); }}
-          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+          className="w-full px-3.5 py-2 hover:bg-[var(--canvas)] flex items-center gap-2 text-[var(--ink)] transition-colors"
         >
-          <ExternalLink className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <ExternalLink className="w-3.5 h-3.5 text-[var(--primary)]" />
           <span>Open Lead 360</span>
         </button>
         {isAdmin && !openLeadMenu.lead.isRecurring && <button
           role="menuitem"
           onClick={() => handleMoveToRecurring(openLeadMenu.lead)}
-          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+          className="w-full px-3.5 py-2 hover:bg-[var(--canvas)] flex items-center gap-2 text-[var(--ink)] transition-colors"
         >
-          <Repeat className="w-3.5 h-3.5 text-[#1D4E63]" />
+          <Repeat className="w-3.5 h-3.5 text-[var(--primary)]" />
           <span>Move to Recurring Leads</span>
         </button>}
         <button
           role="menuitem"
           onClick={() => handleOpenAddActivityModal(openLeadMenu.lead)}
-          className="w-full px-3.5 py-2 hover:bg-[#F6F7F8] flex items-center gap-2 text-[#12161C] transition-colors"
+          className="w-full px-3.5 py-2 hover:bg-[var(--canvas)] flex items-center gap-2 text-[var(--ink)] transition-colors"
         >
           <Calendar className="w-3.5 h-3.5 text-[#3F7A5C]" />
           <span>Add Activity</span>
@@ -574,8 +574,8 @@ export const LeadsView = ({
       {/* Page Header */}
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 pb-2">
         <div className="flex items-baseline gap-2">
-          <h1 className="font-display text-base font-bold tracking-tight text-[#12161C]">Leads</h1>
-          <span className="text-[11px] text-[#5B6472]">{leadSection === 'recurring' ? `${recurringPage.total.toLocaleString()} recurring` : leadSection === 'archived' ? `${archivedPage.total.toLocaleString()} archived` : `${page.total.toLocaleString()} records`}</span>
+          <h1 className="font-display text-base font-bold tracking-tight text-[var(--ink)]">Leads</h1>
+          <span className="text-[11px] text-[var(--ink-muted)]">{leadSection === 'recurring' ? `${recurringPage.total.toLocaleString()} recurring` : leadSection === 'archived' ? `${archivedPage.total.toLocaleString()} archived` : `${page.total.toLocaleString()} records`}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -584,18 +584,18 @@ export const LeadsView = ({
               <button
                 type="button"
                 onClick={() => setIsRecurringImportOpen(true)}
-                className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#1D4E63] border border-[#D8E8EF] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
+                className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
               >
                 <Upload className="w-4 h-4" aria-hidden="true" />
                 <span>Import Companies</span>
               </button>
               <details className="relative">
-                <summary className="cursor-pointer rounded-lg border border-[#E3E6EA] px-3 py-2 text-xs font-semibold">More options</summary>
+                <summary className="cursor-pointer rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-semibold">More options</summary>
                 <button
                   type="button"
                   onClick={handleClearRecurringLeads}
                   disabled={!onClearRecurringLeads || isClearingRecurring}
-                  className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#FDF2F1] text-[#922D27] border border-[#F4C4C1] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922D27] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                   <span>{isClearingRecurring ? 'Deleting…' : 'Delete all recurring leads'}</span>
@@ -616,7 +616,7 @@ export const LeadsView = ({
             <button
               type="button"
               onClick={() => setIsNonRecurringImportOpen(true)}
-              className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#1D4E63] border border-[#D8E8EF] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
+              className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
             >
               <Upload className="w-4 h-4" aria-hidden="true" />
               <span>Import Leads</span>
@@ -626,7 +626,7 @@ export const LeadsView = ({
           {(leadSection === 'regular' || (leadSection === 'recurring' && isAdmin)) && (
             <button
               onClick={() => handleOpenAddModal(leadSection === 'recurring')}
-              className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
+              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>{leadSection === 'recurring' ? 'Add Recurring Lead' : 'Add New Lead'}</span>
@@ -635,7 +635,7 @@ export const LeadsView = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-b border-[#E3E6EA] shrink-0">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] shrink-0">
         <div role="tablist" aria-label="Lead section" className="flex min-w-0 items-center gap-5 overflow-x-auto no-scrollbar">
           {[
             { id: 'regular', route: 'new', label: 'New Leads', count: page.facets?.All || page.total || 0 },
@@ -653,13 +653,13 @@ export const LeadsView = ({
                 onLeadSectionChange?.(tab.route);
                 setSelectedLeadIds([]);
               }}
-              className={`relative -mb-px flex min-h-9 shrink-0 items-center gap-1.5 border-0 px-0 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4E63] ${leadSection === tab.id
-                ? 'text-[#1D4E63] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-[#1D4E63]'
-                : 'text-[#5B6472] hover:text-[#12161C]'
+              className={`relative -mb-px flex min-h-9 shrink-0 items-center gap-1.5 border-0 px-0 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${leadSection === tab.id
+                ? 'text-[var(--primary)] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-[var(--primary)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
             >
               <span>{tab.label}</span>
-              <span className="text-[10px] font-normal text-[#5B6472]">
+              <span className="text-[10px] font-normal text-[var(--ink-muted)]">
                 {tab.count}
               </span>
             </button>
@@ -669,46 +669,46 @@ export const LeadsView = ({
 
       {leadSection === 'regular' && (
         <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[#E3E6EA] py-2">
+          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border)] py-2">
             <label className="relative min-w-[190px] flex-1">
               <span className="sr-only">Search leads</span>
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#5B6472]" aria-hidden="true" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
               <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search name, contact or company"
-                className="min-h-9 w-full rounded-md border border-[#E3E6EA] bg-white py-1.5 pl-9 pr-3 text-xs text-[#12161C] placeholder-[#8A929E] focus:border-[#1D4E63] focus:outline-none" />
+                className="min-h-9 w-full rounded-md border border-[var(--border)] bg-white py-1.5 pl-9 pr-3 text-xs text-[var(--ink)] placeholder-[#8A929E] focus:border-[var(--primary)] focus:outline-none" />
             </label>
             <label className="sr-only" htmlFor="lead-source-filter">Lead source</label>
             <select id="lead-source-filter" aria-label="Lead source" value={selectedSource} onChange={e => setSelectedSource(e.target.value)}
-              className="min-h-9 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#12161C] focus:border-[#1D4E63] focus:outline-none">
+              className="min-h-9 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
               <option value="All">Source: All</option><option value="Outbound">Source: Outbound</option><option value="Inbound">Source: Inbound</option>
               <option value="Website">Source: Website</option><option value="LinkedIn">Source: LinkedIn</option><option value="Trade Show">Source: Trade show</option>
             </select>
             <label className="sr-only" htmlFor="lead-owner-filter">Lead owner</label>
             <select id="lead-owner-filter" aria-label="Lead owner" value={selectedOwner} onChange={e => setSelectedOwner(e.target.value)}
-              className="min-h-9 max-w-40 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#12161C] focus:border-[#1D4E63] focus:outline-none">
+              className="min-h-9 max-w-40 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
               <option value="All">Owner: {currentUser.role === 'Sales Rep' ? 'Assigned to me' : 'All'}</option>
               {users.map(u => <option key={u.id} value={u.id}>Owner: {u.name}</option>)}
             </select>
             <label className="sr-only" htmlFor="lead-stage-filter">Pipeline stage</label>
             <select id="lead-stage-filter" aria-label="Pipeline stage" value={selectedStage} onChange={e => setSelectedStage(e.target.value)}
-              className="min-h-9 max-w-40 rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#12161C] focus:border-[#1D4E63] focus:outline-none">
+              className="min-h-9 max-w-40 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
               <option value="All">Stage: All</option>{stages.map(stg => <option key={stg.id} value={stg.id}>Stage: {stg.name}</option>)}
             </select>
             <details className="relative">
-              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-md border border-[#E3E6EA] bg-white px-2.5 text-xs text-[#5B6472] hover:text-[#12161C]">More filters{quickLeadFilter !== 'All' && <span className="ml-1 rounded bg-[#EFF6F9] px-1.5 text-[10px] text-[#1D4E63]">1</span>}</summary>
-              <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-[#E3E6EA] bg-white p-3 shadow-lg">
-                <label className="block text-[11px] font-semibold text-[#5B6472]" htmlFor="lead-quick-filter">Lead status</label>
-                <select id="lead-quick-filter" value={quickLeadFilter} onChange={e => setQuickLeadFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-md border border-[#E3E6EA] bg-white px-2 text-xs">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]">More filters{quickLeadFilter !== 'All' && <span className="ml-1 rounded bg-[var(--primary-subtle)] px-1.5 text-[10px] text-[var(--primary)]">1</span>}</summary>
+              <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-[var(--border)] bg-white p-3 shadow-lg">
+                <label className="block text-[11px] font-semibold text-[var(--ink-muted)]" htmlFor="lead-quick-filter">Lead status</label>
+                <select id="lead-quick-filter" value={quickLeadFilter} onChange={e => setQuickLeadFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-md border border-[var(--border)] bg-white px-2 text-xs">
                   <option value="All">All leads</option><option value="Outbound">Outbound leads</option><option value="Inbound">Inbound inquiries</option><option value="New">New, not contacted</option>
                 </select>
               </div>
             </details>
-            <div role="group" aria-label="Lead view" className="ml-auto inline-flex rounded-md border border-[#E3E6EA] bg-white p-0.5">
+            <div role="group" aria-label="Lead view" className="ml-auto inline-flex rounded-md border border-[var(--border)] bg-white p-0.5">
               <button type="button" aria-pressed={leadsView === 'list'} onClick={() => setLeadsView('list')}
-                className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'list' ? 'bg-[#EFF6F9] text-[#1D4E63]' : 'text-[#5B6472] hover:text-[#12161C]'}`}>
+                className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'list' ? 'bg-[var(--primary-subtle)] text-[var(--primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                 <List size={15} aria-hidden="true" />List
               </button>
               <button type="button" aria-pressed={leadsView === 'board'} onClick={() => setLeadsView('board')}
-                className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'board' ? 'bg-[#EFF6F9] text-[#1D4E63]' : 'text-[#5B6472] hover:text-[#12161C]'}`}>
+                className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'board' ? 'bg-[var(--primary-subtle)] text-[var(--primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                 <LayoutGrid size={15} aria-hidden="true" />Board
               </button>
             </div>
@@ -723,7 +723,7 @@ export const LeadsView = ({
           {/* Responsive Mobile Cards View (< md) */}
           <div className="space-y-3 md:hidden">
             {filteredLeads.length === 0 ? (
-              <div className="bg-transparent p-6 text-center text-xs text-[#5B6472]">
+              <div className="bg-transparent p-6 text-center text-xs text-[var(--ink-muted)]">
                 No leads found matching criteria.
               </div>
             ) : (
@@ -742,7 +742,7 @@ export const LeadsView = ({
                       else if (onOpenDrawer) onOpenDrawer('lead', lead);
                       else handleOpenEditModal(lead);
                     }}
-                    className={`bg-[#FFFFFF] border rounded-2xl p-4 space-y-3 transition-colors cursor-pointer ${isSelected ? 'border-[#1D4E63] bg-[#F6F7F8]' : 'border-[#E3E6EA]'
+                    className={`bg-[var(--surface)] border rounded-xl p-4 space-y-3 transition-colors cursor-pointer ${isSelected ? 'border-[var(--primary)] bg-[var(--canvas)]' : 'border-[var(--border)]'
                       }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -751,13 +751,13 @@ export const LeadsView = ({
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleToggleSelectLead(lead.id)}
-                          className="w-4 h-4 rounded border-[#E3E6EA] bg-[#F6F7F8] text-[#1D4E63] focus:ring-0 cursor-pointer"
+                          className="w-4 h-4 rounded border-[var(--border)] bg-[var(--canvas)] text-[var(--primary)] focus:ring-0 cursor-pointer"
                         />
                         <div>
-                          <h3 className="font-display font-bold text-xs text-[#12161C]">{lead.title}</h3>
-                          {lead.isRecurring && <span className="inline-flex items-center gap-1 text-xs text-[#1D4E63]"><Repeat size={12} />Recurring</span>}
-                          <div className="text-[11px] text-[#5B6472] flex items-center gap-1 mt-0.5">
-                            <Building2 className="w-3 h-3 text-[#5B6472]" />
+                          <h3 className="font-display font-bold text-xs text-[var(--ink)]">{lead.title}</h3>
+                          {lead.isRecurring && <span className="inline-flex items-center gap-1 text-xs text-[var(--primary)]"><Repeat size={12} />Recurring</span>}
+                          <div className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
+                            <Building2 className="w-3 h-3 text-[var(--ink-muted)]" />
                             <span>{lead.companyName || 'Unlinked Company'}</span>
                           </div>
                         </div>
@@ -766,7 +766,7 @@ export const LeadsView = ({
                       <div className="flex items-center gap-1.5 relative">
                         <button
                           onClick={() => handleOpenEditModal(lead)}
-                          className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-lg transition-colors"
+                          className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
                           title="Edit Lead"
                         >
                           <Edit3 className="w-4 h-4" />
@@ -779,7 +779,7 @@ export const LeadsView = ({
                               const anchor = e.currentTarget;
                               setOpenLeadMenu(current => current?.lead.id === lead.id ? null : { lead, anchor });
                             }}
-                            className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-lg transition-colors"
+                            className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
                             title="Lead Quick Actions"
                             aria-label={`Quick actions for ${lead.title}`}
                             aria-haspopup="menu"
@@ -791,10 +791,10 @@ export const LeadsView = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between text-[11px] text-[#5B6472] pt-2 border-t border-[#E3E6EA] gap-2">
+                    <div className="flex flex-wrap items-center justify-between text-[11px] text-[var(--ink-muted)] pt-2 border-t border-[var(--border)] gap-2">
                       <div>
-                        <span className="font-bold text-[#12161C]">{lead.contactName}</span>
-                        {lead.contactEmail && <span className="block text-[10px] text-[#5B6472] font-mono">{lead.contactEmail}</span>}
+                        <span className="font-bold text-[var(--ink)]">{lead.contactName}</span>
+                        {lead.contactEmail && <span className="block text-[10px] text-[var(--ink-muted)] font-mono">{lead.contactEmail}</span>}
                       </div>
 
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -807,8 +807,8 @@ export const LeadsView = ({
                           );
                         })()}
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${lead.isOutbound === true
-                          ? 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]'
-                          : 'bg-[#EFF6F9] text-[#1D4E63] border-[#D8E8EF]'
+                          ? 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]'
+                          : 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-border)]'
                           }`}>
                           {lead.isOutbound === true ? 'Outbound' : lead.isOutbound === false ? 'Inbound' : 'Unavailable'}
                         </span>
@@ -817,7 +817,7 @@ export const LeadsView = ({
 
 
 
-                    <div className="flex items-center justify-between text-[10px] text-[#5B6472] pt-1 font-mono">
+                    <div className="flex items-center justify-between text-[10px] text-[var(--ink-muted)] pt-1 font-mono">
                       <span>Assigned: {lead.ownerName || 'Unassigned'}</span>
                       <span>{formatDate(lead.lastActivityDate)}</span>
                     </div>
@@ -829,16 +829,16 @@ export const LeadsView = ({
 
           {/* Desktop Leads Table (>= md) */}
           {filteredLeads.length === 0 ? (
-            <div className="hidden md:flex items-center justify-center px-4 py-12 text-center text-[#5B6472] bg-transparent">
+            <div className="hidden md:flex items-center justify-center px-4 py-12 text-center text-[var(--ink-muted)] bg-transparent">
               <div className="max-w-xs mx-auto space-y-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-[#EFF6F9] text-[#1D4E63] flex items-center justify-center mx-auto border border-[#D8E8EF]">
+                <div className="w-10 h-10 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center mx-auto border border-[var(--primary-border)]">
                   <Users className="w-5 h-5" />
                 </div>
-                <p className="font-bold text-xs text-[#12161C]">No leads match your active filters</p>
-                <p className="text-[11px] text-[#5B6472]">Try clearing search or switch to another filter chip.</p>
+                <p className="font-bold text-xs text-[var(--ink)]">No leads match your active filters</p>
+                <p className="text-[11px] text-[var(--ink-muted)]">Try clearing search or switch to another filter chip.</p>
                 <button
                   onClick={() => handleOpenAddModal(false)}
-                  className="mt-1 px-3 py-1.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
+                  className="mt-1 px-3 py-1.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create New Lead</span>
@@ -885,7 +885,7 @@ export const LeadsView = ({
                             else if (onOpenDrawer) onOpenDrawer('lead', lead);
                             else handleOpenEditModal(lead);
                           }}
-                          className={`transition-colors cursor-pointer ${isSelected ? 'bg-[#EFF6F9]' : 'hover:bg-[#EFF6F9]/50'}`}
+                          className={`transition-colors cursor-pointer ${isSelected ? 'bg-[var(--primary-subtle)]' : 'hover:bg-[var(--primary-subtle)]/50'}`}
                         >
                           {/* Select Checkbox */}
                           <td className="px-4 py-3.5">
@@ -893,16 +893,16 @@ export const LeadsView = ({
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => handleToggleSelectLead(lead.id)}
-                              className="w-4 h-4 rounded border-[#E3E6EA] bg-[#FFFFFF] text-[#1D4E63] focus:ring-0 cursor-pointer"
+                              className="w-4 h-4 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] focus:ring-0 cursor-pointer"
                             />
                           </td>
 
                           {/* Title & Company */}
                           <td className="px-4 py-3.5">
-                            <div className="font-display font-bold text-[#12161C]">{lead.title}</div>
-                            {lead.isRecurring && <span className="inline-flex items-center gap-1 text-xs text-[#1D4E63]"><Repeat size={12} />Recurring</span>}
-                            <div className="text-[11px] text-[#5B6472] flex items-center gap-1 mt-0.5">
-                              <Building2 className="w-3 h-3 text-[#5B6472]" />
+                            <div className="font-display font-bold text-[var(--ink)]">{lead.title}</div>
+                            {lead.isRecurring && <span className="inline-flex items-center gap-1 text-xs text-[var(--primary)]"><Repeat size={12} />Recurring</span>}
+                            <div className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
+                              <Building2 className="w-3 h-3 text-[var(--ink-muted)]" />
                               <span>{lead.companyName || 'Unlinked Company'}</span>
                             </div>
                           </td>
@@ -919,8 +919,8 @@ export const LeadsView = ({
                                     {currentStageName}
                                   </span>
                                   {isPendingApproval && (
-                                    <span className="text-[10px] font-mono font-bold text-[#965700] bg-[#FEF8EC] border border-[#F5DDA9] px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
-                                      <Clock className="w-3 h-3 text-[#965700]" />
+                                    <span className="text-[10px] font-mono font-bold text-[var(--warning)] bg-[var(--warning-bg)] border border-[var(--warning-border)] px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
+                                      <Clock className="w-3 h-3 text-[var(--warning)]" />
                                       <span>Pending Stage Approval</span>
                                     </span>
                                   )}
@@ -931,17 +931,17 @@ export const LeadsView = ({
 
                           {/* Contact */}
                           <td className="px-4 py-3.5">
-                            <div className="text-[#12161C] font-bold">{lead.contactName}</div>
-                            <div className="text-[10px] text-[#5B6472] flex items-center gap-2 mt-0.5 font-mono">
+                            <div className="text-[var(--ink)] font-bold">{lead.contactName}</div>
+                            <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-2 mt-0.5 font-mono">
                               {lead.contactEmail && (
                                 <span className="flex items-center gap-1">
-                                  <Mail className="w-3 h-3 text-[#5B6472]" />
+                                  <Mail className="w-3 h-3 text-[var(--ink-muted)]" />
                                   {lead.contactEmail}
                                 </span>
                               )}
                               {lead.contactPhone && (
                                 <span className="flex items-center gap-1">
-                                  <Phone className="w-3 h-3 text-[#5B6472]" />
+                                  <Phone className="w-3 h-3 text-[var(--ink-muted)]" />
                                   {lead.contactPhone}
                                 </span>
                               )}
@@ -953,36 +953,36 @@ export const LeadsView = ({
                             <div className="flex items-center gap-1.5">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${lead.isOutbound === true
                                 ? 'bg-[#FEFCE8] text-[#A16207] border-[#FEF08A]'
-                                : 'bg-[#FFFFFF] text-[#12161C] border-[#E3E6EA]'
+                                : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)]'
                                 }`}>
                                 {lead.isOutbound === true ? 'Cold Outbound' : lead.isOutbound === false ? 'Inbound' : 'Unavailable'}
                               </span>
-                              {lead.source && <span className="text-[10px] text-[#5B6472] font-mono">({lead.source})</span>}
+                              {lead.source && <span className="text-[10px] text-[var(--ink-muted)] font-mono">({lead.source})</span>}
                             </div>
                           </td>
 
                           {/* Assigned Owner */}
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-full bg-[#1D4E63] text-white text-[10px] font-extrabold flex items-center justify-center">
+                              <div className="w-5 h-5 rounded-full bg-[var(--primary)] text-white text-[10px] font-extrabold flex items-center justify-center">
                                 {lead.ownerName ? lead.ownerName.charAt(0) : 'U'}
                               </div>
-                              <span className="text-[#12161C] font-semibold">{lead.ownerName || 'Unassigned'}</span>
+                              <span className="text-[var(--ink)] font-semibold">{lead.ownerName || 'Unassigned'}</span>
                             </div>
                           </td>
 
                           {/* Last Activity */}
-                          <td className="px-4 py-3.5 text-[#5B6472] text-[11px] font-mono">
+                          <td className="px-4 py-3.5 text-[var(--ink-muted)] text-[11px] font-mono">
                             {formatDate(lead.lastActivityDate)}
                           </td>
 
                           {/* Actions */}
                           <td className="px-4 py-3.5 text-right">
                             <div className="flex items-center justify-end gap-1.5 relative">
-                              {lead.status === 'Qualified' && !leadDeal && onConvertToDeal && (
+                              {['Qualified', 'Contacted'].includes(lead.status) && !leadDeal && onConvertToDeal && (
                                 <button
                                   onClick={() => onConvertToDeal(lead)}
-                                  className="px-2.5 py-1 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-2xs transition-colors"
+                                  className="px-2.5 py-1 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-2xs transition-colors"
                                   title="Convert to Deal"
                                 >
                                   <ArrowRightLeft className="w-3 h-3" />
@@ -991,7 +991,7 @@ export const LeadsView = ({
                               )}
                               <button
                                 onClick={() => handleOpenEditModal(lead)}
-                                className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-lg transition-colors"
+                                className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
                                 title="Edit Lead"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -1004,7 +1004,7 @@ export const LeadsView = ({
                                     const anchor = e.currentTarget;
                                     setOpenLeadMenu(current => current?.lead.id === lead.id ? null : { lead, anchor });
                                   }}
-                                  className="p-1.5 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded-lg transition-colors"
+                                  className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
                                   title="Lead Quick Actions"
                                   aria-label={`Quick actions for ${lead.title}`}
                                   aria-haspopup="menu"
@@ -1031,7 +1031,7 @@ export const LeadsView = ({
         </section>)}
 
       {leadSection === 'recurring' && <section id="lead-section-panel-recurring" role="tabpanel" aria-labelledby="lead-section-recurring" className="flex min-h-0 flex-1 flex-col">
-        {recurringClearError && <p role="alert" className="text-sm text-[#922D27]">{recurringClearError}</p>}
+        {recurringClearError && <p role="alert" className="text-sm text-[var(--danger)]">{recurringClearError}</p>}
         <RecurringLeadsPanel page={recurringPage} search={recurringSearch} onSearch={setRecurringSearch}
           owner={recurringOwner} onOwner={setRecurringOwner} sort={recurringSort} onSort={setRecurringSort}
           view={recurrenceView} onView={setRecurrenceView} users={users} currentUser={currentUser}
@@ -1047,10 +1047,10 @@ export const LeadsView = ({
       {/* Add / Edit Lead Modal */}
       {isModalOpen && (
         <div role="dialog" aria-modal="true" aria-labelledby="lead-form-title" className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl text-[#12161C]">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl text-[var(--ink)]">
 
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
-              <h2 id="lead-form-title" className="font-display text-sm font-bold text-[#12161C]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <h2 id="lead-form-title" className="font-display text-sm font-bold text-[var(--ink)]">
                 {editingLead
                   ? formData.isRecurring ? 'Edit Recurring Lead' : 'Edit Lead Opportunity'
                   : formData.isRecurring ? 'Create Recurring Lead' : 'Create New Lead Opportunity'}
@@ -1059,7 +1059,7 @@ export const LeadsView = ({
                 aria-label="Close lead form"
                 disabled={isSavingLead}
                 onClick={() => setIsModalOpen(false)}
-                className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg"
+                className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1067,14 +1067,14 @@ export const LeadsView = ({
 
             <form onSubmit={handleSave} className="space-y-3.5 text-xs max-h-[75vh] overflow-y-auto pr-1">
               {formValidationError && (
-                <div className="p-3 bg-[#FDF2F1] border border-[#F4C4C1] rounded-xl text-[#922D27] text-xs font-bold flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#922D27] shrink-0" />
+                <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-xl text-[var(--danger)] text-xs font-bold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[var(--danger)] shrink-0" />
                   <span>{formValidationError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">
                   {formData.isRecurring ? 'Lead Name *' : 'Lead Opportunity Title *'}
                 </label>
                 <input
@@ -1083,14 +1083,14 @@ export const LeadsView = ({
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder={formData.isRecurring ? 'Enter the lead name' : 'e.g. AeroTech Circuit Thermal Pads Supply'}
-                  className={`w-full bg-[#F6F7F8] border rounded-xl p-2.5 text-[#12161C] focus:outline-none ${!formData.isRecurring && /^\d+$/.test((formData.title || '').trim()) && formData.title.trim().length > 0
+                  className={`w-full bg-[var(--canvas)] border rounded-xl p-2.5 text-[var(--ink)] focus:outline-none ${!formData.isRecurring && /^\d+$/.test((formData.title || '').trim()) && formData.title.trim().length > 0
                     ? 'border-[#B5423A] focus:border-[#B5423A]'
-                    : 'border-[#E3E6EA] focus:border-[#1D4E63]'
+                    : 'border-[var(--border)] focus:border-[var(--primary)]'
                     }`}
                 />
                 {!formData.isRecurring && /^\d+$/.test((formData.title || '').trim()) && formData.title.trim().length > 0 && (
-                  <p className="text-[11px] text-[#922D27] font-semibold mt-1 flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3 text-[#922D27]" />
+                  <p className="text-[11px] text-[var(--danger)] font-semibold mt-1 flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3 text-[var(--danger)]" />
                     <span>Title cannot be only numbers. Must include letters or text (e.g. "Lead 123").</span>
                   </p>
                 )}
@@ -1098,54 +1098,54 @@ export const LeadsView = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Contact Name{formData.isRecurring ? '' : ' *'}</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Contact Name{formData.isRecurring ? '' : ' *'}</label>
                   <input
                     type="text"
                     required={!formData.isRecurring}
                     value={formData.contactName}
                     onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
                     placeholder="e.g. David Miller"
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Company Name</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Company Name</label>
                   <input
                     type="text"
                     value={formData.companyName}
                     onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                     placeholder="e.g. AeroTech Solutions"
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Email</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Email</label>
                   <input
                     type="email"
                     value={formData.contactEmail}
                     onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
                     placeholder="email@example.com"
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Phone</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Phone</label>
                   <input
                     type="text"
                     value={formData.contactPhone}
                     onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                     placeholder="+1 (512) 555-0100"
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Source</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Source</label>
                   <select
                     value={formData.source}
                     onChange={(e) => {
@@ -1156,7 +1156,7 @@ export const LeadsView = ({
                         ...(!editingLead && !formData.isRecurring ? { isOutbound: nextSource === 'Cold Outbound' } : {}),
                       });
                     }}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                   >
                     {formData.isRecurring && <option value="">Unavailable</option>}
                     <option value="Website">Website</option>
@@ -1169,12 +1169,12 @@ export const LeadsView = ({
                 </div>
 
                 <div>
-                  <label htmlFor="lead-owner" className="block text-[#5B6472] font-semibold mb-1">Assigned Owner</label>
+                  <label htmlFor="lead-owner" className="block text-[var(--ink-muted)] font-semibold mb-1">Assigned Owner</label>
                   <select
                     id="lead-owner"
                     value={formData.ownerId}
                     onChange={(e) => setFormData({ ...formData, ownerId: e.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                   >
                     {formData.isRecurring && <option value="">Unassigned</option>}
                     {assignableLeadOwners.map(u => (
@@ -1185,42 +1185,42 @@ export const LeadsView = ({
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Next Follow-up</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Next Follow-up</label>
                 <input
                   type="date"
                   readOnly={Boolean(editingLead?.isRecurring)}
                   value={formData.nextFollowUpDate || ''}
                   onChange={event => setFormData({ ...formData, nextFollowUpDate: event.target.value })}
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
               {formData.isRecurring && <LeadScheduleFields value={formData} onChange={setFormData} existingSchedule={Boolean(editingLead?.isRecurring)} />}
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">{formData.isRecurring ? 'Notes and remarks' : 'Initial Notes'}</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">{formData.isRecurring ? 'Notes and remarks' : 'Initial Notes'}</label>
                 <textarea
                   rows={2}
                   value={formData.notes || ''}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   placeholder="Key background info or sample testing requirements..."
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] resize-none"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] resize-none"
                 />
               </div>
 
               {(editingLead || formData.isRecurring) && (
-                <details className="rounded-xl border border-[#E3E6EA] bg-[#F6F7F8]/60 p-3">
-                  <summary className="cursor-pointer font-semibold text-[#5B6472] select-none">
+                <details className="rounded-xl border border-[var(--border)] bg-[var(--canvas)]/60 p-3">
+                  <summary className="cursor-pointer font-semibold text-[var(--ink-muted)] select-none">
                     More details (status, category, location)
                   </summary>
                   <div className="mt-3 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#5B6472] font-semibold mb-1">Status</label>
+                        <label className="block text-[var(--ink-muted)] font-semibold mb-1">Status</label>
                         <select
                           value={formData.status || ''}
                           onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                         >
                           {formData.isRecurring ? (
                             <>
@@ -1234,6 +1234,7 @@ export const LeadsView = ({
                             <>
                               {!formData.status && <option value="">Select status</option>}
                               <option value="New">New</option>
+                              <option value="Contacted">Contacted</option>
                               <option value="Working">Working</option>
                               <option value="Qualified">Qualified</option>
                               <option value="Unqualified">Unqualified</option>
@@ -1245,11 +1246,11 @@ export const LeadsView = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[#5B6472] font-semibold mb-1">Lead Type</label>
+                        <label className="block text-[var(--ink-muted)] font-semibold mb-1">Lead Type</label>
                         <select
                           value={formData.isOutbound == null ? '' : formData.isOutbound ? 'outbound' : 'inbound'}
                           onChange={event => setFormData({ ...formData, isOutbound: event.target.value === '' ? null : event.target.value === 'outbound' })}
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                         >
                           {(formData.isRecurring || formData.isOutbound == null) && <option value="">Unavailable</option>}
                           <option value="inbound">Inbound</option>
@@ -1260,44 +1261,44 @@ export const LeadsView = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#5B6472] font-semibold mb-1">Alternate Phone</label>
+                        <label className="block text-[var(--ink-muted)] font-semibold mb-1">Alternate Phone</label>
                         <input
                           type="text"
                           value={formData.alternatePhone || ''}
                           onChange={event => setFormData({ ...formData, alternatePhone: event.target.value })}
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[#5B6472] font-semibold mb-1">Lead Category</label>
+                        <label className="block text-[var(--ink-muted)] font-semibold mb-1">Lead Category</label>
                         <input
                           type="text"
                           value={formData.category || ''}
                           onChange={event => setFormData({ ...formData, category: event.target.value })}
                           placeholder="Optional"
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#5B6472] font-semibold mb-1">Location</label>
+                        <label className="block text-[var(--ink-muted)] font-semibold mb-1">Location</label>
                         <input
                           type="text"
                           value={formData.location || ''}
                           onChange={event => setFormData({ ...formData, location: event.target.value })}
                           placeholder="Optional"
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[#5B6472] font-semibold mb-1">Last Contacted</label>
+                        <label className="block text-[var(--ink-muted)] font-semibold mb-1">Last Contacted</label>
                         <input
                           type="date"
                           value={formData.lastContactedDate || ''}
                           onChange={event => setFormData({ ...formData, lastContactedDate: event.target.value })}
-                          className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                          className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </div>
                     </div>
@@ -1305,19 +1306,19 @@ export const LeadsView = ({
                 </details>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3E6EA]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
                   disabled={isSavingLead}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] rounded-full font-semibold border border-[#E3E6EA]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingLead}
-                  className="px-5 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-full font-bold shadow-2xs"
+                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs"
                 >
                   {isSavingLead ? 'Saving…' : 'Save Lead'}
                 </button>

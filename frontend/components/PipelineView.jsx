@@ -462,17 +462,17 @@ export const PipelineView = ({
   if (page.loading) return <PipelineSkeleton stages={stages} />;
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 bg-[#F6F7F8] text-[#12161C] h-full flex flex-col justify-between overflow-hidden gap-4 min-h-screen">
+    <div className="p-3.5 sm:p-6 md:p-8 bg-[var(--canvas)] text-[var(--ink)] h-full flex flex-col justify-between overflow-hidden gap-4 min-h-screen">
 
       {/* Top Header & Controls */}
       <div className="shrink-0 space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#FFFFFF] border border-[#E3E6EA] p-6 rounded-2xl shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl shadow-2xs">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#12161C] tracking-tight flex items-center gap-2">
-              <Layers className="w-6 h-6 text-[#1D4E63]" />
+            <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[var(--ink)] tracking-tight flex items-center gap-2">
+              <Layers className="w-6 h-6 text-[var(--primary)]" />
               <span>Pipeline Kanban Console</span>
             </h1>
-            <p className="text-xs text-[#5B6472] mt-1 font-medium">
+            <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
               Manage deal opportunities, physical sample dispatches, stage gate governance & repeat customer renewals
             </p>
           </div>
@@ -480,20 +480,20 @@ export const PipelineView = ({
           {/* Top Controls */}
           <div className="flex items-center gap-2.5">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#5B6472] absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search deals or companies..."
-                className="bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#12161C] placeholder-[#5B6472] focus:outline-none focus:border-[#1D4E63]"
+                className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
 
             <button
               disabled={pendingPipeline}
               onClick={() => handleOpenAddModal()}
-              className="px-4 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>New Deal</span>
@@ -514,10 +514,10 @@ export const PipelineView = ({
             <button
               key={pill.id}
               onClick={() => setQuickFilter(pill.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 border ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-[transform,opacity] flex items-center gap-1.5 shrink-0 border ${
                 quickFilter === pill.id
-                  ? 'bg-[#1D4E63] text-white border-[#1D4E63] shadow-2xs'
-                  : 'bg-[#FFFFFF] hover:bg-[#F6F7F8] text-[#5B6472] hover:text-[#12161C] border-[#E3E6EA]'
+                  ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-2xs'
+                  : 'bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--ink-muted)] hover:text-[var(--ink)] border-[var(--border)]'
               }`}
             >
               <span>{pill.label}</span>
@@ -525,8 +525,8 @@ export const PipelineView = ({
                 quickFilter === pill.id
                   ? 'bg-white/20 text-white'
                   : pill.alert
-                    ? 'bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9]'
-                    : 'bg-[#F6F7F8] text-[#5B6472]'
+                    ? 'bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)]'
+                    : 'bg-[var(--canvas)] text-[var(--ink-muted)]'
               }`}>
                 {pill.count}
               </span>
@@ -539,7 +539,7 @@ export const PipelineView = ({
 
       {/* Kanban Board Layout */}
       <div inert={pendingPipeline} aria-busy={page.refreshing} style={{ opacity: pendingPipeline ? 0.65 : 1 }} className="flex-1 flex gap-3 sm:gap-4 overflow-x-auto pb-4 pt-1 items-stretch min-h-0 custom-horizontal-scrollbar snap-x snap-mandatory scroll-smooth">
-        {sortedStages.map(stage => {
+        {sortedStages.map((stage, stageIdx) => {
           const stageDeals = filteredDeals.filter(d => d.stageId === stage.id);
           const stageTotal = page.stageTotals?.find(total => total.stageId === stage.id);
           const totalVal = stageTotal?.value || 0;
@@ -550,40 +550,42 @@ export const PipelineView = ({
               data-testid={`pipeline-stage-${stage.id}`}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, stage.id)}
-              className="w-[85vw] sm:w-80 shrink-0 snap-start bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl p-4 flex flex-col gap-3 max-h-full shadow-2xs"
+              className="w-[85vw] sm:w-80 shrink-0 snap-start bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 flex flex-col gap-3 max-h-full shadow-2xs"
             >
 
               {/* Column Header */}
               <div className="flex items-center justify-between px-1 shrink-0">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full border border-[#D1D5DB]" style={{ backgroundColor: stage.color || '#FFFFFF' }} />
-                  <h3 className="font-display font-extrabold text-sm text-[#12161C]">{stage.name}</h3>
-                  <span className="text-[11px] font-mono text-[#5B6472]">
+                  <h3 className="font-display font-extrabold text-sm text-[var(--ink)]">{stage.name}</h3>
+                  <span className="text-[11px] font-mono text-[var(--ink-muted)]">
                     ({stageTotal?.count || 0})
                   </span>
                 </div>
 
               </div>
 
-              {/* Column Add Button */}
-              <button
-                onClick={() => handleOpenAddModal(stage.id)}
-                className="w-full py-1.5 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] hover:text-[#12161C] border border-dashed border-[#E3E6EA] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-colors shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Deal</span>
-              </button>
+              {/* Column Add Button (initial stage only; dealService enforces initial stage) */}
+              {stageIdx === 0 && (
+                <button
+                  onClick={() => handleOpenAddModal(stage.id)}
+                  className="w-full py-1.5 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)] border border-dashed border-[var(--border)] rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Deal</span>
+                </button>
+              )}
 
               {/* Stage Total Value Summary */}
-              <div className="text-[11px] font-mono font-semibold text-[#5B6472] px-1 flex items-center justify-between border-b border-[#E3E6EA] pb-2 shrink-0">
+              <div className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] px-1 flex items-center justify-between border-b border-[var(--border)] pb-2 shrink-0">
                 <span>Stage Total:</span>
-                <span className="text-[#12161C] font-bold">{formatCurrency(totalVal)}</span>
+                <span className="text-[var(--ink)] font-bold">{formatCurrency(totalVal)}</span>
               </div>
 
               {/* Kanban Cards List */}
               <div className="flex-1 overflow-y-auto space-y-3.5 no-scrollbar min-h-0">
                 {stageDeals.length === 0 ? (
-                  <div className="border border-dashed border-[#E3E6EA] rounded-xl p-5 text-center text-[11px] text-[#5B6472] font-medium bg-transparent">
+                  <div className="border border-dashed border-[var(--border)] rounded-xl p-5 text-center text-[11px] text-[var(--ink-muted)] font-medium bg-transparent">
                     No deals on this page
                   </div>
                 ) : (
@@ -591,10 +593,10 @@ export const PipelineView = ({
                     const isHighVal = deal.value >= 50000;
                     const priorityLabel = isHighVal ? 'High' : deal.value >= 15000 ? 'Medium' : 'Low';
                     const priorityStyle = isHighVal
-                      ? 'bg-[#FDF2F1] text-[#922D27] border-[#F4C4C1]'
+                      ? 'bg-[var(--danger-bg)] text-[var(--danger)] border-[var(--danger-border)]'
                       : deal.value >= 15000
-                        ? 'bg-[#FEF8EC] text-[#965700] border-[#F5DDA9]'
-                        : 'bg-[#EFF6F9] text-[#1D4E63] border-[#D8E8EF]';
+                        ? 'bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-border)]'
+                        : 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-border)]';
 
                     // Health metrics
                     const aging = getStageAgingStatus(deal.daysInStage);
@@ -612,7 +614,7 @@ export const PipelineView = ({
                           if (onOpenDrawer) onOpenDrawer('deal', deal);
                           else handleOpenEditModal(deal);
                         }}
-                        className={`bg-[#FFFFFF] border border-[#E3E6EA] hover:border-[#1D4E63] p-4 rounded-xl space-y-3 transition-all shadow-[0_1px_2px_rgba(18,22,28,0.06)] group cursor-pointer hover:shadow-md ${
+                        className={`bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)] p-4 rounded-xl space-y-3 transition-[transform,opacity] shadow-[0_1px_2px_rgba(18,22,28,0.06)] group cursor-pointer hover:shadow-md ${
                           currentUser.role === 'Admin' ? 'active:cursor-grabbing' : ''
                         }`}
                       >
@@ -636,7 +638,7 @@ export const PipelineView = ({
                             {/* Stale Warning Badge */}
                             {stale && (
                               <span
-                                className="bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse"
+                                className="bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse"
                                 title="No activity recorded in over 10 days"
                               >
                                 <AlertTriangle className="w-2.5 h-2.5 text-[#C6790A]" />
@@ -658,7 +660,7 @@ export const PipelineView = ({
                             {/* Overdue Close Date Badge */}
                             {overdue && (
                               <span
-                                className="bg-[#FDF2F1] text-[#B5423A] border border-[#F4C4C1] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1"
+                                className="bg-[var(--danger-bg)] text-[#B5423A] border border-[var(--danger-border)] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1"
                                 title="Expected close date has passed"
                               >
                                 <Flag className="w-2.5 h-2.5 text-[#B5423A]" />
@@ -669,10 +671,10 @@ export const PipelineView = ({
                             {/* Rebuy Child Badge */}
                             {deal.parentDealId && (
                               <span
-                                className="bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1"
+                                className="bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1"
                                 title={`Linked renewal child of ${deal.parentDealId}`}
                               >
-                                <RefreshCw className="w-2.5 h-2.5 text-[#1D4E63]" />
+                                <RefreshCw className="w-2.5 h-2.5 text-[var(--primary)]" />
                                 <span>Rebuy Child</span>
                               </span>
                             )}
@@ -681,20 +683,20 @@ export const PipelineView = ({
                             {deal.pendingGateCheck ? (
                               <button
                                 onClick={() => handleOpenGateCheckModal(deal, stages.find(s => s.id === deal.pendingGateCheck.targetStageId))}
-                                className="bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-[#FDF0D5] transition-colors"
+                                className="bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-[#FDF0D5] transition-colors"
                                 title="Click to review & approve transition"
                               >
-                                <Clock className="w-2.5 h-2.5 text-[#965700] animate-pulse" />
+                                <Clock className="w-2.5 h-2.5 text-[var(--warning)] animate-pulse" />
                                 <span>Pending Review</span>
                               </button>
                             ) : deal.partialGateState?.badgeText ? (
-                              <span className="bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full flex items-center gap-1" title="Partial gate check draft saved">
-                                <ShieldCheck className="w-2.5 h-2.5 text-[#1D4E63]" />
+                              <span className="bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full flex items-center gap-1" title="Partial gate check draft saved">
+                                <ShieldCheck className="w-2.5 h-2.5 text-[var(--primary)]" />
                                 <span>{deal.partialGateState.badgeText}</span>
                               </span>
                             ) : deal.status === 'Lost' && deal.lostReason ? (
-                              <span className="bg-[#FDF2F1] text-[#922D27] border border-[#F4C4C1] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                                <AlertTriangle className="w-2.5 h-2.5 text-[#922D27]" />
+                              <span className="bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <AlertTriangle className="w-2.5 h-2.5 text-[var(--danger)]" />
                                 <span>{deal.lostReason}</span>
                               </span>
                             ) : null}
@@ -702,10 +704,10 @@ export const PipelineView = ({
 
                           <div className="flex items-center gap-1">
                             {currentUser.role === 'Admin' ? (
-                              <GripVertical className="w-3.5 h-3.5 text-[#5B6472]/40 hover:text-[#12161C] cursor-grab" title="Admin Drag Handle" />
+                              <GripVertical className="w-3.5 h-3.5 text-[var(--ink-muted)]/40 hover:text-[var(--ink)] cursor-grab" title="Admin Drag Handle" />
                             ) : (
-                              <span title="Stage gate required to advance" className="text-[10px] text-[#5B6472] flex items-center gap-0.5">
-                                <Lock className="w-3 h-3 text-[#5B6472]/60" />
+                              <span title="Stage gate required to advance" className="text-[10px] text-[var(--ink-muted)] flex items-center gap-0.5">
+                                <Lock className="w-3 h-3 text-[var(--ink-muted)]/60" />
                               </span>
                             )}
 
@@ -713,7 +715,7 @@ export const PipelineView = ({
                             {deal.status !== 'Won' && deal.status !== 'Lost' && (
                               <button
                                 onClick={() => handleOpenCloseLost(deal)}
-                                className="p-1 text-[#5B6472] hover:text-[#B5423A] hover:bg-[#FDF2F1] rounded opacity-0 group-hover:opacity-100 transition-all"
+                                className="p-1 text-[var(--ink-muted)] hover:text-[#B5423A] hover:bg-[var(--danger-bg)] rounded opacity-0 group-hover:opacity-100 transition-[transform,opacity]"
                                 title="Quick Close as Lost"
                               >
                                 <Ban className="w-3.5 h-3.5" />
@@ -725,7 +727,7 @@ export const PipelineView = ({
                                 if (onOpenDrawer) onOpenDrawer('deal', deal);
                                 else handleOpenEditModal(deal);
                               }}
-                              className="p-1 text-[#5B6472] hover:text-[#12161C] rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] rounded opacity-0 group-hover:opacity-100 transition-opacity"
                               title="Inspect Deal 360°"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -735,21 +737,21 @@ export const PipelineView = ({
 
                         {/* Deal Title */}
                         <div>
-                          <h4 className="font-display font-extrabold text-xs text-[#12161C] leading-snug group-hover:text-[#1D4E63] transition-colors">
+                          <h4 className="font-display font-extrabold text-xs text-[var(--ink)] leading-snug group-hover:text-[var(--primary)] transition-colors">
                             {deal.title}
                           </h4>
 
                           {/* Company / Contact Name */}
-                          <div className="text-[11px] text-[#5B6472] mt-1 font-medium space-y-0.5">
+                          <div className="text-[11px] text-[var(--ink-muted)] mt-1 font-medium space-y-0.5">
                             {deal.companyName && (
-                              <div className="flex items-center gap-1 text-[#12161C]">
-                                <Building2 className="w-3 h-3 text-[#5B6472]" />
+                              <div className="flex items-center gap-1 text-[var(--ink)]">
+                                <Building2 className="w-3 h-3 text-[var(--ink-muted)]" />
                                 <span className="truncate">{deal.companyName}</span>
                               </div>
                             )}
                             {deal.contactName && (
-                              <div className="flex items-center gap-1 text-[#5B6472]">
-                                <User className="w-3 h-3 text-[#5B6472]" />
+                              <div className="flex items-center gap-1 text-[var(--ink-muted)]">
+                                <User className="w-3 h-3 text-[var(--ink-muted)]" />
                                 <span className="truncate">{deal.contactName}</span>
                               </div>
                             )}
@@ -757,14 +759,14 @@ export const PipelineView = ({
                         </div>
 
                         {/* Value & Recurring Tag */}
-                        <div className="flex items-center justify-between pt-2 border-t border-[#E3E6EA]">
-                          <span className="font-mono font-extrabold text-[#255B40] text-xs">
+                        <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+                          <span className="font-mono font-extrabold text-[var(--success)] text-xs">
                             {formatCurrency(deal.value, deal.currency)}
                           </span>
 
                           {deal.isRecurring && (
-                            <span className="bg-[#FEF8EC] text-[#965700] border border-[#F5DDA9] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1" title="Repeat Order Cycle">
-                              <RefreshCw className="w-2.5 h-2.5 text-[#965700]" />
+                            <span className="bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1" title="Repeat Order Cycle">
+                              <RefreshCw className="w-2.5 h-2.5 text-[var(--warning)]" />
                               <span>{deal.recurrenceDays || 60}d</span>
                             </span>
                           )}
@@ -787,26 +789,26 @@ export const PipelineView = ({
                           {/* Quick Add Activity & Qualification Button */}
                           <button
                             onClick={() => setActivityModalDeal(deal)}
-                            className="w-full py-1.5 px-2 bg-[#F6F7F8] hover:bg-[#EFF6F9] border border-[#E3E6EA] hover:border-[#D8E8EF] rounded-lg text-[11px] text-[#1D4E63] font-bold flex items-center justify-center gap-1.5 transition-colors"
+                            className="w-full py-1.5 px-2 bg-[var(--canvas)] hover:bg-[var(--primary-subtle)] border border-[var(--border)] hover:border-[var(--primary-border)] rounded-lg text-[11px] text-[var(--primary)] font-bold flex items-center justify-center gap-1.5 transition-colors"
                           >
-                            <PhoneCall className="w-3 h-3 text-[#1D4E63]" />
+                            <PhoneCall className="w-3 h-3 text-[var(--primary)]" />
                             <span>Log Activity & Gate Check</span>
                           </button>
                         </div>
 
                         {/* Card Footer */}
-                        <div className="flex items-center justify-between pt-1 text-[10px] text-[#5B6472]">
+                        <div className="flex items-center justify-between pt-1 text-[10px] text-[var(--ink-muted)]">
                           <div className="flex items-center -space-x-1.5">
-                            <div className="w-5 h-5 rounded-full bg-[#1D4E63] text-white font-mono font-extrabold flex items-center justify-center text-[10px] ring-2 ring-[#FFFFFF]">
+                            <div className="w-5 h-5 rounded-full bg-[var(--primary)] text-white font-mono font-extrabold flex items-center justify-center text-[10px] ring-2 ring-[var(--surface)]">
                               {deal.ownerName ? deal.ownerName.charAt(0).toUpperCase() : 'A'}
                             </div>
-                            <span className="text-[11px] font-medium text-[#12161C] pl-2.5">
+                            <span className="text-[11px] font-medium text-[var(--ink)] pl-2.5">
                               {deal.ownerName || 'Alex Vance'}
                             </span>
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-1 text-[#5B6472] font-mono">
+                            <div className="flex items-center gap-1 text-[var(--ink-muted)] font-mono">
                               <Flag className="w-3 h-3 text-[#B5423A]" />
                               <span>{deal.expectedCloseDate ? deal.expectedCloseDate.substring(5) : 'Aug 25'}</span>
                             </div>
@@ -814,14 +816,14 @@ export const PipelineView = ({
                             <div className="flex items-center gap-0.5">
                               <button
                                 onClick={() => handleDemoteStep(deal)}
-                                className="p-1 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded"
+                                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded"
                                 title="Demote / previous stage (requires mandatory demotion reason)"
                               >
                                 <ChevronLeft className="w-3 h-3" />
                               </button>
                               <button
                                 onClick={() => handleAdvanceStep(deal)}
-                                className="p-1 text-[#5B6472] hover:text-[#12161C] hover:bg-[#F6F7F8] rounded"
+                                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded"
                                 title="Advance to next stage (Stage Gate Check)"
                               >
                                 <ChevronRight className="w-3 h-3" />
@@ -845,17 +847,17 @@ export const PipelineView = ({
       {/* Target Picker Modal (For branching stages, e.g. Contacted -> Sample Sent OR Proposal Sent) */}
       {targetPickerModal.isOpen && targetPickerModal.deal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl text-[#12161C]">
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl text-[var(--ink)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div>
-                <h2 className="font-display text-sm font-bold text-[#12161C]">Select Next Pipeline Stage</h2>
-                <p className="text-xs text-[#5B6472] mt-0.5">
+                <h2 className="font-display text-sm font-bold text-[var(--ink)]">Select Next Pipeline Stage</h2>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                   Choose the destination stage for <strong>{targetPickerModal.deal.title}</strong>
                 </p>
               </div>
               <button
                 onClick={() => setTargetPickerModal({ isOpen: false, deal: null, targets: [] })}
-                className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg"
+                className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -873,24 +875,24 @@ export const PipelineView = ({
                       setTargetPickerModal({ isOpen: false, deal: null, targets: [] });
                       handleOpenGateCheckModal(deal, targetStage);
                     }}
-                    className="w-full text-left p-3.5 rounded-xl border border-[#E3E6EA] hover:border-[#1D4E63] hover:bg-[#F6F7F8] transition-all flex items-start justify-between group"
+                    className="w-full text-left p-3.5 rounded-xl border border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--canvas)] transition-[transform,opacity] flex items-start justify-between group"
                   >
                     <div>
-                      <div className="font-bold text-xs text-[#12161C] flex items-center gap-2">
+                      <div className="font-bold text-xs text-[var(--ink)] flex items-center gap-2">
                         <span>{targetStage.name}</span>
                         {isSkipSample && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] rounded-full font-semibold">
+                          <span className="text-[10px] font-mono px-2 py-0.5 bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] rounded-full font-semibold">
                             Skip Sample
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#5B6472] mt-1">
+                      <p className="text-[11px] text-[var(--ink-muted)] mt-1">
                         {isSkipSample
                           ? 'Buyer waived physical sample trial. Proceed directly to price quotation & proposal gate check.'
                           : `Advance deal to ${targetStage.name} stage verification.`}
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#5B6472] group-hover:text-[#1D4E63] shrink-0 mt-0.5" />
+                    <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--primary)] shrink-0 mt-0.5" />
                   </button>
                 );
               })}
@@ -899,7 +901,7 @@ export const PipelineView = ({
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setTargetPickerModal({ isOpen: false, deal: null, targets: [] })}
-                className="px-4 py-1.5 text-xs text-[#5B6472] hover:text-[#12161C] font-semibold"
+                className="px-4 py-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] font-semibold"
               >
                 Cancel
               </button>
@@ -911,33 +913,33 @@ export const PipelineView = ({
       {/* Admin Override Modal (Mandatory accountability for Admin drag-and-drop & bypasses) */}
       {overrideModal.isOpen && overrideModal.deal && overrideModal.targetStage && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl text-[#12161C]">
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl text-[var(--ink)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-[#C6790A]" />
-                <h2 className="font-display text-sm font-bold text-[#12161C]">Admin Stage Override Verification</h2>
+                <h2 className="font-display text-sm font-bold text-[var(--ink)]">Admin Stage Override Verification</h2>
               </div>
               <button
                 onClick={() => setOverrideModal({ isOpen: false, deal: null, targetStage: null, reason: '' })}
-                className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg"
+                className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-[#FEF8EC] border border-[#F5DDA9] p-3.5 rounded-xl text-xs text-[#965700] space-y-1">
+            <div className="bg-[var(--warning-bg)] border border-[var(--warning-border)] p-3.5 rounded-xl text-xs text-[var(--warning)] space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>Audited Governance Override</span>
               </div>
-              <p className="text-[#5B6472]">
+              <p className="text-[var(--ink-muted)]">
                 You are transitioning <strong>{overrideModal.deal.title}</strong> directly from <strong>{overrideModal.deal.stageName}</strong> to <strong>{overrideModal.targetStage.name}</strong>. This bypass will be permanently logged in the audit ledger.
               </p>
             </div>
 
             <form onSubmit={handleConfirmAdminOverride} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[#12161C] font-bold mb-1">
+                <label className="block text-[var(--ink)] font-bold mb-1">
                   Override Justification / Reason *
                 </label>
                 <input
@@ -946,21 +948,21 @@ export const PipelineView = ({
                   value={overrideModal.reason}
                   onChange={(e) => setOverrideModal({ ...overrideModal, reason: e.target.value })}
                   placeholder="e.g. Executive approval by VP of Sales, client expedited onboarding"
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E3E6EA]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
                 <button
                   type="button"
                   onClick={() => setOverrideModal({ isOpen: false, deal: null, targetStage: null, reason: '' })}
-                  className="px-4 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] rounded-full font-semibold border border-[#E3E6EA]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-full font-bold shadow-2xs"
+                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs"
                 >
                   Confirm &amp; Log Override
                 </button>
@@ -973,15 +975,15 @@ export const PipelineView = ({
       {/* Quick Close Lost Modal */}
       {closeLostModal.isOpen && closeLostModal.deal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl text-[#12161C]">
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl text-[var(--ink)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div className="flex items-center gap-2">
                 <Ban className="w-5 h-5 text-[#B5423A]" />
-                <h2 className="font-display text-sm font-bold text-[#12161C]">Close Deal as Lost</h2>
+                <h2 className="font-display text-sm font-bold text-[var(--ink)]">Close Deal as Lost</h2>
               </div>
               <button
                 onClick={() => setCloseLostModal({ isOpen: false, deal: null, reason: LOST_REASONS[0], note: '' })}
-                className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg"
+                className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -989,22 +991,22 @@ export const PipelineView = ({
 
             <form onSubmit={handleConfirmCloseLost} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[#12161C] font-bold mb-1">
+                <label className="block text-[var(--ink)] font-bold mb-1">
                   Deal Opportunity
                 </label>
-                <p className="text-xs font-semibold text-[#5B6472] bg-[#F6F7F8] p-2 rounded-lg border border-[#E3E6EA]">
+                <p className="text-xs font-semibold text-[var(--ink-muted)] bg-[var(--canvas)] p-2 rounded-lg border border-[var(--border)]">
                   {closeLostModal.deal.title} ({formatCurrency(closeLostModal.deal.value)})
                 </p>
               </div>
 
               <div>
-                <label className="block text-[#12161C] font-bold mb-1">
+                <label className="block text-[var(--ink)] font-bold mb-1">
                   Primary Lost Reason *
                 </label>
                 <select
                   value={closeLostModal.reason}
                   onChange={(e) => setCloseLostModal({ ...closeLostModal, reason: e.target.value })}
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                 >
                   {LOST_REASONS.map(r => (
                     <option key={r} value={r}>{r}</option>
@@ -1013,7 +1015,7 @@ export const PipelineView = ({
               </div>
 
               <div>
-                <label className="block text-[#12161C] font-bold mb-1">
+                <label className="block text-[var(--ink)] font-bold mb-1">
                   Context / Notes (Mandatory) *
                 </label>
                 <textarea
@@ -1022,21 +1024,21 @@ export const PipelineView = ({
                   value={closeLostModal.note}
                   onChange={(e) => setCloseLostModal({ ...closeLostModal, note: e.target.value })}
                   placeholder="Detail what happened, which competitor won, or pricing friction observed..."
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] resize-none"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] resize-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E3E6EA]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
                 <button
                   type="button"
                   onClick={() => setCloseLostModal({ isOpen: false, deal: null, reason: LOST_REASONS[0], note: '' })}
-                  className="px-4 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] rounded-full font-semibold border border-[#E3E6EA]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#B5423A] hover:bg-[#922D27] text-white rounded-full font-bold shadow-2xs"
+                  className="px-5 py-2 bg-[#B5423A] hover:bg-[var(--danger)] text-white rounded-full font-bold shadow-2xs"
                 >
                   Confirm Close Lost
                 </button>
@@ -1049,15 +1051,15 @@ export const PipelineView = ({
       {/* Add / Edit Deal Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl text-[#12161C]">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl text-[var(--ink)]">
 
-            <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
-              <h2 className="font-display text-sm font-bold text-[#12161C]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <h2 className="font-display text-sm font-bold text-[var(--ink)]">
                 {editingDeal ? 'Edit Deal Opportunity' : 'Create New Deal Opportunity'}
               </h2>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg"
+                className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1066,20 +1068,20 @@ export const PipelineView = ({
             <form onSubmit={handleSave} className="space-y-3.5 text-xs">
 
               <div>
-                <label className="block text-[#5B6472] font-semibold mb-1">Deal Title *</label>
+                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Deal Title *</label>
                 <input
                   type="text"
                   required
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g. AeroTech Q3 Packaging Contract"
-                  className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Value (₹) *</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Value (₹) *</label>
                   <input
                     type="number"
                     min="0"
@@ -1087,17 +1089,17 @@ export const PipelineView = ({
                     required
                     value={formData.value}
                     onChange={(e) => setFormData({ ...formData, value: Number(e.target.value) })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Pipeline Stage</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Pipeline Stage</label>
                   <select
                     value={formData.stageId}
                     disabled={!editingDeal}
                     onChange={(e) => setFormData({ ...formData, stageId: e.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                   >
                     {sortedStages.map(s => (
                       <option key={s.id} value={s.id}>{s.name}</option>
@@ -1108,13 +1110,13 @@ export const PipelineView = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Linked Company</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Linked Company</label>
                   <RecordSelect resource="companies" value={formData.companyId} selectedLabel={formData.companyName}
                     onChange={(id, record) => setFormData(previous => ({ ...previous, companyId: id, companyName: record?.name || '' }))} />
                 </div>
 
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Linked Contact</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Linked Contact</label>
                   <RecordSelect resource="contacts" value={formData.contactId} selectedLabel={formData.contactName}
                     onChange={(id, record) => setFormData(previous => ({ ...previous, contactId: id, contactName: record?.name || '' }))} />
                 </div>
@@ -1122,11 +1124,11 @@ export const PipelineView = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Assigned Owner</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Assigned Owner</label>
                   <select
                     value={formData.ownerId}
                     onChange={(e) => setFormData({ ...formData, ownerId: e.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                   >
                     {users.map(u => (
                       <option key={u.id} value={u.id}>{u.name}</option>
@@ -1135,53 +1137,53 @@ export const PipelineView = ({
                 </div>
 
                 <div>
-                  <label className="block text-[#5B6472] font-semibold mb-1">Expected Close Date</label>
+                  <label className="block text-[var(--ink-muted)] font-semibold mb-1">Expected Close Date</label>
                   <input
                     type="date"
                     value={formData.expectedCloseDate}
                     onChange={(e) => setFormData({ ...formData, expectedCloseDate: e.target.value })}
-                    className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-2.5 text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                   />
                 </div>
               </div>
 
               {/* Recurrence Settings */}
-              <div className="bg-[#F6F7F8] border border-[#E3E6EA] p-3.5 rounded-xl space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer text-[#12161C]">
+              <div className="bg-[var(--canvas)] border border-[var(--border)] p-3.5 rounded-xl space-y-2">
+                <label className="flex items-center gap-2 cursor-pointer text-[var(--ink)]">
                   <input
                     type="checkbox"
                     checked={formData.isRecurring}
                     onChange={(e) => setFormData({ ...formData, isRecurring: e.target.checked })}
-                    className="rounded border-[#E3E6EA] bg-[#FFFFFF] text-[#1D4E63] focus:ring-0"
+                    className="rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] focus:ring-0"
                   />
                   <span className="font-semibold text-xs">Enable Repeat Order Cycle</span>
                 </label>
                 {formData.isRecurring && (
                   <div>
-                    <label className="block text-[11px] text-[#5B6472] mb-1 font-medium">
+                    <label className="block text-[11px] text-[var(--ink-muted)] mb-1 font-medium">
                       Auto Renewal Cycle (Days after Won status to generate Rebuy opportunity)
                     </label>
                     <input
                       type="number"
                       value={formData.recurrenceDays || 60}
                       onChange={(e) => setFormData({ ...formData, recurrenceDays: Number(e.target.value) })}
-                      className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2 text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                      className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3E6EA]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] rounded-full font-semibold border border-[#E3E6EA]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#1D4E63] hover:bg-[#153B4B] text-white rounded-full font-bold shadow-2xs"
+                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs"
                 >
                   Save Deal
                 </button>

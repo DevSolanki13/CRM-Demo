@@ -113,20 +113,20 @@ export const ImportExportModal = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-[#FAFCFD] border border-[#E3E6EA] rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-[0_8px_24px_rgba(18,22,28,0.12)] text-xs text-[#12161C]">
+      <div className="bg-[var(--surface-tint)] border border-[var(--border)] rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-[0_8px_24px_rgba(18,22,28,0.12)] text-xs text-[var(--ink)]">
         
-        <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3">
-          <h2 className="font-display text-sm font-bold text-[#12161C] flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-[#1D4E63]" />
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+            <FileSpreadsheet className="w-4 h-4 text-[var(--primary)]" />
             <span>CSV Data Export Center</span>
           </h2>
-          <button onClick={onClose} disabled={isBusy} className="text-[#5B6472] hover:text-[#12161C] p-1 rounded-lg disabled:opacity-40">
+          <button onClick={onClose} disabled={isBusy} className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-lg disabled:opacity-40">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-4 py-2">
-          <p className="text-[#5B6472] font-medium">
+          <p className="text-[var(--ink-muted)] font-medium">
             Download CSV files of the contacts, leads, and deals available to your account. Exports include every page you have permission to view.
           </p>
           
@@ -134,19 +134,19 @@ export const ImportExportModal = ({
             <button
               onClick={handleExportContacts}
               disabled={isBusy}
-              className="p-5 bg-[#FFFFFF] hover:bg-[#EFF6F9] border border-[#E3E6EA] rounded-2xl font-bold text-[#12161C] flex flex-col items-center gap-2 transition-all shadow-2xs group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-5 bg-[var(--surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border)] rounded-2xl font-bold text-[var(--ink)] flex flex-col items-center gap-2 transition-[transform,opacity] shadow-2xs group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <div className="p-2.5 rounded-xl bg-[#1D4E63] text-white transition-colors">
+              <div className="p-2.5 rounded-xl bg-[var(--primary)] text-white transition-colors">
                 {exportingResource === 'contacts' ? (
                   <RefreshCw className="w-5 h-5" />
                 ) : (
                   <Download className="w-5 h-5" />
                 )}
               </div>
-              <span className="text-xs font-bold text-[#12161C]">
+              <span className="text-xs font-bold text-[var(--ink)]">
                 {exportingResource === 'contacts' ? 'Exporting...' : 'Export Contacts'}
               </span>
-              <span className="text-[10px] text-[#5B6472] font-mono">
+              <span className="text-[10px] text-[var(--ink-muted)] font-mono">
                 ({getRecordCount('contacts')} records)
               </span>
             </button>
@@ -154,19 +154,19 @@ export const ImportExportModal = ({
             <button
               onClick={handleExportLeads}
               disabled={isBusy}
-              className="p-5 bg-[#FFFFFF] hover:bg-[#EFF6F9] border border-[#E3E6EA] rounded-2xl font-bold text-[#12161C] flex flex-col items-center gap-2 transition-all shadow-2xs group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-5 bg-[var(--surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border)] rounded-2xl font-bold text-[var(--ink)] flex flex-col items-center gap-2 transition-[transform,opacity] shadow-2xs group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <div className="p-2.5 rounded-xl bg-[#1D4E63] text-white transition-colors">
+              <div className="p-2.5 rounded-xl bg-[var(--primary)] text-white transition-colors">
                 {exportingResource === 'leads' ? (
                   <RefreshCw className="w-5 h-5" />
                 ) : (
                   <Download className="w-5 h-5" />
                 )}
               </div>
-              <span className="text-xs font-bold text-[#12161C]">
+              <span className="text-xs font-bold text-[var(--ink)]">
                 {exportingResource === 'leads' ? 'Exporting...' : 'Export Leads'}
               </span>
-              <span className="text-[10px] text-[#5B6472] font-mono">
+              <span className="text-[10px] text-[var(--ink-muted)] font-mono">
                 ({getRecordCount('leads')} records)
               </span>
             </button>
@@ -174,27 +174,27 @@ export const ImportExportModal = ({
             <button
               onClick={handleExportDeals}
               disabled={isBusy}
-              className="p-5 bg-[#FFFFFF] hover:bg-[#EFF6F9] border border-[#E3E6EA] rounded-2xl font-bold text-[#12161C] flex flex-col items-center gap-2 transition-all shadow-2xs group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-5 bg-[var(--surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border)] rounded-2xl font-bold text-[var(--ink)] flex flex-col items-center gap-2 transition-[transform,opacity] shadow-2xs group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <div className="p-2.5 rounded-xl bg-[#1D4E63] text-white transition-colors">
+              <div className="p-2.5 rounded-xl bg-[var(--primary)] text-white transition-colors">
                 {exportingResource === 'deals' ? (
                   <RefreshCw className="w-5 h-5" />
                 ) : (
                   <Download className="w-5 h-5" />
                 )}
               </div>
-              <span className="text-xs font-bold text-[#12161C]">
+              <span className="text-xs font-bold text-[var(--ink)]">
                 {exportingResource === 'deals' ? 'Exporting...' : 'Export Deals'}
               </span>
-              <span className="text-[10px] text-[#5B6472] font-mono">
+              <span className="text-[10px] text-[var(--ink-muted)] font-mono">
                 ({getRecordCount('deals')} records)
               </span>
             </button>
           </div>
 
           {exportedStatus && (
-            <div className="p-3 bg-[#F0F7F3] border border-[#BCDBC9] rounded-xl text-[#255B40] font-bold flex items-center gap-2 text-xs font-mono">
-              <CheckCircle2 className="w-4 h-4 text-[#255B40] shrink-0" />
+            <div className="p-3 bg-[var(--success-bg)] border border-[var(--success-border)] rounded-xl text-[var(--success)] font-bold flex items-center gap-2 text-xs font-mono">
+              <CheckCircle2 className="w-4 h-4 text-[var(--success)] shrink-0" />
               <span>{exportedStatus}</span>
             </div>
           )}
@@ -207,11 +207,11 @@ export const ImportExportModal = ({
           )}
         </div>
 
-        <div className="flex justify-end pt-2 border-t border-[#E3E6EA]">
+        <div className="flex justify-end pt-2 border-t border-[var(--border)]">
           <button
             onClick={onClose}
             disabled={isBusy}
-            className="px-5 py-2 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] font-semibold rounded-full border border-[#E3E6EA] cursor-pointer disabled:opacity-40"
+            className="px-5 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] font-semibold rounded-full border border-[var(--border)] cursor-pointer disabled:opacity-40"
           >
             Close
           </button>

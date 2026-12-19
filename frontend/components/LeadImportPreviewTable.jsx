@@ -3,17 +3,17 @@ import { ChevronDown, ChevronUp, GripVertical, RotateCcw, Settings2 } from 'luci
 import { getWorkspaceAccountId } from '../api/crmClient.js';
 
 const statusStyles = {
-  ready: ['Ready', 'bg-[#EFF6F9] text-[#1D4E63]'],
-  imported: ['Imported', 'bg-[#EDF7F0] text-[#255B40]'],
-  'duplicate-workbook': ['Duplicate in workbook', 'bg-[#FEF8EC] text-[#805500]'],
-  'already-exists-recurring': ['Already recurring', 'bg-[#FEF8EC] text-[#805500]'],
-  'already-exists-non-recurring': ['Already exists', 'bg-[#FEF8EC] text-[#805500]'],
-  'owner-required': ['Owner required', 'bg-[#FDF2F1] text-[#922D27]'],
-  'owner-unmatched': ['Owner account not found', 'bg-[#FDF2F1] text-[#922D27]'],
-  'stage-unmatched': ['Stage not found', 'bg-[#FDF2F1] text-[#922D27]'],
-  'default-owner-unavailable': ['Apruv default unavailable', 'bg-[#FDF2F1] text-[#922D27]'],
-  invalid: ['Invalid or empty', 'bg-[#F6F7F8] text-[#5B6472]'],
-  failed: ['Failed', 'bg-[#FDF2F1] text-[#922D27]'],
+  ready: ['Ready', 'bg-[var(--primary-subtle)] text-[var(--primary)]'],
+  imported: ['Imported', 'bg-[#EDF7F0] text-[var(--success)]'],
+  'duplicate-workbook': ['Duplicate in workbook', 'bg-[var(--warning-bg)] text-[#805500]'],
+  'already-exists-recurring': ['Already recurring', 'bg-[var(--warning-bg)] text-[#805500]'],
+  'already-exists-non-recurring': ['Already exists', 'bg-[var(--warning-bg)] text-[#805500]'],
+  'owner-required': ['Owner required', 'bg-[var(--danger-bg)] text-[var(--danger)]'],
+  'owner-unmatched': ['Owner account not found', 'bg-[var(--danger-bg)] text-[var(--danger)]'],
+  'stage-unmatched': ['Stage not found', 'bg-[var(--danger-bg)] text-[var(--danger)]'],
+  'default-owner-unavailable': ['Apruv default unavailable', 'bg-[var(--danger-bg)] text-[var(--danger)]'],
+  invalid: ['Invalid or empty', 'bg-[var(--canvas)] text-[var(--ink-muted)]'],
+  failed: ['Failed', 'bg-[var(--danger-bg)] text-[var(--danger)]'],
 };
 
 function createDefaultLayout(columnIds) {
@@ -168,29 +168,29 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] text-[#5B6472]">Drag column headers or use the controls to reorder and show or hide columns. Your layout is saved for this account.</p>
+        <p className="text-[10px] text-[var(--ink-muted)]">Drag column headers or use the controls to reorder and show or hide columns. Your layout is saved for this account.</p>
         <div className="relative shrink-0">
           <button type="button" aria-expanded={menuOpen} aria-haspopup="dialog"
             onClick={() => setMenuOpen(open => !open)}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E3E6EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4E63] hover:bg-[#EFF6F9] focus-visible:outline-2 focus-visible:outline-[#1D4E63]">
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
             <Settings2 size={14} aria-hidden="true" />
             Columns
           </button>
           {menuOpen && (
             <div role="dialog" aria-label="Customize preview columns"
-              className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-[#E3E6EA] bg-white p-3 shadow-[0_8px_24px_rgba(18,22,28,0.16)]">
+              className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-[var(--border)] bg-white p-3 shadow-[0_8px_24px_rgba(18,22,28,0.16)]">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-[#12161C]">Customize columns</h4>
+                <h4 className="text-xs font-bold text-[var(--ink)]">Customize columns</h4>
                 <button type="button" onClick={resetLayout}
-                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-semibold text-[#1D4E63] hover:bg-[#EFF6F9]">
+                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)]">
                   <RotateCcw size={12} aria-hidden="true" />Reset
                 </button>
               </div>
-              <p className="mt-1 text-[10px] text-[#5B6472]">Use arrows to set the order. Uncheck a column to hide it.</p>
+              <p className="mt-1 text-[10px] text-[var(--ink-muted)]">Use arrows to set the order. Uncheck a column to hide it.</p>
               <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
                 {orderedColumns.map((column, index) => (
-                  <li key={column.id} className="flex items-center gap-1 rounded-md px-1 py-1 hover:bg-[#F6F7F8]">
-                    <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[#12161C]">
+                  <li key={column.id} className="flex items-center gap-1 rounded-md px-1 py-1 hover:bg-[var(--canvas)]">
+                    <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[var(--ink)]">
                       <input type="checkbox" checked={layoutState.visible.includes(column.id)}
                         onChange={() => toggleColumn(column.id)}
                         disabled={layoutState.visible.length === 1 && layoutState.visible.includes(column.id)}
@@ -199,12 +199,12 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
                     </label>
                     <button type="button" onClick={() => moveBy(column.id, -1)} disabled={index === 0}
                       aria-label={`Move ${column.label} column earlier`}
-                      className="rounded p-1 text-[#5B6472] hover:bg-white disabled:opacity-30">
+                      className="rounded p-1 text-[var(--ink-muted)] hover:bg-white disabled:opacity-30">
                       <ChevronUp size={13} aria-hidden="true" />
                     </button>
                     <button type="button" onClick={() => moveBy(column.id, 1)} disabled={index === orderedColumns.length - 1}
                       aria-label={`Move ${column.label} column later`}
-                      className="rounded p-1 text-[#5B6472] hover:bg-white disabled:opacity-30">
+                      className="rounded p-1 text-[var(--ink-muted)] hover:bg-white disabled:opacity-30">
                       <ChevronDown size={13} aria-hidden="true" />
                     </button>
                   </li>
@@ -215,10 +215,10 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
         </div>
       </div>
       {preferenceWarning && <p role="status" className="text-[10px] text-[#805500]">{preferenceWarning}</p>}
-      <div className="overflow-hidden rounded-xl border border-[#E3E6EA]">
+      <div className="overflow-hidden rounded-xl border border-[var(--border)]">
         <div className="max-h-72 overflow-auto">
           <table className="w-full text-left text-xs" style={{ minWidth: `${Math.max(520, visibleColumns.length * 120)}px` }}>
-            <thead className="sticky top-0 bg-[#F6F7F8] text-[10px] uppercase tracking-wide text-[#5B6472]">
+            <thead className="sticky top-0 bg-[var(--canvas)] text-[10px] uppercase tracking-wide text-[var(--ink-muted)]">
               <tr>
                 {visibleColumns.map(column => (
                   <th key={column.id} scope="col" draggable
@@ -245,14 +245,14 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E6EA]">
+            <tbody className="divide-y divide-[var(--border)]">
               {displayedRows.map(row => (
                 <tr key={row.rowNumber} className="bg-white">
                   {visibleColumns.map(column => {
                     const value = column.value(row);
                     return (
                       <td key={column.id} title={typeof value === 'string' ? value : undefined}
-                        className="max-w-[240px] truncate px-3 py-2 text-[#5B6472]">
+                        className="max-w-[240px] truncate px-3 py-2 text-[var(--ink-muted)]">
                         {value}
                       </td>
                     );
@@ -260,13 +260,13 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
                 </tr>
               ))}
               {!displayedRows.length && (
-                <tr><td colSpan={Math.max(visibleColumns.length, 1)} className="px-3 py-6 text-center text-[#5B6472]">No lead rows found.</td></tr>
+                <tr><td colSpan={Math.max(visibleColumns.length, 1)} className="px-3 py-6 text-center text-[var(--ink-muted)]">No lead rows found.</td></tr>
               )}
             </tbody>
           </table>
         </div>
         {rows.length > previewLimit && (
-          <p className="border-t border-[#E3E6EA] bg-[#F6F7F8] px-3 py-2 text-[10px] text-[#5B6472]">
+          <p className="border-t border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-[10px] text-[var(--ink-muted)]">
             Showing the first {previewLimit} rows; counts include every row in the workbook.
           </p>
         )}

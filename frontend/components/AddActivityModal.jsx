@@ -207,23 +207,23 @@ export const AddActivityModal = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-[#FFFFFF] border border-[#E3E6EA] rounded-2xl max-w-2xl w-full p-6 md:p-8 space-y-6 shadow-xl text-xs md:text-sm text-[#12161C] max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-2xl w-full p-6 md:p-8 space-y-6 shadow-xl text-xs md:text-sm text-[var(--ink)] max-h-[90vh] overflow-y-auto no-scrollbar">
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-4">
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
           <div className="flex items-center gap-3">
-            <span className="p-2.5 bg-[#EFF6F9] text-[#1D4E63] border border-[#D8E8EF] rounded-xl">
+            <span className="p-2.5 bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl">
               <Calendar className="w-6 h-6" />
             </span>
             <div>
-              <h3 className="font-display text-base font-extrabold text-[#12161C]">Log Activity & Stage Qualification</h3>
-              <div className="text-xs text-[#5B6472] font-medium mt-0.5">
-                Target: <strong className="text-[#12161C]">{targetEntity.title || targetEntity.contactName || targetEntity.name}</strong>
+              <h3 className="font-display text-base font-extrabold text-[var(--ink)]">Log Activity & Stage Qualification</h3>
+              <div className="text-xs text-[var(--ink-muted)] font-medium mt-0.5">
+                Target: <strong className="text-[var(--ink)]">{targetEntity.title || targetEntity.contactName || targetEntity.name}</strong>
               </div>
             </div>
           </div>
 
-          <button onClick={onClose} className="p-1.5 text-[#5B6472] hover:text-[#12161C] rounded-lg hover:bg-[#F6F7F8]">
+          <button onClick={onClose} className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] rounded-lg hover:bg-[var(--canvas)]">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -233,11 +233,11 @@ export const AddActivityModal = ({
           {/* Activity Type */}
           <div>
             <div>
-              <label className="block text-[#12161C] font-bold mb-1.5 text-xs uppercase tracking-wider">Activity Type *</label>
+              <label className="block text-[var(--ink)] font-bold mb-1.5 text-xs uppercase tracking-wider">Activity Type *</label>
               <select
                 value={activityType}
                 onChange={(e) => setActivityType(e.target.value)}
-                className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 text-xs md:text-sm text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer font-semibold"
+                className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 text-xs md:text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer font-semibold"
               >
                 <option value="Call">Phone Call</option>
                 <option value="Meeting">Meeting / Product Demo</option>
@@ -249,9 +249,9 @@ export const AddActivityModal = ({
           </div>
 
           {/* STEP 1: Activity-Specific Connection & Engagement Toggle */}
-          <div className="bg-[#F6F7F8] border border-[#E3E6EA] p-4 rounded-2xl space-y-3">
+          <div className="bg-[var(--canvas)] border border-[var(--border)] p-4 rounded-2xl space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <label className="font-display font-bold text-xs uppercase tracking-wider text-[#12161C] flex items-center gap-2">
+              <label className="font-display font-bold text-xs uppercase tracking-wider text-[var(--ink)] flex items-center gap-2">
                 {isConnected ? <PhoneCall className="w-4 h-4 text-[#16A34A]" /> : <PhoneOff className="w-4 h-4 text-[#DC2626]" />}
                 <span>{connectionInfo.promptText} *</span>
               </label>
@@ -260,10 +260,10 @@ export const AddActivityModal = ({
                 <button
                   type="button"
                   onClick={() => setIsConnected(true)}
-                  className={`px-4 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all border ${
+                  className={`px-4 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-[transform,opacity] border ${
                     isConnected
                       ? 'bg-[#16A34A] text-white border-[#16A34A] shadow-2xs'
-                      : 'bg-[#FFFFFF] text-[#5B6472] hover:text-[#12161C] border-[#E3E6EA]'
+                      : 'bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] border-[var(--border)]'
                   }`}
                 >
                   <ThumbsUp className="w-3.5 h-3.5" />
@@ -273,10 +273,10 @@ export const AddActivityModal = ({
                 <button
                   type="button"
                   onClick={() => setIsConnected(false)}
-                  className={`px-4 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all border ${
+                  className={`px-4 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-[transform,opacity] border ${
                     !isConnected
                       ? 'bg-[#DC2626] text-white border-[#DC2626] shadow-2xs'
-                      : 'bg-[#FFFFFF] text-[#5B6472] hover:text-[#12161C] border-[#E3E6EA]'
+                      : 'bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] border-[var(--border)]'
                   }`}
                 >
                   <ThumbsDown className="w-3.5 h-3.5" />
@@ -297,15 +297,15 @@ export const AddActivityModal = ({
 
           {/* STEP 2: STAGE QUALIFICATION CHECKLIST (Shown when Connected = YES) */}
           {isConnected && (
-            <div className="space-y-3.5 bg-[#FAFCFD] border border-[#E3E6EA] p-4.5 rounded-2xl">
+            <div className="space-y-3.5 bg-[var(--surface-tint)] border border-[var(--border)] p-4.5 rounded-2xl">
               
               {/* Stage Transition Header Info */}
-              <div className="flex items-center justify-between border-b border-[#E3E6EA] pb-3 flex-wrap gap-2">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3 flex-wrap gap-2">
                 <div className="flex items-center gap-2 text-xs">
                   <ShieldCheck className="w-4 h-4 text-[#16A34A]" />
-                  <span className="font-bold text-[#12161C]">Stage Qualification Criteria:</span>
-                  <span className="font-mono text-[#5B6472]">
-                    {currentStageObj?.name} &rrarr; <strong className="text-[#12161C]">{nextStageObj?.name || 'Closed Won'}</strong>
+                  <span className="font-bold text-[var(--ink)]">Stage Qualification Criteria:</span>
+                  <span className="font-mono text-[var(--ink-muted)]">
+                    {currentStageObj?.name} &rrarr; <strong className="text-[var(--ink)]">{nextStageObj?.name || 'Closed Won'}</strong>
                   </span>
                 </div>
 
@@ -324,15 +324,15 @@ export const AddActivityModal = ({
                   return (
                     <div
                       key={idx}
-                      className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all ${
+                      className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-[transform,opacity] ${
                         isYes
                           ? 'bg-[#F0FDF4] border-[#BBF7D0]'
                           : isNo
                           ? 'bg-[#FEF2F2] border-[#FECACA]'
-                          : 'bg-[#FFFFFF] border-[#E3E6EA]'
+                          : 'bg-[var(--surface)] border-[var(--border)]'
                       }`}
                     >
-                      <span className="text-xs font-semibold text-[#12161C] flex-1">
+                      <span className="text-xs font-semibold text-[var(--ink)] flex-1">
                         {idx + 1}. {criterion} *
                       </span>
 
@@ -340,10 +340,10 @@ export const AddActivityModal = ({
                         <button
                           type="button"
                           onClick={() => handleToggleAnswer(criterion, true)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-[transform,opacity] ${
                             isYes
                               ? 'bg-[#16A34A] text-white shadow-2xs'
-                              : 'bg-[#F6F7F8] text-[#5B6472] hover:text-[#12161C] border border-[#E3E6EA]'
+                              : 'bg-[var(--canvas)] text-[var(--ink-muted)] hover:text-[var(--ink)] border border-[var(--border)]'
                           }`}
                         >
                           <ThumbsUp className="w-3.5 h-3.5" />
@@ -353,10 +353,10 @@ export const AddActivityModal = ({
                         <button
                           type="button"
                           onClick={() => handleToggleAnswer(criterion, false)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-[transform,opacity] ${
                             isNo
                               ? 'bg-[#DC2626] text-white shadow-2xs'
-                              : 'bg-[#F6F7F8] text-[#5B6472] hover:text-[#12161C] border border-[#E3E6EA]'
+                              : 'bg-[var(--canvas)] text-[var(--ink-muted)] hover:text-[var(--ink)] border border-[var(--border)]'
                           }`}
                         >
                           <ThumbsDown className="w-3.5 h-3.5" />
@@ -378,8 +378,8 @@ export const AddActivityModal = ({
                     </span>
                   </div>
                 ) : (
-                  <div className="p-3.5 bg-[#FEF8EC] border border-[#F5DDA9] rounded-xl text-[#965700] text-xs font-semibold flex items-center gap-2 shadow-2xs">
-                    <Clock className="w-4.5 h-4.5 text-[#965700] shrink-0 animate-pulse" />
+                  <div className="p-3.5 bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-xl text-[var(--warning)] text-xs font-semibold flex items-center gap-2 shadow-2xs">
+                    <Clock className="w-4.5 h-4.5 text-[var(--warning)] shrink-0 animate-pulse" />
                     <span>
                       <strong>100% Criteria Matched!</strong> Saving will submit a <strong>Manager/Admin Approval Request</strong> to advance stage to <strong>"{nextStageObj.name}"</strong>.
                     </span>
@@ -401,8 +401,8 @@ export const AddActivityModal = ({
 
           {/* Activity Description / Notes */}
           <div>
-            <label className="block text-[#12161C] font-bold mb-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-[#5B6472]" />
+            <label className="block text-[var(--ink)] font-bold mb-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-[var(--ink-muted)]" />
               <span>Activity Description / Conversation Notes *</span>
             </label>
             <textarea
@@ -411,14 +411,14 @@ export const AddActivityModal = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Enter interaction details, customer objections, or agreement terms..."
-              className="w-full bg-[#F6F7F8] border border-[#E3E6EA] rounded-xl p-3 text-xs md:text-sm text-[#12161C] focus:outline-none focus:border-[#1D4E63]"
+              className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 text-xs md:text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
 
           {/* AUTOMATIC FOLLOW-UP REMINDER SECTION */}
-          <div className="p-4 bg-[#F6F7F8] border border-[#E3E6EA] rounded-2xl space-y-3">
+          <div className="p-4 bg-[var(--canvas)] border border-[var(--border)] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <label className="font-bold text-xs text-[#12161C] flex items-center gap-2">
+              <label className="font-bold text-xs text-[var(--ink)] flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#A16207]" />
                 <span>Automatic Follow-Up Scheduling & Sales Rep Agenda</span>
               </label>
@@ -429,11 +429,11 @@ export const AddActivityModal = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
               <div>
-                <label className="block text-[#5B6472] font-semibold text-xs mb-1">Assign Follow-Up To Sales Rep *</label>
+                <label className="block text-[var(--ink-muted)] font-semibold text-xs mb-1">Assign Follow-Up To Sales Rep *</label>
                 <select
                   value={assignedOwnerId}
                   onChange={(e) => setAssignedOwnerId(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] cursor-pointer"
+                  className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                 >
                   {users.map(u => (
                     <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
@@ -442,23 +442,23 @@ export const AddActivityModal = ({
               </div>
 
               <div>
-                <label className="block text-[#5B6472] font-semibold text-xs mb-1">Follow-Up Due Date *</label>
+                <label className="block text-[var(--ink-muted)] font-semibold text-xs mb-1">Follow-Up Due Date *</label>
                 <input
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#E3E6EA] rounded-xl p-2.5 text-xs text-[#12161C] focus:outline-none focus:border-[#1D4E63] font-mono"
+                  className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                 />
               </div>
             </div>
           </div>
 
           {/* Modal Actions */}
-          <div className="pt-3 border-t border-[#E3E6EA] flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 bg-[#F6F7F8] hover:bg-[#EEF0F3] text-[#5B6472] font-semibold rounded-full text-xs border border-[#E3E6EA]"
+              className="px-5 py-2.5 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] font-semibold rounded-full text-xs border border-[var(--border)]"
             >
               Cancel
             </button>
@@ -466,7 +466,7 @@ export const AddActivityModal = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-7 py-2.5 bg-[#1D4E63] hover:bg-[#153B4B] text-white font-bold text-xs rounded-full shadow-2xs transition-colors flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-[#1D4E63]"
+              className="px-7 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-xs rounded-full shadow-2xs transition-colors flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
             >
               <Send className="w-4 h-4 text-white" />
               <span>{isSaving ? 'Saving…' : 'Save Activity & Process Flow'}</span>

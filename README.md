@@ -150,6 +150,10 @@ npm test
 
 # Run Playwright E2E test suite
 npm run test:e2e
+
+# Re-render landing story videos & WebP posters into public/landing/ (requires ffmpeg)
+npm run build
+npm run render:story
 ```
 
 ---
