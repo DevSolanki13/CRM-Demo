@@ -228,14 +228,14 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
               {fileName && <p className="mt-1 truncate text-[11px] font-medium text-[var(--primary)]">{fileName}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-within:outline-2 focus-within:outline-[var(--primary)]">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-within:outline-2 focus-within:outline-[var(--primary)]">
                 <Upload size={14} aria-hidden="true" />
                 Choose file
                 <input ref={inputRef} type="file" accept=".xlsx,.xls" aria-label="Choose an Excel workbook"
                   onChange={handleFile} disabled={busy} className="sr-only" />
               </label>
               <button type="button" onClick={handleDownloadTemplate} disabled={busy}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] disabled:opacity-50">
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] disabled:opacity-50">
                 <Download size={14} aria-hidden="true" />
                 {isDownloadingTemplate ? 'Preparing…' : 'Download template'}
               </button>
@@ -291,7 +291,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
               >
                 Import another workbook
               </button>
@@ -300,7 +300,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--border-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-40"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--border-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-40"
               >
                 Cancel
               </button>

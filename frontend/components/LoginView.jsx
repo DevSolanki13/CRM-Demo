@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
 import { BrandLogo } from './BrandLogo.jsx';
 
 const ACCESS_TIERS = [
@@ -8,12 +8,42 @@ const ACCESS_TIERS = [
   ['Sales Rep', 'Personal My Desk follow-ups, deals, and rebuy cycles'],
 ];
 
+function getInitialTheme() {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const stored = localStorage.getItem('crm.theme');
+    if (stored === 'dark' || stored === 'light') return stored;
+  } catch {
+    // Ignore storage errors
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function LoginView({ onLogin, onBack }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('crm.theme', next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   async function submit(event) {
     event.preventDefault();
@@ -34,16 +64,29 @@ export function LoginView({ onLogin, onBack }) {
   return (
     <main className="h-full overflow-y-auto flex items-center justify-center bg-[var(--canvas)] p-6">
       <div className="w-full max-w-4xl space-y-4">
-        {onBack && (
+        <div className="flex items-center justify-between gap-4">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back to home
+            </button>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
-            onClick={onBack}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors duration-150 cursor-pointer"
           >
-            <ArrowLeft size={14} aria-hidden="true" />
-            Back to home
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
-        )}
+        </div>
 
         <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
           {/* Left Context Panel */}

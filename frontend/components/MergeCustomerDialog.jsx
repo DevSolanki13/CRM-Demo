@@ -23,7 +23,7 @@ export function MergeCustomerDialog({ kind, records, initialTargetId, onClose, o
 
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
     <form role="dialog" aria-modal="true" aria-labelledby="merge-title" onSubmit={submit}
-      className="w-full max-w-lg space-y-5 rounded-2xl bg-white p-6 text-[var(--ink)] shadow-[0_8px_24px_rgba(18,22,28,0.12)]">
+      className="w-full max-w-lg space-y-5 rounded-2xl bg-[var(--surface)] p-6 text-[var(--ink)] shadow-[0_8px_24px_rgba(18,22,28,0.12)]">
       <div>
         <h2 id="merge-title" className="text-lg font-bold">Merge {kind.toLowerCase()} records</h2>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">Choose the record to keep. Deals, tasks, notes, and activity links move to it. The merge is recorded in the audit history.</p>

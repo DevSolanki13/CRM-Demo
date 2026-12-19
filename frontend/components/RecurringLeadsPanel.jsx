@@ -6,7 +6,7 @@ import { RecurringCycleDialog } from './RecurringCycleDialog.jsx';
 import { recurrenceLabel, CYCLE_OUTCOMES } from '../../shared/leadRecurrence.js';
 import { formatDate, getLocalDateInputValue, getRecurringLeadRenewalStatus } from '../utils/crmHelpers.js';
 
-const filterClass = 'min-h-9 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]';
+const filterClass = 'min-h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]';
 const views = [['All', 'All recurring'], ['overdue', 'Overdue'], ['today', 'Due today'], ['upcoming', 'Next 10 days'],
 ['overdue_followups', 'Overdue Follow-ups'], ['awaiting', 'Awaiting confirmation'], ['missing', 'Missing monthly update'], ['unassigned', 'Unassigned'], ['paused', 'Paused']];
 
@@ -39,7 +39,7 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
     {deleteError && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">{deleteError}</p>}
     {page.error && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">Could not load recurring leads. <button type="button" onClick={page.retry} className="font-semibold underline">Retry</button></p>}
     {!hideRecords && !page.loading && !page.error && !page.items.length && <div className="p-8 text-center shrink-0 bg-transparent"><Repeat className="mx-auto mb-2 text-[var(--primary)]" /><p className="text-sm font-semibold">No recurring leads match these filters.</p><p className="mt-1 text-sm text-[var(--ink-muted)]">Reset filters or add a recurring lead.</p></div>}
-    {!hideRecords && !!page.items.length && <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[var(--border)] bg-white">
+    {!hideRecords && !!page.items.length && <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[var(--border)] bg-[var(--surface)]">
       <table className="hidden w-full text-left text-xs md:table"><thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--canvas)] text-[10px] uppercase text-[var(--ink-muted)] shadow-xs"><tr>
         {['Lead name', 'Email / phone', 'Status', 'Assigned employee', 'Recurrence date', 'Next recurrence', 'Next follow-up', 'Last contacted', 'Actions'].map(label => <th scope="col" className={`px-3 py-2.5 font-semibold ${label === 'Actions' ? 'text-right' : ''}`} key={label}>{label}</th>)}
       </tr></thead><tbody className="divide-y divide-[var(--border)]">{page.items.map(lead => {
@@ -106,7 +106,7 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
         </li>;
       })}</ul>
     </div>}
-    {!hideRecords && <div className="shrink-0 border-x border-b border-[var(--border)] bg-white px-3"><RecordPagination page={page} label="recurring leads" /></div>}
+    {!hideRecords && <div className="shrink-0 border-x border-b border-[var(--border)] bg-[var(--surface)] px-3"><RecordPagination page={page} label="recurring leads" /></div>}
     {selected && <RecurringCycleDialog key={selected.id} lead={selected} currentUser={currentUser} onClose={() => setSelected(null)} onChanged={changed} />}
   </section>;
 }

@@ -166,7 +166,7 @@ export const ReportsView = ({
 
       </div>
 
-      <div className="bg-white border border-[var(--border)] rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-sm font-bold">Forecast for {forecastMonth}</h2>
           <p className="text-xs text-[var(--ink-muted)] mt-1">Open deals expected this month, weighted by their configured stage probability.</p>

@@ -131,12 +131,12 @@ export const Header = ({
       aria-label={theme === 'dark' ? 'Switch to light beige theme' : 'Switch to dark charcoal theme'}
       title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
     >
-      {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+      {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
     </button>
     <NotificationMenu onNavigate={onNavigateNotification} />
     <HeaderSearch onSelectResult={onSelectSearchResult} />
     {activeTab !== 'dashboard' && <details className="crm-account-menu">
-      <summary className="dashboard-icon-button" aria-label="Quick add new record menu"><Plus size={19} aria-hidden="true" /></summary>
+      <summary className="dashboard-icon-button" aria-label="Quick add new record menu"><Plus size={16} aria-hidden="true" /></summary>
       <div className="crm-account-dropdown">
         {[[UserPlus, 'New lead', 'lead'], [Briefcase, 'New deal', 'deal'], [UserCheck, 'New contact', 'contact']].map(([Icon, label, type]) =>
           <button type="button" key={type} onClick={event => { event.currentTarget.closest('details').removeAttribute('open'); onOpenQuickAction(type); }}><Icon size={16} aria-hidden="true" />{label}</button>)}

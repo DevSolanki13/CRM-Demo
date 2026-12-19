@@ -172,13 +172,13 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
         <div className="relative shrink-0">
           <button type="button" aria-expanded={menuOpen} aria-haspopup="dialog"
             onClick={() => setMenuOpen(open => !open)}
-            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
             <Settings2 size={14} aria-hidden="true" />
             Columns
           </button>
           {menuOpen && (
             <div role="dialog" aria-label="Customize preview columns"
-              className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-[var(--border)] bg-white p-3 shadow-[0_8px_24px_rgba(18,22,28,0.16)]">
+              className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[0_8px_24px_rgba(18,22,28,0.16)]">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-bold text-[var(--ink)]">Customize columns</h4>
                 <button type="button" onClick={resetLayout}
@@ -199,12 +199,12 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
                     </label>
                     <button type="button" onClick={() => moveBy(column.id, -1)} disabled={index === 0}
                       aria-label={`Move ${column.label} column earlier`}
-                      className="rounded p-1 text-[var(--ink-muted)] hover:bg-white disabled:opacity-30">
+                      className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface)] disabled:opacity-30">
                       <ChevronUp size={13} aria-hidden="true" />
                     </button>
                     <button type="button" onClick={() => moveBy(column.id, 1)} disabled={index === orderedColumns.length - 1}
                       aria-label={`Move ${column.label} column later`}
-                      className="rounded p-1 text-[var(--ink-muted)] hover:bg-white disabled:opacity-30">
+                      className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface)] disabled:opacity-30">
                       <ChevronDown size={13} aria-hidden="true" />
                     </button>
                   </li>
@@ -247,7 +247,7 @@ export function LeadImportPreviewTable({ importType, rows, result, previewLimit 
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {displayedRows.map(row => (
-                <tr key={row.rowNumber} className="bg-white">
+                <tr key={row.rowNumber} className="bg-[var(--surface)]">
                   {visibleColumns.map(column => {
                     const value = column.value(row);
                     return (

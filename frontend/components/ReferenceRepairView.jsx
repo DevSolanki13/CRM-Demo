@@ -31,7 +31,7 @@ export function ReferenceRepairView({ records, onResolved }) {
     finally { setBusyId(null); }
   }
 
-  return <section className="max-w-4xl rounded-xl border border-[var(--border)] bg-white p-6 space-y-5">
+  return <section className="max-w-4xl rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
     <div>
       <h2 className="text-lg font-bold">Repair historical links</h2>
       <p className="mt-1 text-sm text-[var(--ink-muted)]">These records refer to a missing customer record. Compare their history before choosing a replacement. The original ID stays in the reconciliation log.</p>

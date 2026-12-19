@@ -391,7 +391,7 @@ export const SettingsView = ({
           <div className="space-y-2">
             <label htmlFor="settings-pipeline" className="block font-semibold text-[var(--ink-muted)]">Pipeline</label>
             <select id="settings-pipeline" value={settingsPipelineId} onChange={event => setSettingsPipelineId(event.target.value)}
-              className="w-full rounded-xl border border-[#CBD2D8] bg-white p-2.5 text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
               {pipelines.map(pipeline => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}</option>)}
             </select>
           </div>
@@ -400,7 +400,7 @@ export const SettingsView = ({
             <label htmlFor="new-pipeline-name" className="sr-only">New pipeline name</label>
             <input id="new-pipeline-name" value={newPipelineName} onChange={event => setNewPipelineName(event.target.value)}
               placeholder="New pipeline name" maxLength={80}
-              className="flex-1 rounded-xl border border-[#CBD2D8] bg-white p-2.5 text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" />
+              className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" />
             <button type="submit" disabled={!newPipelineName.trim()}
               className="rounded-full bg-[var(--primary)] px-4 py-2 font-bold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
               Create pipeline
@@ -616,7 +616,7 @@ export const SettingsView = ({
 
       {/* Reset Demo Data Tab */}
       {activeTab === 'approvals' && (
-        <section className="bg-white border border-[var(--border)] rounded-xl p-5 sm:p-6 max-w-2xl space-y-5">
+        <section className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 sm:p-6 max-w-2xl space-y-5">
           <div>
             <h2 className="font-display text-lg font-bold">Manager approval rules</h2>
             <p className="text-sm text-[var(--ink-muted)] mt-1">Choose when a rep’s stage change needs review.</p>
@@ -669,7 +669,7 @@ export const SettingsView = ({
       )}
 
       {activeTab === 'forecast' && (
-        <section className="bg-white border border-[var(--border)] rounded-xl p-5 sm:p-6 max-w-3xl space-y-6">
+        <section className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 sm:p-6 max-w-3xl space-y-6">
           <div>
             <h2 className="font-display text-lg font-bold">Forecast &amp; sales targets</h2>
             <p className="text-sm text-[var(--ink-muted)] mt-1">Set the chance of closing at each stage and a monthly target for each rep.</p>

@@ -337,6 +337,18 @@ html, body {
   background: #3F3F46;
 }
 
+/* Keep browser-autofilled inputs dark in Dark Mode instead of Chrome's pale-blue highlight */
+:root[data-theme="dark"] input:-webkit-autofill,
+:root[data-theme="dark"] input:-webkit-autofill:hover,
+:root[data-theme="dark"] input:-webkit-autofill:focus,
+:root[data-theme="dark"] textarea:-webkit-autofill,
+:root[data-theme="dark"] select:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-tint) inset;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: var(--ink);
+}
+
 .custom-horizontal-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #CBD5E1 #F1F5F9;

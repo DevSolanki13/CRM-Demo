@@ -1,6 +1,6 @@
 import { getDefaultLeadRecurrenceDate, reminderOffsets } from '../../shared/leadRecurrence.js';
 
-const inputClass = 'mt-1 w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]';
+const inputClass = 'mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]';
 
 export function LeadScheduleFields({ value, onChange, existingSchedule = false }) {
   const set = patch => onChange({ ...value, ...patch });
@@ -26,7 +26,7 @@ export function LeadScheduleFields({ value, onChange, existingSchedule = false }
         onChange={event => set({ recurrenceInterval: event.target.value === '' ? '' : Number(event.target.value) })} />
     </label>}
     {frequency === 'monthly_dates' && <fieldset><legend>Days of the month — choose one or more</legend>
-      <div className="mt-2 grid grid-cols-7 gap-1.5">{Array.from({ length: 31 }, (_, index) => index + 1).map(day => <label key={day} className="flex min-h-10 items-center justify-center gap-1 rounded border border-[var(--primary-border)] bg-white text-xs">
+      <div className="mt-2 grid grid-cols-7 gap-1.5">{Array.from({ length: 31 }, (_, index) => index + 1).map(day => <label key={day} className="flex min-h-10 items-center justify-center gap-1 rounded border border-[var(--primary-border)] bg-[var(--surface)] text-xs">
         <input type="checkbox" checked={(value.recurrenceDays || []).includes(day)} onChange={event => set({ recurrenceDays: event.target.checked
           ? [...(value.recurrenceDays || []), day] : value.recurrenceDays.filter(item => item !== day) })} />{day}
       </label>)}</div><p className="mt-2 text-xs text-[var(--ink-muted)]">Dates beyond the end of a short month use its last day.</p>

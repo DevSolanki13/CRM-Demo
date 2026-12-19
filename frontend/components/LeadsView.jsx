@@ -674,35 +674,35 @@ export const LeadsView = ({
               <span className="sr-only">Search leads</span>
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
               <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search name, contact or company"
-                className="min-h-9 w-full rounded-md border border-[var(--border)] bg-white py-1.5 pl-9 pr-3 text-xs text-[var(--ink)] placeholder-[#8A929E] focus:border-[var(--primary)] focus:outline-none" />
+                className="min-h-9 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-9 pr-3 text-xs text-[var(--ink)] placeholder-[#8A929E] focus:border-[var(--primary)] focus:outline-none" />
             </label>
             <label className="sr-only" htmlFor="lead-source-filter">Lead source</label>
             <select id="lead-source-filter" aria-label="Lead source" value={selectedSource} onChange={e => setSelectedSource(e.target.value)}
-              className="min-h-9 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
+              className="min-h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
               <option value="All">Source: All</option><option value="Outbound">Source: Outbound</option><option value="Inbound">Source: Inbound</option>
               <option value="Website">Source: Website</option><option value="LinkedIn">Source: LinkedIn</option><option value="Trade Show">Source: Trade show</option>
             </select>
             <label className="sr-only" htmlFor="lead-owner-filter">Lead owner</label>
             <select id="lead-owner-filter" aria-label="Lead owner" value={selectedOwner} onChange={e => setSelectedOwner(e.target.value)}
-              className="min-h-9 max-w-40 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
+              className="min-h-9 max-w-40 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
               <option value="All">Owner: {currentUser.role === 'Sales Rep' ? 'Assigned to me' : 'All'}</option>
               {users.map(u => <option key={u.id} value={u.id}>Owner: {u.name}</option>)}
             </select>
             <label className="sr-only" htmlFor="lead-stage-filter">Pipeline stage</label>
             <select id="lead-stage-filter" aria-label="Pipeline stage" value={selectedStage} onChange={e => setSelectedStage(e.target.value)}
-              className="min-h-9 max-w-40 rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
+              className="min-h-9 max-w-40 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none">
               <option value="All">Stage: All</option>{stages.map(stg => <option key={stg.id} value={stg.id}>Stage: {stg.name}</option>)}
             </select>
             <details className="relative">
-              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-md border border-[var(--border)] bg-white px-2.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]">More filters{quickLeadFilter !== 'All' && <span className="ml-1 rounded bg-[var(--primary-subtle)] px-1.5 text-[10px] text-[var(--primary)]">1</span>}</summary>
-              <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-[var(--border)] bg-white p-3 shadow-lg">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]">More filters{quickLeadFilter !== 'All' && <span className="ml-1 rounded bg-[var(--primary-subtle)] px-1.5 text-[10px] text-[var(--primary)]">1</span>}</summary>
+              <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
                 <label className="block text-[11px] font-semibold text-[var(--ink-muted)]" htmlFor="lead-quick-filter">Lead status</label>
-                <select id="lead-quick-filter" value={quickLeadFilter} onChange={e => setQuickLeadFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-md border border-[var(--border)] bg-white px-2 text-xs">
+                <select id="lead-quick-filter" value={quickLeadFilter} onChange={e => setQuickLeadFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-xs">
                   <option value="All">All leads</option><option value="Outbound">Outbound leads</option><option value="Inbound">Inbound inquiries</option><option value="New">New, not contacted</option>
                 </select>
               </div>
             </details>
-            <div role="group" aria-label="Lead view" className="ml-auto inline-flex rounded-md border border-[var(--border)] bg-white p-0.5">
+            <div role="group" aria-label="Lead view" className="ml-auto inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5">
               <button type="button" aria-pressed={leadsView === 'list'} onClick={() => setLeadsView('list')}
                 className={`inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${leadsView === 'list' ? 'bg-[var(--primary-subtle)] text-[var(--primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                 <List size={15} aria-hidden="true" />List

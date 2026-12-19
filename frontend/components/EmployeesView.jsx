@@ -3,6 +3,8 @@ import {
   Users2, 
   Plus, 
   Edit3, 
+  LayoutGrid,
+  List,
   X 
 } from 'lucide-react';
 import { formatCurrency } from '../utils/crmHelpers.js';
@@ -35,8 +37,20 @@ export const EmployeesView = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [showInactiveUsers, setShowInactiveUsers] = useState(false);
+  const [viewMode, setViewMode] = useState('cards');
   const inactiveUserCount = users.filter(user => user.active === false).length;
   const visibleUsers = showInactiveUsers ? users : users.filter(user => user.active !== false);
+
+  const getMemberMetrics = (u) => {
+    const empLeads = leads.filter(l => l.ownerId === u.id);
+    const empDeals = deals.filter(d => d.ownerId === u.id);
+    const workload = ownerStats.find(row => row.id === u.id);
+    return {
+      leadsCount: workload?.leads ?? empLeads.length,
+      dealsCount: workload?.deals ?? empDeals.length,
+      pipelineValue: workload?.value ?? empDeals.reduce((sum, d) => sum + d.value, 0),
+    };
+  };
 
   const [formData, setFormData] = useState({
     name: '',
@@ -96,7 +110,39 @@ export const EmployeesView = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Member view mode"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-1"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              aria-pressed={viewMode === 'cards'}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                viewMode === 'cards'
+                  ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Cards</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-pressed={viewMode === 'list'}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>List</span>
+            </button>
+          </div>
           {inactiveUserCount > 0 && currentUser.role === 'Admin' && (
             <button type="button" onClick={() => setShowInactiveUsers(value => !value)}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
@@ -115,87 +161,153 @@ export const EmployeesView = ({
         </div>
       </div>
 
-      {/* Team Member Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {visibleUsers.map(u => {
-          const empLeads = leads.filter(l => l.ownerId === u.id);
-          const empDeals = deals.filter(d => d.ownerId === u.id);
-          const workload = ownerStats.find(row => row.id === u.id);
-          const totalDealVal = workload?.value ?? empDeals.reduce((sum, d) => sum + d.value, 0);
+      {/* Team Members: Card View (5 per row on xl+) or List View */}
+      {viewMode === 'cards' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {visibleUsers.map(u => {
+            const { leadsCount, dealsCount, pipelineValue } = getMemberMetrics(u);
 
-          return (
-            <div 
-              key={u.id}
-              className="bg-[var(--surface)] border border-[var(--border)] p-5 rounded-xl space-y-4 hover:border-[var(--primary)] transition-[transform,opacity] shadow-2xs flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div
-                      aria-label={`${u.name} initials avatar`}
-                      title={u.name}
-                      className="w-10 h-10 rounded-full ring-2 ring-[var(--border)] flex items-center justify-center text-xs font-bold text-[var(--primary)]"
-                      style={{ backgroundColor: getAvatarColor(u) }}
-                    >
-                      {getInitials(u.name)}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-display font-bold text-sm text-[var(--ink)]">{u.name}</h3>
-                        {u.active === false && <span className="rounded-full bg-[var(--canvas)] px-2 py-0.5 text-[9px] font-semibold text-[var(--ink-muted)]">Inactive</span>}
+            return (
+              <div 
+                key={u.id}
+                className="bg-[var(--surface)] border border-[var(--border)] p-4 rounded-xl space-y-4 hover:border-[var(--primary)] transition-colors shadow-2xs flex flex-col justify-between min-w-0"
+              >
+                <div className="space-y-3 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        aria-label={`${u.name} initials avatar`}
+                        title={u.name}
+                        className="w-9 h-9 shrink-0 rounded-full ring-2 ring-[var(--border)] flex items-center justify-center text-xs font-bold text-[#18181B]"
+                        style={{ backgroundColor: getAvatarColor(u) }}
+                      >
+                        {getInitials(u.name)}
                       </div>
-                      <div className="text-[11px] text-[var(--ink-muted)] font-mono">{u.email}</div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <h3 className="font-display font-bold text-sm text-[var(--ink)] truncate">{u.name}</h3>
+                          {u.active === false && <span className="shrink-0 rounded-full bg-[var(--canvas)] px-2 py-0.5 text-[9px] font-semibold text-[var(--ink-muted)]">Inactive</span>}
+                        </div>
+                        <div className="text-[11px] text-[var(--ink-muted)] font-mono truncate">{u.email}</div>
+                      </div>
                     </div>
-                  </div>
 
-                  {currentUser.role === 'Admin' && (
-                    <div className="flex items-center gap-1">
+                    {currentUser.role === 'Admin' && (
                       <button
                         onClick={() => handleOpenEdit(u)} aria-label={`Edit ${u.name}`}
-                        className="text-[var(--ink-muted)] hover:text-[var(--ink)] p-1.5 rounded-lg hover:bg-[var(--canvas)]"
+                        className="shrink-0 text-[var(--ink-muted)] hover:text-[var(--ink)] p-1.5 rounded-lg hover:bg-[var(--canvas)]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)]">
+                    <span className="text-[var(--ink-muted)] font-medium">Role:</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
+                      {u.role}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Workload Stats */}
+                <div className="bg-[var(--canvas)] p-3 rounded-xl border border-[var(--border)] space-y-2 text-xs font-mono">
+                  <div className="flex items-center justify-between text-[var(--ink-muted)]">
+                    <span>Assigned Leads:</span>
+                    <span className="font-bold text-[var(--ink)] tabular-nums">{leadsCount}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[var(--ink-muted)]">
+                    <span>Active Deals:</span>
+                    <span className="font-bold text-[var(--ink)] tabular-nums">{dealsCount}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[var(--ink-muted)] border-t border-[var(--border)] pt-2">
+                    <span>Pipeline Value:</span>
+                    <span className="font-extrabold text-[var(--success)] tabular-nums">{formatCurrency(pipelineValue)}</span>
+                  </div>
+                  {Number(u.monthlyTarget) > 0 && (
+                    <div className="flex items-center justify-between text-[var(--ink-muted)]">
+                      <span>Monthly Target:</span>
+                      <span className="font-bold text-[var(--primary-ink,var(--primary))] tabular-nums">{formatCurrency(u.monthlyTarget)}</span>
                     </div>
                   )}
                 </div>
-
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)]">
-                  <span className="text-[var(--ink-muted)] font-medium">Role:</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
-                    {u.role}
-                  </span>
-                </div>
-
               </div>
-
-              {/* Workload Stats */}
-              <div className="bg-[var(--canvas)] p-3.5 rounded-xl border border-[var(--border)] space-y-2 text-xs font-mono">
-                <div className="flex items-center justify-between text-[var(--ink-muted)]">
-                  <span>Assigned Leads:</span>
-                  <span className="font-bold text-[var(--ink)]">{workload?.leads ?? empLeads.length}</span>
-                </div>
-                <div className="flex items-center justify-between text-[var(--ink-muted)]">
-                  <span>Active Deals:</span>
-                  <span className="font-bold text-[var(--ink)]">{workload?.deals ?? empDeals.length}</span>
-                </div>
-                <div className="flex items-center justify-between text-[var(--ink-muted)] border-t border-[var(--border)] pt-2">
-                  <span>Pipeline Value:</span>
-                  <span className="font-extrabold text-[var(--success)]">{formatCurrency(totalDealVal)}</span>
-                </div>
-                {Number(u.monthlyTarget) > 0 && (
-                  <div className="flex items-center justify-between text-[var(--ink-muted)]">
-                    <span>Monthly Target:</span>
-                    <span className="font-bold text-[var(--primary)]">{formatCurrency(u.monthlyTarget)}</span>
-                  </div>
-                )}
-              </div>
-
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-2xs">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[11px] font-mono uppercase tracking-wider text-[var(--ink-muted)] bg-[var(--canvas)]">
+                <th className="py-3 px-4 font-semibold">Member</th>
+                <th className="py-3 px-4 font-semibold">Role</th>
+                <th className="py-3 px-4 font-semibold text-right">Assigned Leads</th>
+                <th className="py-3 px-4 font-semibold text-right">Active Deals</th>
+                <th className="py-3 px-4 font-semibold text-right">Pipeline Value</th>
+                {currentUser.role === 'Admin' && <th className="py-3 px-4 font-semibold text-right">Action</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+              {visibleUsers.map(u => {
+                const { leadsCount, dealsCount, pipelineValue } = getMemberMetrics(u);
+                return (
+                  <tr key={u.id} className="hover:bg-[var(--surface-tint)] transition-colors">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          aria-label={`${u.name} initials avatar`}
+                          className="w-8 h-8 shrink-0 rounded-full ring-1 ring-[var(--border)] flex items-center justify-center text-[11px] font-bold text-[#18181B]"
+                          style={{ backgroundColor: getAvatarColor(u) }}
+                        >
+                          {getInitials(u.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-display font-bold text-sm text-[var(--ink)]">{u.name}</span>
+                            {u.active === false && (
+                              <span className="rounded-full bg-[var(--canvas)] px-2 py-0.5 text-[9px] font-semibold text-[var(--ink-muted)]">
+                                Inactive
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[var(--ink-muted)] font-mono">{u.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-[var(--ink)] tabular-nums">
+                      {leadsCount}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-[var(--ink)] tabular-nums">
+                      {dealsCount}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-extrabold text-[var(--success)] tabular-nums">
+                      {formatCurrency(pipelineValue)}
+                    </td>
+                    {currentUser.role === 'Admin' && (
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          onClick={() => handleOpenEdit(u)}
+                          aria-label={`Edit ${u.name}`}
+                          className="inline-flex items-center gap-1 text-[var(--ink-muted)] hover:text-[var(--ink)] px-2 py-1 rounded-lg hover:bg-[var(--canvas)]"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Add / Edit Employee Modal */}
       {isModalOpen && (
