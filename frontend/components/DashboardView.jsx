@@ -1,8 +1,8 @@
 import { DashboardQueueSkeleton, DashboardActivitySkeleton } from './skeletons/DashboardSkeleton.jsx';
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, Archive, ArrowRight, CalendarClock, CheckCircle2, Clock,
-  Layers, Mail, Package, Phone, Plus, RefreshCw, RotateCcw, Settings,
+  AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock,
+  Layers, Mail, Package, Phone, Plus, RefreshCw, RotateCcw,
   ShieldCheck, Trophy, Users2, Wallet, XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -64,6 +64,8 @@ export const DashboardView = ({
 }) => {
   const { leads = [], deals = [], tasks = [], stages = [], pipelines = [], users = [], branding = {} } = state || {};
   const isManagerView = canManageTeam(currentUser);
+  const isAdminView = currentUser?.role === 'Admin';
+  const isCoordinatorView = isManagerView && !isAdminView;
   const summary = state?.overview || {}, counts = summary.queueCounts || {};
   const [activeQueueFilter, setActiveQueueFilter] = useUrlParamState('queueFilter', 'all', { pageKeyPrefix: 'queue' });
   const [activeViewMode, setActiveViewMode] = useUrlParamState('view', 'queue', { clearPagination: false });
@@ -102,10 +104,32 @@ export const DashboardView = ({
   const lostTotal = summary.lostCount ?? lostDeals.length;
   const winRate = wonTotal + lostTotal > 0 ? Math.round((wonTotal / (wonTotal + lostTotal)) * 100) : 0;
 
+  const nowDate = new Date();
+  const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+  const todayMonthPct = Math.round((nowDate.getDate() / Math.max(1, daysInMonth)) * 100);
+
   const repTarget = Number(currentUser.monthlyTarget) > 0 ? Number(currentUser.monthlyTarget) : 0;
   const repTargetProgress = repTarget > 0
-    ? { percent: (monthlyWonRevenue / repTarget) * 100, label: 'Target: ' + compactMoney(repTarget) }
+    ? { percent: (monthlyWonRevenue / repTarget) * 100, todayPct: todayMonthPct, label: 'Target: ' + compactMoney(repTarget) }
     : null;
+
+  const teamMonthlyTarget = Number(summary.monthlyTarget) > 0
+    ? Number(summary.monthlyTarget)
+    : users.filter(u => u.active !== false && u.role === 'Sales Rep').reduce((sum, u) => sum + (Number(u.monthlyTarget) || 0), 0);
+  const teamTargetProgress = teamMonthlyTarget > 0
+    ? { percent: (monthlyWonRevenue / teamMonthlyTarget) * 100, todayPct: todayMonthPct, label: 'Target: ' + compactMoney(teamMonthlyTarget) }
+    : null;
+  const atRiskDealsFallback = useMemo(() => {
+    const stale10 = getLocalDateInputValueAfterDays(-10);
+    const today = getLocalDateInputValue();
+    return activeDeals.filter(d =>
+      (d.lastActivityDate && d.lastActivityDate <= stale10) ||
+      Number(d.daysInStage || 0) >= 15 ||
+      (d.expectedCloseDate && d.expectedCloseDate < today)
+    );
+  }, [activeDeals]);
+  const atRiskCount = summary.atRiskCount ?? atRiskDealsFallback.length;
+  const totalAtRiskValue = summary.totalAtRiskValue ?? atRiskDealsFallback.reduce((s, d) => s + Number(d.value || 0), 0);
 
   const availablePipelines = useMemo(() => {
     const sales = pipelines.filter(p => p.id === 'pipeline-sales' || p.name?.toLowerCase() === 'sales');
@@ -122,6 +146,8 @@ export const DashboardView = ({
         stage,
         count: found?.count ?? matchingDeals.length,
         value: found?.value ?? matchingDeals.reduce((sum, d) => sum + Number(d.value || 0), 0),
+        avgDaysInStage: found?.avgDaysInStage ?? 0,
+        stuckCount: found?.stuckCount ?? matchingDeals.filter(d => d.status === 'Active' && Number(d.daysInStage || 0) > 7).length,
       };
     });
   }, [stages, pipelineId, visibleDeals, summary.stageTotals]);
@@ -311,42 +337,135 @@ export const DashboardView = ({
       </div>
     </div>
 
-    {currentUser.role === 'Admin' && (
-      <div className="dashboard-admin-strip" role="region" aria-label="Admin controls">
-        <span>Admin shortcuts</span>
-        <div className="dashboard-admin-links">
-          <button type="button" onClick={() => onNavigateTab('employees')}><Users2 size={15} aria-hidden="true" />Team &amp; targets</button>
-          <button type="button" onClick={() => onNavigateTab('settings')}><Settings size={15} aria-hidden="true" />Workspace settings</button>
-          <button type="button" onClick={() => onNavigateHref ? onNavigateHref('/leads/archived') : onNavigateTab('leads')}><Archive size={15} aria-hidden="true" />Archived leads</button>
-        </div>
-      </div>
-    )}
-
-    {isManagerView ? (
+    {isAdminView ? (
       <>
-        <div className="dashboard-metrics" aria-label="Team Pulse overview">
-          <MetricCard label="Team pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
-            context={activeDealCount + ' active opportunities · ' + sourceLabel} icon={Wallet} />
-          <MetricCard label="Won revenue (month)" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
-            context={monthlyWonCount + ' won this month · ' + winRate + '% win rate'} icon={Trophy} />
+        <div className="dashboard-metrics" aria-label="Admin Business Health overview">
+          <MetricCard label="Active pipeline" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
+            context={activeDealCount + ' active deals · ' + sourceLabel} icon={Wallet}
+            onClick={() => onNavigateTab('pipeline', pipelineId)} />
+          <MetricCard label="Won vs. monthly target" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
+            context={monthlyWonCount + ' won this month · ' + winRate + '% win rate'} icon={Trophy}
+            progress={teamTargetProgress} />
+          <MetricCard label="Deals at risk" value={atRiskCount > 0 ? compactMoney(totalAtRiskValue) : '₹0'}
+            title={money(totalAtRiskValue)}
+            context={atRiskCount > 0 ? `${atRiskCount} stalled (≥10d idle or past close)` : 'No stalled or past-due deals'}
+            icon={AlertTriangle} danger={atRiskCount > 0}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('stale'); }} />
+          <MetricCard label="Renewals due" value={(summary.renewalsDueCount || 0).toLocaleString()}
+            context={compactMoney(summary.renewalsDueValue || 0) + ' recurring pipeline'}
+            icon={RefreshCw}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('renewals'); }} />
+        </div>
+
+        <div className="dashboard-grid">
+          {renderQueuePanel('Governance & Escalations', 'Pending stage approvals and silent-deal alerts')}
+          <DashboardPanel title="Stage Conversion & Aging Funnel" description={'Conversion & days stuck · ' + sourceLabel} className="dashboard-pipeline"
+            action={<StatusBadge tone={winRate > 0 ? 'success' : 'info'}>{winRate}% win rate</StatusBadge>}>
+            {stageRows.length ? <ul className="dashboard-stage-list">
+              {stageRows.map(({ stage, count, value, avgDaysInStage, stuckCount }) => {
+                const pct = Math.round((count / totalFunnelCount) * 100);
+                return <li key={stage.id} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
+                  <span className="dashboard-stage-name flex items-center gap-1.5 min-w-0">
+                    <span className="truncate">{stage.name}</span>
+                    {stuckCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab('pipeline', pipelineId)}
+                        className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-[var(--warning-bg)] text-[var(--warning-text)] border border-[var(--warning-border)] hover:opacity-80 cursor-pointer"
+                      >
+                        {stuckCount} stuck &gt;7d
+                      </button>
+                    )}
+                  </span>
+                  <span className="dashboard-stage-track" aria-hidden="true"><span style={{ width: pct + '%', backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
+                  <strong>{count} ({pct}%){avgDaysInStage > 0 ? ` · ${avgDaysInStage}d` : ''}</strong>
+                </li>;
+              })}
+            </ul> : <DashboardEmptyState title="No pipeline stages yet" icon={Layers}>Your configured stages will appear here.</DashboardEmptyState>}
+            <div className="dashboard-panel-footer"><span>{availablePipelines[0]?.name || 'Sales'} pipeline</span><button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('reports')}>Deep analytics <ArrowRight size={16} aria-hidden="true" /></button></div>
+          </DashboardPanel>
+        </div>
+
+        <div className="dashboard-table-section">
+          <DashboardPanel title="Rep Attainment & 2-Day SLA Scorecard" description="Monthly won revenue vs target, follow-up SLA health, and recurring renewals"
+            action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('employees')}>Manage targets <ArrowRight size={15} aria-hidden="true" /></button>}>
+            {repPacingRows.length > 0 ? <div className="dashboard-table-wrap">
+              <table className="dashboard-pacing-table">
+                <thead>
+                  <tr>
+                    <th>Sales Rep</th>
+                    <th className="is-num">Assigned Leads</th>
+                    <th className="is-num">Open Deals</th>
+                    <th className="is-num">Won (Month) vs Target</th>
+                    <th className="is-num">2-Day SLA</th>
+                    <th className="is-num">Rebuys Due</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {repPacingRows.map(({ rep, stat }) => {
+                    const target = Number(rep.monthlyTarget ?? stat.monthlyTarget) || 0;
+                    const wonMonth = Number(stat.monthlyWonRevenue || 0);
+                    const pct = target > 0 ? Math.round((wonMonth / target) * 100) : null;
+                    const overdueCount = Number(stat.overdueCount || 0);
+                    const onTrackCount = Number(stat.slaOnTrackCount || 0);
+                    const slaTotal = onTrackCount + overdueCount;
+                    const slaPct = slaTotal > 0 ? Math.round((onTrackCount / slaTotal) * 100) : 100;
+                    const rebuysDue = Number(stat.rebuysDueCount || 0);
+                    return <tr key={rep.id}>
+                      <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}</strong><small>{rep.email}</small></div></div></td>
+                      <td className="is-num">{Number(stat.leads || 0).toLocaleString()}</td>
+                      <td className="is-num">{Number(stat.deals || 0).toLocaleString()} ({compactMoney(stat.value || 0)})</td>
+                      <td className="is-num">
+                        {compactMoney(wonMonth)}
+                        {target > 0 && <> / {compactMoney(target)} <StatusBadge tone={pct >= 100 ? 'success' : 'info'}>{pct}%</StatusBadge></>}
+                      </td>
+                      <td className="is-num"><StatusBadge tone={overdueCount > 0 ? (slaPct < 85 ? 'danger' : 'warning') : 'success'}>{slaPct}%{overdueCount > 0 ? ` · ${overdueCount} overdue` : ''}</StatusBadge></td>
+                      <td className="is-num">{rebuysDue > 0 ? rebuysDue + ' due' : '0'}</td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div> : <DashboardEmptyState title="No active sales reps yet" icon={Users2}>Add a Sales Rep in Team & workload to track pacing here.</DashboardEmptyState>}
+          </DashboardPanel>
+        </div>
+      </>
+    ) : isCoordinatorView ? (
+      <>
+        <div className="dashboard-metrics" aria-label="Coordinator Operations overview">
           <MetricCard label="Pending approvals" value={(counts.approval || 0).toLocaleString()}
-            context="Stage requests awaiting review" icon={ShieldCheck}
+            context="Stage requests awaiting sign-off" icon={ShieldCheck}
             onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('approvals'); }} />
           <MetricCard label="Overdue & no-movement" value={((counts.overdue || 0) + (summary.noMovementCount || 0)).toLocaleString()}
             context={(counts.overdue || 0) + ' overdue · ' + (summary.noMovementCount || 0) + ' no-movement'}
             icon={AlertTriangle} danger={(counts.overdue || 0) + (summary.noMovementCount || 0) > 0}
             onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('overdue'); }} />
+          <MetricCard label="Renewals due" value={(summary.renewalsDueCount || 0).toLocaleString()}
+            context={compactMoney(summary.renewalsDueValue || 0) + ' repeat cycle due'} icon={RefreshCw}
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('renewals'); }} />
+          <MetricCard label="Team pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
+            context={activeDealCount + ' active opportunities · ' + sourceLabel} icon={Wallet} />
         </div>
 
         <div className="dashboard-grid">
-          {renderQueuePanel('Approvals & Escalations', 'Verify rep stage checks and review overdue or stalled follow-ups')}
-          <DashboardPanel title="Stage Conversion Funnel" description={'Current stage distribution · ' + sourceLabel} className="dashboard-pipeline"
+          {renderQueuePanel('Coordinator Action Queue', 'Verify rep stage checks and clear overdue or stalled follow-ups')}
+          <DashboardPanel title="Stage Bottlenecks & Funnel" description={'Current stage distribution · ' + sourceLabel} className="dashboard-pipeline"
             action={<StatusBadge tone={winRate > 0 ? 'success' : 'info'}>{winRate}% win rate</StatusBadge>}>
             {stageRows.length ? <ul className="dashboard-stage-list">
-              {stageRows.map(({ stage, count, value }) => {
+              {stageRows.map(({ stage, count, value, stuckCount }) => {
                 const pct = Math.round((count / totalFunnelCount) * 100);
                 return <li key={stage.id} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
-                  <span className="dashboard-stage-name">{stage.name}</span>
+                  <span className="dashboard-stage-name flex items-center gap-1.5 min-w-0">
+                    <span className="truncate">{stage.name}</span>
+                    {stuckCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab('pipeline', pipelineId)}
+                        className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-[var(--warning-bg)] text-[var(--warning-text)] border border-[var(--warning-border)] hover:opacity-80 cursor-pointer"
+                      >
+                        {stuckCount} stuck &gt;7d
+                      </button>
+                    )}
+                  </span>
                   <span className="dashboard-stage-track" aria-hidden="true"><span style={{ width: pct + '%', backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
                   <strong>{count} ({pct}%)</strong>
                 </li>;
@@ -357,8 +476,8 @@ export const DashboardView = ({
         </div>
 
         <div className="dashboard-table-section">
-          <DashboardPanel title="Sales Rep Pacing & Rebuys" description="Track monthly won revenue vs target, follow-up discipline, and recurring customer renewals"
-            action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('employees')}>Manage targets <ArrowRight size={15} aria-hidden="true" /></button>}>
+          <DashboardPanel title="Rep Follow-Up SLA & Rebuy Queue" description="Monitor daily 2-day SLA compliance and due repeat orders across reps"
+            action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('tasks')}>Open tasks <ArrowRight size={15} aria-hidden="true" /></button>}>
             {repPacingRows.length > 0 ? <div className="dashboard-table-wrap">
               <table className="dashboard-pacing-table">
                 <thead>
@@ -366,33 +485,25 @@ export const DashboardView = ({
                     <th>Sales Rep</th>
                     <th className="is-num">Assigned Leads</th>
                     <th className="is-num">Open Deals</th>
-                    <th className="is-num">Won (Month) vs Target</th>
-                    <th className="is-num">Overdue</th>
+                    <th className="is-num">Overdue Tasks</th>
                     <th className="is-num">Rebuys Due</th>
                   </tr>
                 </thead>
                 <tbody>
                   {repPacingRows.map(({ rep, stat }) => {
-                    const target = Number(rep.monthlyTarget ?? stat.monthlyTarget) || 0;
-                    const wonMonth = Number(stat.monthlyWonRevenue || 0);
-                    const pct = target > 0 ? Math.round((wonMonth / target) * 100) : null;
                     const overdueCount = Number(stat.overdueCount || 0);
                     const rebuysDue = Number(stat.rebuysDueCount || 0);
                     return <tr key={rep.id}>
                       <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}</strong><small>{rep.email}</small></div></div></td>
                       <td className="is-num">{Number(stat.leads || 0).toLocaleString()}</td>
                       <td className="is-num">{Number(stat.deals || 0).toLocaleString()} ({compactMoney(stat.value || 0)})</td>
-                      <td className="is-num">
-                        {compactMoney(wonMonth)}
-                        {target > 0 && <> / {compactMoney(target)} <StatusBadge tone={pct >= 100 ? 'success' : 'info'}>{pct}%</StatusBadge></>}
-                      </td>
-                      <td className="is-num">{overdueCount > 0 ? <StatusBadge tone="danger">{overdueCount} overdue</StatusBadge> : '0'}</td>
+                      <td className="is-num">{overdueCount > 0 ? <StatusBadge tone="danger">{overdueCount} overdue</StatusBadge> : <StatusBadge tone="success">On track</StatusBadge>}</td>
                       <td className="is-num">{rebuysDue > 0 ? rebuysDue + ' due' : '0'}</td>
                     </tr>;
                   })}
                 </tbody>
               </table>
-            </div> : <DashboardEmptyState title="No active sales reps yet" icon={Users2}>Add a Sales Rep in Team Management to track pacing here.</DashboardEmptyState>}
+            </div> : <DashboardEmptyState title="No active sales reps yet" icon={Users2}>Add a Sales Rep in Team & workload to track SLA here.</DashboardEmptyState>}
           </DashboardPanel>
         </div>
       </>

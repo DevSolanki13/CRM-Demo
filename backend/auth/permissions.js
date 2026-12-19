@@ -4,7 +4,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { prisma } from '../prisma.js';
 
 const collections = { Company: 'companies', Contact: 'contacts', Lead: 'leads', Deal: 'deals', Task: 'tasks' };
-const managed = user => ['Admin', 'Manager'].includes(user.role);
+const managed = user => ['Admin', 'Coordinator', 'Manager'].includes(user.role);
 const ids = rows => new Set(rows.map(row => row.id));
 
 export function canReadEntity(state, type, id) {
@@ -97,8 +97,8 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
     (resource === 'stages' && write) || (resource === 'pipelines' && write) ||
     (resource === 'users' && write) || (recurringLeadImport && write);
   if (adminOnly && req.user.role !== 'Admin') fail(403, 'Administrator permission required');
-  if (nonRecurringLeadImport && write && !managed(req.user)) fail(403, 'Manager permission required');
-  if (((resource === 'stage-gate-checks' && ['approve', 'reject'].includes(action)) || (resource === 'deals' && id === 'check-renewals')) && !managed(req.user)) fail(403, 'Manager permission required');
+  if (nonRecurringLeadImport && write && !managed(req.user)) fail(403, 'Coordinator permission required');
+  if (((resource === 'stage-gate-checks' && ['approve', 'reject'].includes(action)) || (resource === 'deals' && id === 'check-renewals')) && !managed(req.user)) fail(403, 'Coordinator permission required');
 
   // Collection reads query only the requested collection. The timeline still
   // needs its related records to filter individual events for sales reps.
@@ -128,7 +128,7 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
     if ((recurringRecord || recurringRequest) && !['recurrence-update', 'recurrence-control', 'follow-ups', 'archive'].includes(action)) fail(403, 'Administrator permission required for recurring lead settings; use Update cycle to record an outcome');
   }
   if (action === 'merge' && ['companies', 'contacts'].includes(resource)) {
-    if (!managed(req.user)) fail(403, 'Manager permission required to merge customer records');
+    if (!managed(req.user)) fail(403, 'Coordinator permission required to merge customer records');
     await assertVisible(resourceType, req.body?.sourceId);
   }
   if (resource === 'companies' && id && write && !managed(req.user) && resourceRecord.ownerId !== req.user.id) fail(403, 'Only the company owner or a manager can change this company');

@@ -21,7 +21,7 @@ export async function saveActivityFollowUp(activity, followUp) {
     }
     const actor = await tx.user.findUnique({ where: { id: activity.authorId } });
     if (!actor?.active) fail('An active user is required.', 403);
-    const manager = ['Admin', 'Manager'].includes(actor.role);
+    const manager = ['Admin', 'Coordinator', 'Manager'].includes(actor.role);
     const owner = await tx.user.findUnique({ where: { id: manager ? followUp.ownerId : actor.id } });
     if (!owner?.active) fail('Choose an active follow-up owner.', 400);
 

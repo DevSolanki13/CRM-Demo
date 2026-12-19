@@ -15,7 +15,7 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
   const [selected, setSelected] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const today = getLocalDateInputValue();
-  const managed = ['Admin', 'Manager'].includes(currentUser.role);
+  const managed = ['Admin', 'Coordinator', 'Manager'].includes(currentUser.role);
   const changed = async () => { page.retry(); await onChanged?.(); };
   const archive = async lead => {
     if (!onArchive || !window.confirm(`Archive "${lead.title}"? Pending follow-ups will be cancelled and its history preserved.`)) return;

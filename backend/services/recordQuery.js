@@ -17,7 +17,7 @@ const col = name => Prisma.raw(`r."${name}"`);
 
 // Identifiers are fixed application constants. All user values are parameters.
 export function recordVisibility(resource, actor) {
-  if (['Admin', 'Manager'].includes(actor.role)) return Prisma.sql`TRUE`;
+  if (['Admin', 'Coordinator', 'Manager'].includes(actor.role)) return Prisma.sql`TRUE`;
   const companyAccess = alias => Prisma.sql`(${Prisma.raw(`${alias}."ownerId"`)} = ${actor.id}
     OR EXISTS (SELECT 1 FROM "Deal" vd WHERE vd."companyId" = ${Prisma.raw(`${alias}.id`)} AND vd."ownerId" = ${actor.id})
     OR EXISTS (SELECT 1 FROM "Contact" vc WHERE vc."companyId" = ${Prisma.raw(`${alias}.id`)} AND vc."ownerId" = ${actor.id}))`;

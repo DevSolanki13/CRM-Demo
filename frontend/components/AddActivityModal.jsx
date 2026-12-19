@@ -122,7 +122,7 @@ export const AddActivityModal = ({
     // 2) If call connected is YES & ALL criteria YES -> Advance stage to next stage!
     // 3) If call connected is YES & ANY criteria NO -> Stage remains same, status = 'Follow up' (Yellow), auto task created.
     
-    const isAdminOrManager = currentUser?.role === 'Admin' || currentUser?.role === 'Manager';
+    const isAdminOrManager = currentUser?.role === 'Admin' || ['Coordinator', 'Manager'].includes(currentUser?.role);
     let shouldAdvanceStage;
     let requiresManagerApproval;
     let newStatus;
@@ -143,7 +143,7 @@ export const AddActivityModal = ({
         shouldAdvanceStage = false;
         requiresManagerApproval = true;
         newStatus = 'Pending Review';
-        summaryNote = `100% Stage Gate criteria matched! Submitted stage advancement request to "${nextStageObj.name}" pending Manager/Admin approval.`;
+        summaryNote = `100% Stage Gate criteria matched! Submitted stage advancement request to "${nextStageObj.name}" pending Coordinator/Admin approval.`;
       }
     } else {
       shouldAdvanceStage = false;
@@ -370,7 +370,7 @@ export const AddActivityModal = ({
 
               {/* Dynamic Feedback Banner */}
               {allPassed && nextStageObj && (
-                (currentUser?.role === 'Admin' || currentUser?.role === 'Manager') ? (
+                (currentUser?.role === 'Admin' || ['Coordinator', 'Manager'].includes(currentUser?.role)) ? (
                   <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl text-[#15803D] text-xs font-semibold flex items-center gap-2 shadow-2xs">
                     <CheckCircle2 className="w-4.5 h-4.5 text-[#15803D] shrink-0" />
                     <span>
@@ -381,7 +381,7 @@ export const AddActivityModal = ({
                   <div className="p-3.5 bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-xl text-[var(--warning)] text-xs font-semibold flex items-center gap-2 shadow-2xs">
                     <Clock className="w-4.5 h-4.5 text-[var(--warning)] shrink-0 animate-pulse" />
                     <span>
-                      <strong>100% Criteria Matched!</strong> Saving will submit a <strong>Manager/Admin Approval Request</strong> to advance stage to <strong>"{nextStageObj.name}"</strong>.
+                      <strong>100% Criteria Matched!</strong> Saving will submit a <strong>Coordinator/Admin Approval Request</strong> to advance stage to <strong>"{nextStageObj.name}"</strong>.
                     </span>
                   </div>
                 )

@@ -109,7 +109,7 @@ export async function downloadAttachment(id, actor) {
 export async function deleteAttachment(id, actor) {
   const row = await accessibleAttachment(id, actor);
   await authorize(row.recordType, row.recordId, actor, true);
-  if (actor.id !== row.createdById && !['Admin', 'Manager'].includes(actor.role)) {
+  if (actor.id !== row.createdById && !['Admin', 'Coordinator', 'Manager'].includes(actor.role)) {
     fail('Only the uploader or a manager can remove this attachment.', 403);
   }
   await prisma.$transaction(async tx => {

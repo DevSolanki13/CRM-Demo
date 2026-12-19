@@ -212,7 +212,7 @@ export const CompaniesView = ({
 
                         <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
-                            {['Admin', 'Manager'].includes(currentUser?.role) && companies.length > 1 && <button
+                            {['Admin', 'Coordinator', 'Manager'].includes(currentUser?.role) && companies.length > 1 && <button
                               onClick={() => setMergeTargetId(comp.id)} aria-label={`Merge ${comp.name} with another company`}
                               className="px-2 py-1 text-[11px] font-semibold text-[var(--primary)] hover:underline">Merge</button>}
                             {canEditCompany(currentUser, comp) && <><button

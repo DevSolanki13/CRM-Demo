@@ -43,7 +43,7 @@ export const ReportsView = ({
     fetchReportSummary(selectedRep, month, selectedPipeline).then(data => { if (active) setSummary(data); })
       .catch(error => { if (active) setSummaryError(error.message || 'Could not load reports.'); });
     return () => { active = false; };
-  }, [selectedRep, selectedPipeline, month, state.deals, retryKey]);
+  }, [selectedRep, selectedPipeline, month, state.deals, state.leads, state.tasks, state.users, retryKey]);
 
   useEffect(() => {
     let active = true;
@@ -74,9 +74,14 @@ export const ReportsView = ({
 
   const { wonCount, lostCount, totalRevenue, winRate, avgDealSize,
     renewalDueCount, activeRebuyCount, rebuyRevenue, lostByStage, lostByReason, accountLTV,
-    accountCount, forecast, target, forecastMonth } = summary;
+    accountCount, forecast, target, forecastMonth,
+    monthlyRevenueSeries = [], repScorecard = [] } = summary;
 
   const maxLostStageVal = Math.max(...lostByStage.map(s => s.value), 1);
+  const maxMonthlyRevenue = Math.max(...monthlyRevenueSeries.map(m => m.totalRevenue || 0), 1);
+  const nowDate = new Date();
+  const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+  const todayMonthPct = Math.round((nowDate.getDate() / Math.max(1, daysInMonth)) * 100);
 
   return (
     <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
@@ -179,6 +184,135 @@ export const ReportsView = ({
         </div>
       </div>
 
+      {/* 6-MONTH NEW VS REPEAT REVENUE + REP ATTAINMENT SCORECARD */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl space-y-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+            <div>
+              <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-[var(--primary-ink,var(--primary))]" />
+                <span>New vs. Repeat Revenue (6 Months)</span>
+              </h2>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">Won deals split by new business vs. repeat rebuys</p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-[var(--ink-muted)]">
+              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--primary)]" />New</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--success)]" />Repeat</span>
+            </div>
+          </div>
+
+          {monthlyRevenueSeries.length > 0 ? (
+            <div className="grid grid-cols-6 items-end gap-3 pt-4 h-48">
+              {monthlyRevenueSeries.map(item => {
+                const newPct = Math.round(((item.newRevenue || 0) / maxMonthlyRevenue) * 100);
+                const rebuyPct = Math.round(((item.rebuyRevenue || 0) / maxMonthlyRevenue) * 100);
+                const hasData = item.totalRevenue > 0;
+                return (
+                  <div
+                    key={item.month}
+                    title={`${item.label}: New ${formatCurrency(item.newRevenue)} · Repeat ${formatCurrency(item.rebuyRevenue)}`}
+                    className="flex flex-col items-center h-full justify-end gap-2"
+                  >
+                    <span className="font-mono text-[10px] text-[var(--ink-muted)] tabular-nums truncate max-w-full">
+                      {hasData ? formatCurrency(item.totalRevenue) : '₹0'}
+                    </span>
+                    <div className="w-full max-w-[36px] flex-1 flex flex-col justify-end rounded-t-md overflow-hidden bg-[var(--canvas)] border border-[var(--border-subtle)]">
+                      {item.rebuyRevenue > 0 && (
+                        <div
+                          className="w-full bg-[var(--success)] transition-all duration-300"
+                          style={{ height: `${Math.max(6, rebuyPct)}%` }}
+                        />
+                      )}
+                      {item.newRevenue > 0 && (
+                        <div
+                          className="w-full bg-[var(--primary)] transition-all duration-300"
+                          style={{ height: `${Math.max(6, newPct)}%` }}
+                        />
+                      )}
+                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-[var(--ink-muted)]">{item.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="py-12 text-center text-xs text-[var(--ink-muted)]">No won revenue recorded in the last 6 months yet.</p>
+          )}
+        </div>
+
+        <div className="lg:col-span-7 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl space-y-4 shadow-2xs">
+          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+            <div>
+              <h2 className="font-display text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-[var(--primary-ink,var(--primary))]" />
+                <span>Rep Attainment &amp; 2-Day SLA Scorecard</span>
+              </h2>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">Won revenue vs. monthly target, repeat revenue, and follow-up SLA health</p>
+            </div>
+          </div>
+
+          {repScorecard.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-[var(--ink)]">
+                <thead className="bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)]">
+                  <tr>
+                    <th className="px-3 py-2.5">Sales Rep</th>
+                    <th className="px-3 py-2.5">Won vs. Target ({forecastMonth})</th>
+                    <th className="px-3 py-2.5 text-right">Repeat Rev</th>
+                    <th className="px-3 py-2.5 text-right">2-Day SLA</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {repScorecard.map(rep => {
+                    const pct = rep.target > 0 ? Math.min(100, Math.round((rep.wonValue / rep.target) * 100)) : 0;
+                    const slaTone = rep.slaOverdueCount > 0
+                      ? (rep.slaOnTrackPct < 85 ? 'bg-[var(--danger-bg)] text-[var(--danger-text)] border-[var(--danger-border)]' : 'bg-[var(--warning-bg)] text-[var(--warning-text)] border-[var(--warning-border)]')
+                      : 'bg-[var(--success-bg)] text-[var(--success-text)] border-[var(--success-border)]';
+                    return (
+                      <tr key={rep.id} className="hover:bg-[var(--canvas)]/60">
+                        <td className="px-3 py-3 font-semibold text-[var(--ink)]">
+                          <div>{rep.name}</div>
+                          <div className="text-[10px] font-mono text-[var(--ink-muted)]">{rep.email}</div>
+                        </td>
+                        <td className="px-3 py-3 min-w-[200px]">
+                          <div className="flex items-center justify-between font-mono text-[11px] mb-1 tabular-nums">
+                            <span className="font-bold">{formatCurrency(rep.wonValue)}</span>
+                            <span className="text-[var(--ink-muted)]">{rep.target > 0 ? `/ ${formatCurrency(rep.target)}` : 'No target'}</span>
+                          </div>
+                          {rep.target > 0 && (
+                            <div className="relative h-2 w-full rounded-full bg-[var(--canvas)] border border-[var(--border-subtle)]">
+                              <div
+                                className={`h-full rounded-full ${pct >= 100 ? 'bg-[var(--success)]' : 'bg-[var(--primary)]'}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                              <span
+                                title={`Today pace: ${todayMonthPct}%`}
+                                className="absolute top-[-2px] bottom-[-2px] w-[2px] bg-[var(--ink)]/55 rounded-full"
+                                style={{ left: `${Math.max(2, Math.min(98, todayMonthPct))}%` }}
+                              />
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-semibold text-[var(--success)] tabular-nums">
+                          {formatCurrency(rep.rebuyRevenue)}
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${slaTone}`}>
+                            {rep.slaOnTrackPct}%{rep.slaOverdueCount > 0 ? ` · ${rep.slaOverdueCount} overdue` : ''}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="py-12 text-center text-xs text-[var(--ink-muted)]">No active sales reps found for this filter.</p>
+          )}
+        </div>
+      </div>
+
       {/* ACCOUNT LIFETIME VALUE (LTV) LEADERBOARD */}
       <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl space-y-4 shadow-2xs">
         <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
@@ -211,7 +345,7 @@ export const ReportsView = ({
             <tbody className="divide-y divide-[var(--border)]">
               {accountLTV.slice(0, 6).map((acc, idx) => {
                 const tier = acc.wonTotal >= 80000
-                  ? { label: 'Key Enterprise', bg: 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]' }
+                  ? { label: 'Key Enterprise', bg: 'bg-[var(--success-bg)] text-[var(--success-text)] border-[var(--success-border)]' }
                   : acc.rebuyCount > 0
                     ? { label: 'High-Repeat Client', bg: 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-border)]' }
                     : { label: 'Standard Account', bg: 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]' };

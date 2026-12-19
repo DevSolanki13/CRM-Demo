@@ -4,7 +4,7 @@ import { BrandLogo } from './BrandLogo.jsx';
 
 const ACCESS_TIERS = [
   ['Admin', 'Full workspace configuration, team targets, and audit logs'],
-  ['Manager', 'Team Pulse conversion, rep pacing, and stage approvals'],
+  ['Coordinator', 'Team Pulse conversion, rep pacing, and stage approvals'],
   ['Sales Rep', 'Personal My Desk follow-ups, deals, and rebuy cycles'],
 ];
 

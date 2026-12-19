@@ -546,8 +546,8 @@ export const previewNonRecurringLeadImport = async rows =>
   getNonRecurringLeadImportPreview(rows);
 
 export const importNonRecurringLeads = async (rows, actor) => {
-  if (!['Admin', 'Manager'].includes(actor?.role)) {
-    throw Object.assign(new Error('Manager permission required.'), { statusCode: 403 });
+  if (!['Admin', 'Coordinator', 'Manager'].includes(actor?.role)) {
+    throw Object.assign(new Error('Coordinator permission required.'), { statusCode: 403 });
   }
   if (!Array.isArray(rows) || rows.length > maxRecurringLeadImportRows) {
     throw Object.assign(new Error(`Provide at most ${maxRecurringLeadImportRows} lead rows.`), { statusCode: 400 });

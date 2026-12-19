@@ -79,6 +79,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
   const today = getLocalDateString();
   const currentMonth = today.slice(0, 7);
   const dueSoonEnd = getLocalDateStringAfterDays(2);
+  const stale7 = getLocalDateStringAfterDays(-7);
   const stale = getLocalDateStringAfterDays(-10);
   const wonMonthCond = Prisma.sql`left(COALESCE(NULLIF(r."actualCloseDate", ''), NULLIF(r."updatedAt", ''), r."createdAt"), 7) = ${currentMonth}`;
   const [leadRows, dealRows, taskRows, activityRows, stageTotals, queues, ownerRows, noMovementRows] = await Promise.all([
@@ -130,7 +131,9 @@ export async function getWorkspaceSummary(actor, options = {}) {
       count(*) FILTER (WHERE status IN ('pending', 'overdue') AND "ownerId" = ${actor.id})::int AS "pendingTasksCount",
       count(*) FILTER (WHERE status IN ('pending', 'overdue') AND left("dueDate",10) <= ${today})::int AS "pendingTasksToday",
       count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND "ownerId" = ${actor.id} AND left("dueDate",10) BETWEEN ${today} AND ${dueSoonEnd})::int AS "dueSoonCount",
-      count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND "ownerId" = ${actor.id} AND left("dueDate",10) < ${today})::int AS "myOverdueCount"
+      count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND "ownerId" = ${actor.id} AND left("dueDate",10) < ${today})::int AS "myOverdueCount",
+      count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND left("dueDate",10) >= ${today})::int AS "slaOnTrackCount",
+      count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND left("dueDate",10) < ${today})::int AS "slaOverdueCount"
       FROM "Task" r WHERE ${recordVisibility('tasks', actor)} ${mockFilters.task}`),
     prisma.$queryRaw(Prisma.sql`SELECT count(*) FILTER (WHERE type = 'Outbound Call')::int AS "outboundCalls",
       count(*) FILTER (WHERE type = 'Outbound Email')::int AS "outboundEmails",
@@ -138,7 +141,11 @@ export async function getWorkspaceSummary(actor, options = {}) {
       FROM "Activity" r WHERE ${recordVisibility('activities', actor)} ${mockFilters.activity} AND left(COALESCE(timestamp,"createdAt"), 10) = ${today}`),
     prisma.$queryRaw(Prisma.sql`
       WITH deal_stages AS (
-        SELECT r."stageId", count(*)::int AS count, COALESCE(sum(r.value), 0)::float8 AS value
+        SELECT r."stageId",
+          count(*)::int AS count,
+          COALESCE(sum(r.value), 0)::float8 AS value,
+          COALESCE(ROUND(AVG(r."daysInStage") FILTER (WHERE r.status NOT IN ('Won', 'Lost'))), 0)::int AS "avgDaysInStage",
+          count(*) FILTER (WHERE r.status NOT IN ('Won', 'Lost') AND (r."daysInStage" > 7 OR r."lastActivityDate" <= ${stale7}))::int AS "stuckCount"
         FROM "Deal" r
         WHERE ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}
         GROUP BY r."stageId"
@@ -169,7 +176,9 @@ export async function getWorkspaceSummary(actor, options = {}) {
             ELSE 0
           END
         )::int AS count,
-        COALESCE(ds.value, 0)::float8 AS value
+        COALESCE(ds.value, 0)::float8 AS value,
+        COALESCE(ds."avgDaysInStage", 0)::int AS "avgDaysInStage",
+        COALESCE(ds."stuckCount", 0)::int AS "stuckCount"
       FROM "Stage" s
       CROSS JOIN recurring_counts rc
       LEFT JOIN deal_stages ds ON ds."stageId" = s.id`),
@@ -181,6 +190,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
       (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND status = 'Won' AND ${wonMonthCond} AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) AS "monthlyWonCount",
       (SELECT COALESCE(sum(value),0)::float8 FROM "Deal" r WHERE r."ownerId" = u.id AND status = 'Won' AND ${wonMonthCond} AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) AS "monthlyWonRevenue",
       (SELECT count(*)::int FROM "Task" r WHERE r."ownerId" = u.id AND r.status IN ('pending','overdue') AND r.type <> 'Approval' AND left(r."dueDate",10) < ${today} AND ${recordVisibility('tasks', actor)} ${mockFilters.task}) AS "overdueCount",
+      (SELECT count(*)::int FROM "Task" r WHERE r."ownerId" = u.id AND r.status IN ('pending','overdue') AND r.type <> 'Approval' AND left(r."dueDate",10) >= ${today} AND ${recordVisibility('tasks', actor)} ${mockFilters.task}) AS "slaOnTrackCount",
       (
         (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND (r.status = 'Renewal Due' OR EXISTS (SELECT 1 FROM "Stage" st WHERE st.id = r."stageId" AND st.category = 'Buy Again')) AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) +
         (SELECT count(*)::int FROM "Lead" r WHERE r."ownerId" = u.id AND r."isRecurring" = true AND r."archivedAt" IS NULL AND NOT r."recurrencePaused" AND (r."nextRecurrenceDate" <= ${today} OR r."nextFollowUpDate" <= ${today}) AND NOT EXISTS (SELECT 1 FROM "Deal" d WHERE d."leadId" = r.id) AND ${recordVisibility('leads', actor)} ${mockFilters.lead} ${leadSourceFilter})
@@ -198,6 +208,19 @@ export async function getWorkspaceSummary(actor, options = {}) {
   ]);
   const queueCounts = Object.fromEntries(queues.map(row => [row.kind, row.count]));
   queueCounts.all = queues.reduce((sum, row) => sum + row.count, 0);
+  const slaOnTrackCount = Number(taskRows[0]?.slaOnTrackCount || 0);
+  const slaOverdueCount = Number(taskRows[0]?.slaOverdueCount || 0);
+  const slaTotal = slaOnTrackCount + slaOverdueCount;
+  const slaHealth = {
+    onTrackCount: slaOnTrackCount,
+    overdueCount: slaOverdueCount,
+    onTrackPct: slaTotal > 0 ? Math.round((slaOnTrackCount / slaTotal) * 100) : 100,
+  };
+  const monthlyTarget = canManageTeam(actor)
+    ? ownerRows
+        .filter(u => u.active !== false && u.role === 'Sales Rep')
+        .reduce((sum, u) => sum + (Number(u.monthlyTarget) || 0), 0)
+    : Number(ownerRows.find(u => u.id === actor.id)?.monthlyTarget || 0);
   return {
     ...leadRows[0],
     ...dealRows[0],
@@ -207,6 +230,8 @@ export async function getWorkspaceSummary(actor, options = {}) {
     stageTotals,
     queueCounts,
     ownerStats: ownerRows,
+    slaHealth,
+    monthlyTarget,
     noMovementCount: noMovementRows.length,
     noMovementAlerts: noMovementRows,
   };

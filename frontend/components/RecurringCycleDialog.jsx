@@ -120,7 +120,7 @@ export function RecurringCycleDialog({ lead, currentUser, onClose, onChanged }) 
             </p>
             <button type="submit" disabled={busy} className="min-h-10 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Save update'}</button>
           </form>}
-        {['Admin', 'Manager'].includes(currentUser.role) && <details className="border-t border-[var(--border)] pt-4">
+        {['Admin', 'Coordinator', 'Manager'].includes(currentUser.role) && <details className="border-t border-[var(--border)] pt-4">
           <summary className="cursor-pointer text-sm font-semibold">Pause or resume reminders</summary>
           <fieldset className="mt-3 space-y-2">
             <p className="text-xs text-[var(--ink-muted)]">This changes the schedule only. It does not record a customer update.</p>

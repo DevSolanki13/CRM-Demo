@@ -18,7 +18,7 @@ export const decideApproval = async (id, reviewer, decision, reason, nextFollowU
   try {
   return await prisma.$transaction(async (tx) => {
     const actor = await tx.user.findUnique({ where: { id: reviewer.id } });
-    if (!actor?.active || !['Manager', 'Admin'].includes(actor.role)) {
+    if (!actor?.active || !['Coordinator', 'Admin', 'Manager'].includes(actor.role)) {
       throw fail('An active manager or administrator must decide this request.', 403);
     }
     // Lock the request before reading it. Competing reviewers then observe the committed decision.
@@ -206,7 +206,7 @@ export async function createApprovalRequestInTransaction(tx, input) {
       status: 'Pending Review', pendingGateCheck: check
     } });
     const reviewers = await tx.user.findMany({ where: {
-      active: true, role: { in: ['Manager', 'Admin'] }
+      active: true, role: { in: ['Coordinator', 'Admin', 'Manager'] }
     } });
     for (const reviewer of reviewers) {
       await tx.task.create({ data: {

@@ -36,8 +36,15 @@ export function MetricCard({ label, value, context, icon: Icon, danger = false, 
     <strong className="dashboard-metric-value tabular-nums" title={title}>{formatAnimatedMetric(value)}</strong>
     <span className="dashboard-metric-context">{context}</span>
     {progress && <div className="dashboard-metric-progress">
-      <div className="dashboard-metric-progress-track" aria-hidden="true">
+      <div className="dashboard-metric-progress-track relative" aria-hidden="true">
         <span className="dashboard-metric-progress-fill" style={{ width: pct + '%' }} />
+        {Number.isFinite(progress.todayPct) && (
+          <span
+            title={`Today pace: ${Math.round(progress.todayPct)}%`}
+            className="absolute top-[-2px] bottom-[-2px] w-[2px] bg-[var(--ink)]/55 rounded-full"
+            style={{ left: `${Math.max(2, Math.min(98, progress.todayPct))}%` }}
+          />
+        )}
       </div>
       <div className="dashboard-metric-progress-meta">
         <span>{progress.label}</span>

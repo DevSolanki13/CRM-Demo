@@ -106,7 +106,7 @@ export const EmployeesView = ({
             <span>Team & Workload Management</span>
           </h1>
           <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Admin team role assignments (Admin, Manager, Sales Rep) and workload distribution
+            Admin team role assignments (Admin, Coordinator, Sales Rep) and workload distribution
           </p>
         </div>
 
@@ -361,7 +361,7 @@ export const EmployeesView = ({
                   className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                 >
                   <option value="Sales Rep">Sales Rep</option>
-                  <option value="Manager">Manager</option>
+                  <option value="Coordinator">Coordinator</option>
                   <option value="Admin">Admin</option>
                 </select>
               </div>

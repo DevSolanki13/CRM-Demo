@@ -128,7 +128,7 @@ button.dashboard-metric:hover { border-color: var(--primary-border); background:
 .dashboard-metric-value { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: clamp(23px, 2vw, 28px); letter-spacing: -.03em; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dashboard-metric-context { color: var(--ink-muted); font-size: 11px; line-height: 18px; }
 .dashboard-metric-progress { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
-.dashboard-metric-progress-track { height: 7px; border-radius: 99px; background: var(--surface-muted); overflow: hidden; }
+.dashboard-metric-progress-track { position: relative; height: 7px; border-radius: 99px; background: var(--surface-muted); overflow: visible; }
 .dashboard-metric-progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
 .dashboard-metric-progress-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .dashboard-metric-icon { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex-shrink: 0; background: var(--primary-subtle); color: var(--primary-ink, var(--primary)); border-radius: 10px; }

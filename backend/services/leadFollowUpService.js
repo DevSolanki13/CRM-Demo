@@ -16,7 +16,7 @@ export function resolveLeadFollowUpDate(explicitDate) {
 
 async function notifyManagement(tx, { eventType, title, body, href, dedupePrefix }) {
   const recipients = await tx.user.findMany({
-    where: { active: true, role: { in: ['Admin', 'Manager'] } },
+    where: { active: true, role: { in: ['Admin', 'Coordinator', 'Manager'] } },
     select: { id: true },
   });
   for (const recipient of recipients) {

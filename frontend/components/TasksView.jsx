@@ -86,7 +86,7 @@ export const TasksView = ({
   });
 
   const todayStr = getLocalDateInputValue();
-  const isManagerOrAdmin = currentUser?.role === 'Admin' || currentUser?.role === 'Manager';
+  const isManagerOrAdmin = currentUser?.role === 'Admin' || ['Coordinator', 'Manager'].includes(currentUser?.role);
   const effectiveQueue = isManagerOrAdmin ? activeQueue : 'followups';
 
   const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';

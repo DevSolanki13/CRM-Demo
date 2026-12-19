@@ -612,7 +612,7 @@ export const LeadsView = ({
               <span>Delete Selected ({selectedLeadIds.length})</span>
             </button>
           )}
-          {leadSection === 'regular' && ['Admin', 'Manager'].includes(currentUser.role) && (
+          {leadSection === 'regular' && ['Admin', 'Coordinator', 'Manager'].includes(currentUser.role) && (
             <button
               type="button"
               onClick={() => setIsNonRecurringImportOpen(true)}

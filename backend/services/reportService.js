@@ -1,6 +1,20 @@
 import { prisma } from '../prisma.js';
 import { defaultStageProbability } from '../../frontend/utils/reportMetrics.js';
 import { isLostStage } from '../constants/stageConstants.js';
+import { getLocalDateString } from '../utils/dateUtils.js';
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function lastSixMonths(endMonth) {
+  const [y, m] = endMonth.split('-').map(Number);
+  const out = [];
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    out.push({ month: ym, label: MONTH_SHORT[d.getUTCMonth()] });
+  }
+  return out;
+}
 
 const invalid = message => Object.assign(new Error(message), { statusCode: 400 });
 const rebuyWhere = { OR: [{ isRebuy: true }, { parentDealId: { not: null } }] };
@@ -31,8 +45,11 @@ export async function getReportSummary(actor, { rep = 'All', pipeline = 'All', m
   const pipelineId = await scopedPipeline(pipeline);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) throw invalid('Use a valid report month.');
   const where = { ...(repId ? { ownerId: repId } : {}), ...(pipelineId ? { pipelineId } : {}) };
+  const months6 = lastSixMonths(month);
+  const monthKeys6 = months6.map(m => m.month);
+  const today = getLocalDateString();
   const [branding, stages, won, lost, activeRebuys, rebuyRevenue, renewalDueCount,
-    lostStages, forecastRows, reasonRows, accountRows] = await Promise.all([
+    lostStages, forecastRows, reasonRows, accountRows, monthlySeriesRows, repScoreRows] = await Promise.all([
     prisma.branding.findUnique({ where: { id: 'default' }, select: { customFields: true } }),
     prisma.stage.findMany({ where: pipelineId ? { pipelineId } : {}, orderBy: { order: 'asc' } }),
     prisma.deal.aggregate({ where: { ...where, status: 'Won' }, _count: { _all: true }, _sum: { value: true } }),
@@ -70,6 +87,38 @@ export async function getReportSummary(actor, { rep = 'All', pipeline = 'All', m
       FROM "Deal" WHERE (${repId}::text IS NULL OR "ownerId" = ${repId})
         AND (${pipelineId}::text IS NULL OR "pipelineId" = ${pipelineId})
       GROUP BY 1 ORDER BY "wonTotal" DESC LIMIT 6`,
+    prisma.$queryRaw`
+      SELECT
+        left(COALESCE(NULLIF("actualCloseDate", ''), NULLIF("updatedAt", ''), "createdAt"), 7) AS ym,
+        COALESCE(sum(value) FILTER (WHERE NOT ("isRebuy" OR "parentDealId" IS NOT NULL)), 0)::double precision AS "newRevenue",
+        COALESCE(sum(value) FILTER (WHERE "isRebuy" OR "parentDealId" IS NOT NULL), 0)::double precision AS "rebuyRevenue"
+      FROM "Deal"
+      WHERE status = 'Won'
+        AND (${repId}::text IS NULL OR "ownerId" = ${repId})
+        AND (${pipelineId}::text IS NULL OR "pipelineId" = ${pipelineId})
+        AND left(COALESCE(NULLIF("actualCloseDate", ''), NULLIF("updatedAt", ''), "createdAt"), 7) = ANY(${monthKeys6}::text[])
+      GROUP BY 1`,
+    prisma.$queryRaw`
+      SELECT u.id, u.name, u.email, u.role, u."monthlyTarget",
+        (SELECT COALESCE(sum(d.value), 0)::double precision FROM "Deal" d
+          WHERE d."ownerId" = u.id AND d.status = 'Won'
+            AND (${pipelineId}::text IS NULL OR d."pipelineId" = ${pipelineId})
+            AND left(COALESCE(NULLIF(d."actualCloseDate", ''), NULLIF(d."updatedAt", ''), d."createdAt"), 7) = ${month}) AS "wonValue",
+        (SELECT COALESCE(sum(d.value), 0)::double precision FROM "Deal" d
+          WHERE d."ownerId" = u.id AND d.status = 'Won'
+            AND (d."isRebuy" OR d."parentDealId" IS NOT NULL)
+            AND (${pipelineId}::text IS NULL OR d."pipelineId" = ${pipelineId})
+            AND left(COALESCE(NULLIF(d."actualCloseDate", ''), NULLIF(d."updatedAt", ''), d."createdAt"), 7) = ${month}) AS "rebuyRevenue",
+        (SELECT count(*)::int FROM "Task" t
+          WHERE t."ownerId" = u.id AND t.status IN ('pending', 'overdue') AND t.type <> 'Approval'
+            AND left(t."dueDate", 10) >= ${today}) AS "slaOnTrackCount",
+        (SELECT count(*)::int FROM "Task" t
+          WHERE t."ownerId" = u.id AND t.status IN ('pending', 'overdue') AND t.type <> 'Approval'
+            AND left(t."dueDate", 10) < ${today}) AS "slaOverdueCount"
+      FROM "User" u
+      WHERE u.active = true
+        AND (${repId}::text IS NULL AND u.role = 'Sales Rep' OR u.id = ${repId})
+      ORDER BY "wonValue" DESC, u.name ASC`,
   ]);
   const stageById = new Map(stages.map(stage => [stage.id, stage]));
   const lostGroups = new Map();
@@ -101,6 +150,29 @@ export async function getReportSummary(actor, { rep = 'All', pipeline = 'All', m
   const forecast = forecastRows.reduce((sum, row) => sum + number(row._sum.value) *
     Math.max(0, Math.min(100, number(probabilities[row.stageId]
       ?? defaultStageProbability(stages.find(stage => stage.id === row.stageId))))) / 100, 0);
+  const seriesMap = new Map(monthlySeriesRows.map(r => [r.ym, r]));
+  const monthlyRevenueSeries = months6.map(({ month: ym, label }) => {
+    const row = seriesMap.get(ym);
+    const newRev = number(row?.newRevenue);
+    const rebuyRev = number(row?.rebuyRevenue);
+    return { month: ym, label, newRevenue: newRev, rebuyRevenue: rebuyRev, totalRevenue: newRev + rebuyRev };
+  });
+  const repScorecard = repScoreRows.map(r => {
+    const onTrack = Number(r.slaOnTrackCount || 0);
+    const overdue = Number(r.slaOverdueCount || 0);
+    const total = onTrack + overdue;
+    return {
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      wonValue: number(r.wonValue),
+      target: number(targets[r.id]) || number(r.monthlyTarget),
+      rebuyRevenue: number(r.rebuyRevenue),
+      slaOnTrackCount: onTrack,
+      slaOverdueCount: overdue,
+      slaOnTrackPct: total > 0 ? Math.round((onTrack / total) * 100) : 100,
+    };
+  });
   const wonCount = won._count._all;
   const lostCount = lost._count._all;
   const totalRevenue = number(won._sum.value);
@@ -115,6 +187,8 @@ export async function getReportSummary(actor, { rep = 'All', pipeline = 'All', m
     forecast, target: repId ? number(targets[repId])
       : Object.values(targets).reduce((sum, amount) => sum + number(amount), 0),
     forecastMonth: month,
+    monthlyRevenueSeries,
+    repScorecard,
   };
 }
 

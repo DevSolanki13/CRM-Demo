@@ -4,7 +4,7 @@ import { getLocalDateString, localDateInTimeZone as resolveLocalDateInTimeZone }
 import { shiftDate, getNextLeadRecurrenceDate } from '../../shared/leadRecurrence.js';
 import { withRecurringLead, syncRecurringLead } from './leadRecurrenceService.js';
 
-const MANAGERS = ['Admin', 'Manager'];
+const MANAGERS = ['Admin', 'Coordinator', 'Manager'];
 const CLOSED_CYCLE_STATUSES = ['purchased', 'not_buying'];
 const FOLLOW_UP_STATUSES = ['pending', 'overdue'];
 const VALID_CURRENT_STATUSES = ['In Progress', 'On Hold', 'Customer Not Responding', 'Lost'];
@@ -630,7 +630,7 @@ export async function listNotifications(actor) {
 }
 
 export async function archiveRecurringLead(leadId, actor) {
-  if (!privileged(actor)) fail(403, 'Manager permission required to archive a recurring lead.');
+  if (!privileged(actor)) fail(403, 'Coordinator permission required to archive a recurring lead.');
   return withRecurringLead(leadId, actor, async (tx, lead) => {
     if (lead.archivedAt) return lead;
     const timestamp = new Date();

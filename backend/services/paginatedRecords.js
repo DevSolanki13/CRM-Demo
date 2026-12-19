@@ -75,7 +75,7 @@ export async function listRecordsPage(resource, actor, query = {}) {
   const table = Prisma.raw('"' + COLLECTIONS[resource][0] + '"');
   const { quick: _quick, queue: _queue, showCompleted: _completed, recurrenceView: _recurrenceView, ...facetQuery } = query;
   const facetFilters = recordFilters(resource, actor, facetQuery);
-  const managed = ['Admin', 'Manager'].includes(actor.role);
+  const managed = ['Admin', 'Coordinator', 'Manager'].includes(actor.role);
   const related = resource === 'leads' ? Prisma.sql`,
     (SELECT to_jsonb(d) FROM "Deal" d WHERE d."leadId" = r.id
       AND (${managed} OR d."ownerId" = ${actor.id}) ORDER BY d."isRebuy" ASC, d.id ASC LIMIT 1) AS "primaryDeal",

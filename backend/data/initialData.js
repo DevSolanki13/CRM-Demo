@@ -77,7 +77,7 @@ export const initialUsers = [
     id: 'u-2',
     name: 'Sarah Jenkins',
     email: 'sarah.j@salescrm.io',
-    role: 'Manager',
+    role: 'Coordinator',
     active: true,
     avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
   },

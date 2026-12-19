@@ -103,7 +103,7 @@ export const StageGateCheckModal = ({
   if (!isOpen || !deal) return null;
 
   const isDirectLost = isLostStage(targetStage);
-  const isReviewMode = deal.pendingGateCheck && (currentUser.role === 'Admin' || currentUser.role === 'Manager');
+  const isReviewMode = deal.pendingGateCheck && (currentUser.role === 'Admin' || ['Coordinator', 'Manager'].includes(currentUser.role));
   const isLostMode = isDirectLost || forceDirectLost || Object.values(answers).some(val => val === false);
   const totalCriteria = criteriaList.length;
   const answeredCount = Object.keys(answers).length;
@@ -163,7 +163,7 @@ export const StageGateCheckModal = ({
     }
 
     const outcome = allYesAnswers ? 'advanced' : 'lost';
-    const checkStatus = (['Admin', 'Manager'].includes(currentUser.role) || isDirectLost)
+    const checkStatus = (['Admin', 'Coordinator', 'Manager'].includes(currentUser.role) || isDirectLost)
       ? 'approved_and_executed' : 'pending_review';
 
     const checkData = {
@@ -562,7 +562,7 @@ export const StageGateCheckModal = ({
                         <XCircle className="w-4 h-4" />
                         <span>Submit & Move to Closed Lost</span>
                       </>
-                    ) : ['Admin', 'Manager'].includes(currentUser.role) ? (
+                    ) : ['Admin', 'Coordinator', 'Manager'].includes(currentUser.role) ? (
                       <>
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Execute Auto-Advance to {targetStage?.name}</span>
@@ -570,7 +570,7 @@ export const StageGateCheckModal = ({
                     ) : (
                       <>
                         <Clock className="w-4 h-4" />
-                        <span>Submit for Manager/Admin Review</span>
+                        <span>Submit for Coordinator/Admin Review</span>
                       </>
                     )}
                   </button>

@@ -231,7 +231,7 @@ export const transitionDealStage = async (dealId, payload) => {
         const allowedForward = allowedStageTargets(source, stages);
         const permitted = allowedForward.some(stage => stage.id === target.id);
         const isAdmin = user?.role === 'Admin';
-        const isManager = user?.role === 'Manager';
+        const isManager = ['Coordinator', 'Manager'].includes(user?.role);
         if (!permitted && !backward && (!isAdmin || !overrideReason?.trim() || target.id === source.id)) {
           throw Object.assign(new Error(`Invalid stage transition from "${source.name}" to "${target.name}". Allowed next stages: ${allowedForward.map(stage => stage.name).join(', ') || 'None'}`), { statusCode: 409 });
         }

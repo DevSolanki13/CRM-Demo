@@ -456,7 +456,7 @@ export const userSchema = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1),
   email: z.email(),
-  role: z.enum(['Sales Rep', 'Manager', 'Admin']),
+  role: z.enum(['Sales Rep', 'Coordinator', 'Manager', 'Admin']),
   active: z.boolean().optional(),
   avatarUrl: z.string().optional(),
   timeZone: z.string().trim().min(1).max(64).refine(value => {

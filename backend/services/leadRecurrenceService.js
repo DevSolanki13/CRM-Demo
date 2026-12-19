@@ -6,7 +6,7 @@ import { isTransactionConflict } from './transactionRetry.js';
 import { CLOSED_CYCLE_STATUSES, CYCLE_OUTCOMES, getNextLeadRecurrenceDate, reminderOffsets, shiftDate } from '../../shared/leadRecurrence.js';
 
 const fail = (statusCode, message) => { throw Object.assign(new Error(message), { statusCode }); };
-const privileged = actor => ['Admin', 'Manager'].includes(actor?.role);
+const privileged = actor => ['Admin', 'Coordinator', 'Manager'].includes(actor?.role);
 const activeWhere = { status: { notIn: CLOSED_CYCLE_STATUSES } };
 
 // Serialize schedule, ownership, outcome, and reminder changes for the same lead.

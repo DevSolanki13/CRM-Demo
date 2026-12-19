@@ -1,4 +1,4 @@
-const teamRoles = ['Admin', 'Manager'];
+const teamRoles = ['Admin', 'Coordinator', 'Manager'];
 const accountRoles = [...teamRoles, 'Sales Rep'];
 
 export const PAGE_ACCESS = {
