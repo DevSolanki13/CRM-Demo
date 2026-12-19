@@ -7,7 +7,7 @@ const CLEANUP_MODELS = [
   'activity',
   'note',
   'task',
-  'leadHistory',
+  // LeadHistory is append-only; skip deleting history rows in --cleanup.
   'recurringLeadFollowUp',
   'leadRecurrenceCycle',
   'deal',

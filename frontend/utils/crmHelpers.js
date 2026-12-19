@@ -52,26 +52,6 @@ export function getLocalDateInputValueAfterDays(days, date = new Date()) {
   return getLocalDateInputValue(value);
 }
 
-export function getDaysDifference(dateString) {
-  if (!dateString) return 0;
-  const target = parseDateValue(dateString).getTime();
-  const now = new Date().getTime();
-  const diffTime = target - now;
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-}
-
-export function canManageUsers(role) {
-  return role === 'Admin';
-}
-
-export function canManageSettings(role) {
-  return role === 'Admin';
-}
-
-export function canViewAllLeads(role) {
-  return role === 'Admin' || role === 'Manager';
-}
-
 export function filterByRole(items, currentUser) {
   if (!items) return [];
   if (currentUser.role === 'Admin' || currentUser.role === 'Manager') {
@@ -105,51 +85,6 @@ export function exportToCSV(filename, rows) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-}
-
-export function parseCSVText(csvText) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-  for (let index = 0; index < csvText.length; index += 1) {
-    const char = csvText[index];
-    if (char === '"') {
-      if (quoted && csvText[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else {
-        quoted = !quoted;
-      }
-    } else if (char === ',' && !quoted) {
-      row.push(field);
-      field = '';
-    } else if ((char === '\n' || char === '\r') && !quoted) {
-      if (char === '\r' && csvText[index + 1] === '\n') index += 1;
-      row.push(field);
-      if (row.some(value => value.trim() !== '')) rows.push(row);
-      row = [];
-      field = '';
-    } else {
-      field += char;
-    }
-  }
-  if (field.length || row.length) {
-    row.push(field);
-    if (row.some(value => value.trim() !== '')) rows.push(row);
-  }
-  if (rows.length < 2) return [];
-  const headers = rows[0].map(header => header.trim());
-  const result = [];
-  for (const values of rows.slice(1)) {
-    const obj = {};
-    headers.forEach((header, index) => {
-      obj[header] = values[index] || '';
-    });
-    result.push(obj);
-  }
-
-  return result;
 }
 
 export function getStageColor(stage = {}) {
@@ -596,94 +531,6 @@ export function getActivityConnectionInfo(activityType = 'Call') {
     noLabel: 'NO (Disconnected / Busy)',
     disconnectedNotice: 'Call disconnected. Stage will remain unchanged. Status will flip to "Follow up" (Yellow) and schedule a reminder task.',
     failedNotice: 'Call criteria incomplete. Stage will remain unchanged. Status will flip to "Follow up" (Yellow).'
-  };
-}
-
-export function getStatusBadgeStyle(status = '') {
-  const s = String(status || '').trim().toLowerCase();
-
-  // Converted lead status (Teal Accent)
-  if (s === 'converted') {
-    return {
-      bg: 'bg-[var(--primary-subtle)]',
-      text: 'text-[var(--primary)]',
-      border: 'border-[var(--primary-200)]',
-      badgeClass: 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-200)]'
-    };
-  }
-
-  // Working lead status (Soft Sky Blue)
-  if (s === 'working') {
-    return {
-      bg: 'bg-[#F0F9FF]',
-      text: 'text-[#0369A1]',
-      border: 'border-[#BAE6FD]',
-      badgeClass: 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
-    };
-  }
-
-  // Green / Success statuses
-  if (
-    s === 'won' ||
-    s === 'closed won' ||
-    s === 'qualified' ||
-    s === 'done' ||
-    s === 'approved' ||
-    s === 'approved_and_executed' ||
-    s === 'advanced'
-  ) {
-    return {
-      bg: 'bg-[#F0FDF4]',
-      text: 'text-[#15803D]',
-      border: 'border-[#BBF7D0]',
-      badgeClass: 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
-    };
-  }
-
-  // Red / Failure statuses
-  if (
-    s === 'lost' ||
-    s === 'closed lost' ||
-    s === 'unqualified' ||
-    s === 'rejected' ||
-    s === 'demoted' ||
-    s === 'overdue'
-  ) {
-    return {
-      bg: 'bg-[#FEF2F2]',
-      text: 'text-[#B91C1C]',
-      border: 'border-[#FECACA]',
-      badgeClass: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
-    };
-  }
-
-  // Yellow / Renewal / Follow up statuses
-  if (
-    s === 'buy again' ||
-    s === 'renewal due' ||
-    s === 'renewal' ||
-    s === 'buy renewal' ||
-    s === 'follow up' ||
-    s === 'follow-up' ||
-    s === 'followup' ||
-    s.includes('renewal') ||
-    s.includes('buy again') ||
-    s.includes('follow')
-  ) {
-    return {
-      bg: 'bg-[#FEFCE8]',
-      text: 'text-[#A16207]',
-      border: 'border-[#FEF08A]',
-      badgeClass: 'bg-[#FEFCE8] text-[#A16207] border-[#FEF08A]'
-    };
-  }
-
-  // Neutral / White statuses: New, Contacted, Active, Pending, Pending Review
-  return {
-    bg: 'bg-[var(--surface)]',
-    text: 'text-[var(--ink)]',
-    border: 'border-[var(--border)]',
-    badgeClass: 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)]'
   };
 }
 

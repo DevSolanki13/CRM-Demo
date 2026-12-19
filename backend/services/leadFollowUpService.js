@@ -191,7 +191,7 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
     // A Lead stays a Lead in New Lead and Contacted; it converts to a Deal only when moving past Contacted.
     if (!deal && lead && movesPastContacted) {
       const stages = await tx.stage.findMany({
-        where: { pipelineId: 'pipeline-sales' },
+        where: { pipelineId: targetStage.pipelineId || 'pipeline-sales' },
         orderBy: { order: 'asc' },
       });
       const sourceStage = stages.find((s) => semanticStageCode(s) === 'CONTACTED') || stages[0];

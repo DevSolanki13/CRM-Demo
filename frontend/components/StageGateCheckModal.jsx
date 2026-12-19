@@ -286,7 +286,7 @@ export const StageGateCheckModal = ({
           <div className="p-3.5 bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-xl text-[var(--warning)] flex items-start gap-3">
             <UserCheck className="w-4 h-4 text-[var(--warning)] shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <div className="font-display font-bold text-xs">Pending Manager / Admin Review</div>
+              <div className="font-display font-bold text-xs">Pending Coordinator / Admin Review</div>
               <p className="text-[11px] text-[var(--ink-muted)]">
                 Submitted by <strong>{deal.pendingGateCheck.submittedByName}</strong>. Review qualification criteria below.
               </p>

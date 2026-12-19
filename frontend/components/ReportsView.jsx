@@ -469,7 +469,7 @@ export const ReportsView = ({
               <span>Change history</span>
             </h2>
             <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-              Stage changes, manager decisions and repeat-order activity
+              Stage changes, coordinator decisions and repeat-order activity
             </p>
           </div>
 

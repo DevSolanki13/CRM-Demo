@@ -78,7 +78,6 @@ crmRouter.delete('/companies/:id', crmController.deleteCompany);
 crmRouter.post('/companies/:id/merge', validateBody(mergeCustomerSchema), crmController.mergeCompanies);
 
 // Contacts
-crmRouter.get('/contacts/duplicates', crmController.duplicateContacts);
 crmRouter.post('/contacts', validateBody(contactSchema), crmController.createContact);
 crmRouter.put('/contacts/:id', validateBody(updateContactSchema), crmController.updateContact);
 crmRouter.delete('/contacts/:id', crmController.deleteContact);
@@ -128,7 +127,6 @@ crmRouter.delete('/tasks/:id', crmController.deleteTask);
 // Notes & Activity Logs
 crmRouter.post('/notes', validateBody(noteSchema), crmController.createNote);
 crmRouter.post('/activities', validateBody(activitySchema), crmController.createActivity);
-crmRouter.delete('/activities/:id', crmController.deleteActivity);
 crmRouter.get('/attachments', crmController.getAttachments);
 crmRouter.post('/attachments', validateBody(attachmentSchema), crmController.uploadAttachment);
 crmRouter.get('/attachments/:id/download', crmController.downloadAttachment);

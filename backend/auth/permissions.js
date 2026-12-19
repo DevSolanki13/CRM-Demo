@@ -5,33 +5,10 @@ import { prisma } from '../prisma.js';
 
 const collections = { Company: 'companies', Contact: 'contacts', Lead: 'leads', Deal: 'deals', Task: 'tasks' };
 const managed = user => ['Admin', 'Coordinator', 'Manager'].includes(user.role);
-const ids = rows => new Set(rows.map(row => row.id));
 
 export function canReadEntity(state, type, id) {
   const collection = collections[type];
   return Boolean(collection && state[collection]?.some(row => row.id === id));
-}
-
-export function scopeState(state, user) {
-  if (managed(user)) return state;
-  const leads = state.leads.filter(row => row.ownerId === user.id);
-  const deals = state.deals.filter(row => row.ownerId === user.id);
-  const contacts = state.contacts.filter(row => row.ownerId === user.id);
-  const companyIds = new Set([...deals, ...contacts].map(row => row.companyId).filter(Boolean));
-  const companies = state.companies.filter(row => row.ownerId === user.id || companyIds.has(row.id));
-  const visible = { ...state, leads, deals, contacts, companies };
-  const tasks = state.tasks.filter(row => row.ownerId === user.id && (!row.linkedId || canReadEntity(visible, row.linkedType, row.linkedId)));
-  visible.tasks = tasks;
-  const related = row => row.linkedId ? canReadEntity(visible, row.linkedType, row.linkedId) : row.authorId === user.id;
-  const leadIds = ids(leads);
-  const dealIds = ids(deals);
-  return {
-    ...visible,
-    notes: state.notes.filter(related),
-    activities: state.activities.filter(related),
-    stageGateChecks: state.stageGateChecks.filter(row => dealIds.has(row.dealId) || leadIds.has(row.dealId)),
-    auditLogs: state.auditLogs.filter(row => canReadEntity(visible, row.entityType, row.entityId)),
-  };
 }
 
 const fail = (statusCode, message) => { throw Object.assign(new Error(message), { statusCode }); };

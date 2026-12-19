@@ -345,12 +345,23 @@ export const EmployeesView = ({
                   placeholder="elena@company.com"
                   className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] font-mono"
                 />
+                {formData.email.trim().length > 0 && (
+                  <p className={`mt-1 text-[11px] font-medium transition-colors ${/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim()) ? 'text-[var(--success)]' : 'text-[var(--warning-text)]'}`}>
+                    {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim()) ? '✓ Valid work email' : 'Enter a valid email address'}
+                  </p>
+                )}
               </div>
 
               <div>
                 <label className="block text-[var(--ink-muted)] font-semibold mb-1" htmlFor="member-password">Password (optional)</label>
-                <input id="member-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border p-2.5" />
-                <p className="mt-1 text-[var(--ink-muted)]">Admins can add accounts now. Password login will be available when the login page is added.</p>
+                <input id="member-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]" />
+                {(formData.password || '').length > 0 ? (
+                  <p className={`mt-1 text-[11px] font-medium transition-colors ${(formData.password || '').length >= 6 ? 'text-[var(--success)]' : 'text-[var(--warning-text)]'}`}>
+                    {(formData.password || '').length >= 6 ? '✓ 6+ characters ready' : `Add ${6 - (formData.password || '').length} more character(s)`}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[var(--ink-muted)]">Set a 6+ character password if this member will sign in directly.</p>
+                )}
               </div>
 
               <div>

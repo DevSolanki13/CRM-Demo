@@ -618,7 +618,7 @@ export const SettingsView = ({
       {activeTab === 'approvals' && (
         <section className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 sm:p-6 max-w-2xl space-y-5">
           <div>
-            <h2 className="font-display text-lg font-bold">Manager approval rules</h2>
+            <h2 className="font-display text-lg font-bold">Coordinator approval rules</h2>
             <p className="text-sm text-[var(--ink-muted)] mt-1">Choose when a rep’s stage change needs review.</p>
           </div>
           <label className="flex items-start gap-3 text-sm">
@@ -660,7 +660,7 @@ export const SettingsView = ({
               ))}
             </div>
           )}
-          <p className="text-xs text-[var(--ink-muted)]">Existing review requests remain pending until a manager decides them.</p>
+          <p className="text-xs text-[var(--ink-muted)]">Existing review requests remain pending until a coordinator decides them.</p>
           <button type="button" onClick={handleSaveApprovalPolicy}
             className="rounded-lg bg-[var(--primary)] text-white px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
             Save approval rules

@@ -10,6 +10,7 @@ import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
 import { RecordPagination } from './RecordPagination.jsx';
 import { Avatar, DashboardEmptyState, DashboardPanel, MetricCard, StatusBadge } from './DashboardPrimitives.jsx';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
 import {
   formatCurrency, formatDate, getLocalDateInputValue,
   getLocalDateInputValueAfterDays, isMockDeal, isMockTask, isMockActivity,
@@ -72,6 +73,8 @@ export const DashboardView = ({
   const [busyActions, setBusyActions] = useState(new Set());
   const [checkingRenewals, setCheckingRenewals] = useState(false);
   const actionLocks = useRef(new Set());
+  const sourceTabsRef = useRef(null);
+  const sourceTabBox = useSlidingIndicator(sourceTabsRef, dashboardSource);
   const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
   const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, limit: 5, showMockData: String(showMockData) }, revision, true, 'queue');
   const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 5, showMockData: String(showMockData) }, revision, activeViewMode === 'activity', 'activity');
@@ -318,7 +321,17 @@ export const DashboardView = ({
       </div>
       <div className="dashboard-welcome-actions">
         {isManagerView && onChangeDashboardSource && (
-          <div className="dashboard-source-switch" role="group" aria-label="Filter metrics by lead source">
+          <div ref={sourceTabsRef} className="dashboard-source-switch" role="group" aria-label="Filter metrics by lead source">
+            {sourceTabBox.ready && (
+              <span
+                aria-hidden="true"
+                className="dashboard-source-indicator"
+                style={{
+                  width: `${sourceTabBox.width}px`,
+                  transform: `translateX(${sourceTabBox.left}px)`,
+                }}
+              />
+            )}
             {SOURCE_OPTIONS.map(([key, label]) => (
               <button key={key} type="button" aria-pressed={dashboardSource === key} onClick={() => onChangeDashboardSource(key)}>
                 {label}
@@ -329,11 +342,11 @@ export const DashboardView = ({
         {isManagerView && (
           <button type="button" className="crm-button crm-button--secondary" onClick={checkRenewals}
             disabled={checkingRenewals || !onTriggerRenewalCheck} title="Check recurring order cycles">
-            <RefreshCw size={17} aria-busy={checkingRenewals} aria-hidden="true" />
+            <RefreshCw size={14} aria-busy={checkingRenewals} aria-hidden="true" />
             {checkingRenewals ? 'Checking…' : 'Renewal cycle'}
           </button>
         )}
-        <button type="button" className="crm-button crm-button--primary" onClick={onOpenLeadModal}><Plus size={18} aria-hidden="true" />Add lead</button>
+        <button type="button" className="crm-button crm-button--primary" onClick={onOpenLeadModal}><Plus size={15} aria-hidden="true" />Add lead</button>
       </div>
     </div>
 

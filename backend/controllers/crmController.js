@@ -45,7 +45,7 @@ export const getReadiness = asyncHandler(async (_req, res) => {
     res.status(503).json({
       status: 'unavailable',
       database: 'unavailable',
-      error: error.message || 'Database connection failed'
+      error: 'Database connection failed'
     });
   }
 });
@@ -121,10 +121,6 @@ export const updateBranding = asyncHandler(async (req, res) => {
 });
 
 // Companies
-export const getCompanies = asyncHandler(async (req, res) => {
-  res.json(req.crmState.companies);
-});
-
 export const createCompany = asyncHandler(async (req, res) => {
   const newComp = await companyService.createCompany(req.body);
   res.status(201).json(newComp);
@@ -149,14 +145,6 @@ export const mergeCompanies = asyncHandler(async (req, res) => {
 });
 
 // Contacts
-export const getContacts = asyncHandler(async (req, res) => {
-  res.json(req.crmState.contacts);
-});
-
-export const duplicateContacts = asyncHandler(async (req, res) => {
-  res.json(customerMergeService.duplicateContactGroups(req.crmState.contacts));
-});
-
 export const createContact = asyncHandler(async (req, res) => {
   const newContact = await contactService.createContact(req.body);
   res.status(201).json(newContact);
@@ -187,10 +175,6 @@ export const importContacts = asyncHandler(async (req, res) => {
 });
 
 // Leads
-export const getLeads = asyncHandler(async (req, res) => {
-  res.json(req.crmState.leads);
-});
-
 export const getLeadRecurrence = asyncHandler(async (req, res) => {
   const service = await import('../services/leadRecurrenceService.js');
   res.json(await service.getRecurringLeadHistory(req.params.id, req.user));
@@ -283,10 +267,6 @@ export const updateStage = asyncHandler(async (req, res) => {
 });
 
 // Deals
-export const getDeals = asyncHandler(async (req, res) => {
-  res.json(req.crmState.deals);
-});
-
 export const createDeal = asyncHandler(async (req, res) => {
   const newDeal = await dealService.createDeal(req.body);
   res.status(201).json(newDeal);
@@ -329,8 +309,8 @@ export const checkRenewals = asyncHandler(async (_req, res) => {
   res.json({ success: result.failures.length === 0, ...result });
 });
 
-export const getPipelines = asyncHandler(async (_req, res) => {
-  res.json(await pipelineService.listPipelines());
+export const getPipelines = asyncHandler(async (req, res) => {
+  res.json(req.crmState.pipelines);
 });
 
 export const createPipeline = asyncHandler(async (req, res) => {
@@ -341,16 +321,7 @@ export const updatePipeline = asyncHandler(async (req, res) => {
   res.json(await pipelineService.updatePipeline(req.params.id, req.body));
 });
 
-// Audit Logs
-export const getAuditLogs = asyncHandler(async (req, res) => {
-  res.json(req.crmState.auditLogs);
-});
-
 // Tasks
-export const getTasks = asyncHandler(async (req, res) => {
-  res.json(req.crmState.tasks);
-});
-
 export const createTask = asyncHandler(async (req, res) => {
   const newTask = await taskService.createTask(req.body);
   res.status(201).json(newTask);
@@ -373,27 +344,14 @@ export const deleteTask = asyncHandler(async (req, res) => {
 });
 
 // Notes & Activities
-export const getNotes = asyncHandler(async (req, res) => {
-  res.json(req.crmState.notes);
-});
-
 export const createNote = asyncHandler(async (req, res) => {
   const newNote = await activityNoteService.createNote({ ...req.body, authorId: req.user.id, authorName: req.user.name });
   res.status(201).json(newNote);
 });
 
-export const getActivities = asyncHandler(async (req, res) => {
-  res.json(req.crmState.activities);
-});
-
 export const createActivity = asyncHandler(async (req, res) => {
   const newActivity = await activityNoteService.createActivity({ ...req.body, authorId: req.user.id, authorName: req.user.name, performedByName: req.user.name });
   res.status(201).json(newActivity);
-});
-
-export const deleteActivity = asyncHandler(async (req, res) => {
-  const success = await activityNoteService.deleteActivity(req.params.id);
-  res.json({ success });
 });
 
 // Users
@@ -416,10 +374,6 @@ export const updateUser = asyncHandler(async (req, res) => {
 });
 
 // Stage Gate Checks
-export const getStageGateChecks = asyncHandler(async (req, res) => {
-  res.json(req.crmState.stageGateChecks);
-});
-
 export const createStageGateCheck = asyncHandler(async (req, res) => {
   const result = await stageGateService.createStageGateCheck({
     ...req.body,

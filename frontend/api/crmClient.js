@@ -408,12 +408,6 @@ export async function triggerRenewalAutomation() {
   return res.json();
 }
 
-export async function fetchAuditLogs() {
-  const res = await apiFetch(`${BASE_URL}/audit-logs`);
-  if (!res.ok) throw new Error('Failed to load audit logs');
-  return res.json();
-}
-
 // Tasks
 export async function createTask(task) {
   const res = await apiFetch(`${BASE_URL}/tasks`, {
@@ -491,11 +485,6 @@ export async function updateUser(id, user) {
 }
 
 // Stage Gate Checks
-export async function fetchStageGateChecks() {
-  const res = await apiFetch(`${BASE_URL}/stage-gate-checks`);
-  return res.json();
-}
-
 export async function createStageGateCheck(check) {
   const res = await apiFetch(`${BASE_URL}/stage-gate-checks`, {
     method: 'POST',

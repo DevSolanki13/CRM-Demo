@@ -3,7 +3,8 @@ import { useRecordsPage } from '../hooks/useRecordsPage.js';
 import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
 import { RecordPagination } from './RecordPagination.jsx';
-import React, { useState, useMemo } from 'react';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   CheckSquare, 
   Plus, 
@@ -88,6 +89,8 @@ export const TasksView = ({
   const todayStr = getLocalDateInputValue();
   const isManagerOrAdmin = currentUser?.role === 'Admin' || ['Coordinator', 'Manager'].includes(currentUser?.role);
   const effectiveQueue = isManagerOrAdmin ? activeQueue : 'followups';
+  const queueTabsRef = useRef(null);
+  const queueTabBox = useSlidingIndicator(queueTabsRef, effectiveQueue);
 
   const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
   const [searchQuery, setSearchQuery] = useUrlParamState('q', '', { replace: true });
@@ -358,7 +361,7 @@ export const TasksView = ({
             <span>Tasks & Approvals Command Center</span>
           </h1>
           <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Daily rep follow-up queue and manager stage-gate qualification reviews
+            Daily rep follow-up queue and coordinator stage-gate qualification reviews
           </p>
         </div>
 
@@ -376,23 +379,33 @@ export const TasksView = ({
       <div className="bg-[var(--surface)] border border-[var(--border)] p-2 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-sm">
         
         {/* Queue Switcher */}
-        <div role="tablist" aria-label="Task Queues" className="flex items-center gap-2 p-1 bg-[var(--canvas)] rounded-xl border border-[var(--border)]">
+        <div ref={queueTabsRef} role="tablist" aria-label="Task Queues" className="relative flex items-center gap-2 p-1 bg-[var(--canvas)] rounded-xl border border-[var(--border)]">
+          {queueTabBox.ready && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-[var(--surface)] shadow-xs transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)]"
+              style={{
+                width: `${queueTabBox.width}px`,
+                transform: `translateX(${queueTabBox.left}px)`,
+              }}
+            />
+          )}
           <button
             role="tab"
             id="tab-followups"
             aria-selected={effectiveQueue === 'followups'}
             aria-controls="panel-followups"
             onClick={() => setActiveQueue('followups')}
-            className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-[transform,opacity] ${
+            className={`relative z-10 px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-colors duration-150 ${
               effectiveQueue === 'followups'
-                ? 'bg-[var(--surface)] text-[var(--primary)] shadow-xs'
+                ? 'text-[var(--primary-ink,var(--primary))]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
             <CheckSquare className="w-4 h-4" aria-hidden="true" />
             <span>My Follow-ups</span>
             {totalPendingFollowups > 0 && (
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] font-extrabold border border-[var(--primary-border)]">
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] font-extrabold border border-[var(--primary-border)]">
                 {totalPendingFollowups}
               </span>
             )}
@@ -405,14 +418,14 @@ export const TasksView = ({
               aria-selected={effectiveQueue === 'approvals'}
               aria-controls="panel-approvals"
               onClick={() => setActiveQueue('approvals')}
-              className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-[transform,opacity] ${
+              className={`relative z-10 px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-colors duration-150 ${
                 effectiveQueue === 'approvals'
-                  ? 'bg-[var(--surface)] text-[var(--warning)] shadow-xs'
+                  ? 'text-[var(--warning)]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
               <ShieldAlert className="w-4 h-4 text-[var(--warning)]" aria-hidden="true" />
-              <span>Manager Approvals</span>
+              <span>Coordinator Approvals</span>
               {pendingApprovalsCount > 0 && (
                 <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--warning-bg)] text-[var(--warning)] font-extrabold border border-[var(--warning-border)]">
                   {pendingApprovalsCount}
@@ -466,7 +479,7 @@ export const TasksView = ({
 
       {/* --- QUEUE PANEL 1: FOLLOW-UPS --- */}
       {effectiveQueue === 'followups' && (
-        <div id="panel-followups" role="tabpanel" aria-labelledby="tab-followups" className="space-y-6">
+        <div id="panel-followups" role="tabpanel" aria-labelledby="tab-followups" style={{ '--dir': -1 }} className="crm-tab-panel space-y-6">
           <div role="tablist" aria-label="Follow-up status tabs" className="flex flex-wrap items-center gap-2">
             {[
               { id: 'all', label: 'All Follow-ups', count: overdueTasks.length + dueTodayTasks.length + upcomingTasks.length },
@@ -511,7 +524,7 @@ export const TasksView = ({
           )}
 
           {followUpBucket === 'overdue' && overdueTasks.length === 0 && (
-            <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
+            <div className="crm-empty-enter bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
               No overdue follow-up tasks.
             </div>
           )}
@@ -533,7 +546,7 @@ export const TasksView = ({
           )}
 
           {followUpBucket === 'due' && dueTodayTasks.length === 0 && (
-            <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
+            <div className="crm-empty-enter bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
               No follow-up tasks currently due.
             </div>
           )}
@@ -548,7 +561,7 @@ export const TasksView = ({
               </h3>
             </div>
             {upcomingTasks.length === 0 && (followUpBucket === 'upcoming' || (overdueTasks.length === 0 && dueTodayTasks.length === 0)) ? (
-              <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
+              <div className="crm-empty-enter bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
                 No active follow-ups in this queue. Great job!
               </div>
             ) : (
@@ -582,13 +595,13 @@ export const TasksView = ({
 
       {/* --- QUEUE PANEL 2: STAGE-GATE APPROVALS --- */}
       {isManagerOrAdmin && effectiveQueue === 'approvals' && (
-        <div id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" className="space-y-4">
+        <div id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" style={{ '--dir': 1 }} className="crm-tab-panel space-y-4">
           
           <div className="flex items-center justify-between bg-[var(--warning-bg)] border border-[var(--warning-border)] p-4 rounded-xl text-xs text-[var(--warning-text)]">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
-                <strong>Stage Gate Quality Governance:</strong> When a sales rep attempts to transition a deal into critical stages, a mandatory qualification check is submitted here for manager review.
+                <strong>Stage Gate Quality Governance:</strong> When a sales rep attempts to transition a deal into critical stages, a mandatory qualification check is submitted here for coordinator review.
               </span>
             </div>
             <span className="font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--warning-border)] shrink-0">
@@ -597,7 +610,7 @@ export const TasksView = ({
           </div>
 
           {pendingApprovals.length === 0 ? (
-            <div className="bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
+            <div className="crm-empty-enter bg-transparent p-8 text-center text-[var(--ink-muted)] text-xs font-medium">
               All stage gate qualification checks have been reviewed. No pending approvals in queue.
             </div>
           ) : (
@@ -628,7 +641,7 @@ export const TasksView = ({
                         <span>
                           {isDone
                             ? `Stage Gate ${task.resolution || 'Processed'}`
-                            : 'Manager / Admin Approval Required'}
+                            : 'Coordinator / Admin Approval Required'}
                         </span>
                       </span>
 
@@ -712,7 +725,7 @@ export const TasksView = ({
                     </p>
                   </div>
 
-                  {/* Manager / Admin Direct Approval Controls */}
+                  {/* Coordinator / Admin Direct Approval Controls */}
                   {task.status === 'pending' && (
                     <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       {isManagerOrAdmin ? (
@@ -753,7 +766,7 @@ export const TasksView = ({
                       ) : (
                         <div className="text-xs text-[var(--warning)] bg-[var(--warning-bg)] border border-[var(--warning-border)] px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
-                          <span>Submitted for Manager / Admin Review</span>
+                          <span>Submitted for Coordinator / Admin Review</span>
                         </div>
                       )}
                     </div>

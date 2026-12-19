@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
 import { BrandLogo } from './BrandLogo.jsx';
+import { toggleThemeWithTransition } from '../utils/themeTransition.js';
 
 const ACCESS_TIERS = [
   ['Admin', 'Full workspace configuration, team targets, and audit logs'],
@@ -35,14 +36,16 @@ export function LoginView({ onLogin, onBack }) {
     }
   }, [theme]);
 
-  const toggleTheme = () => {
+  const toggleTheme = (event) => {
     const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    try {
-      localStorage.setItem('crm.theme', next);
-    } catch {
-      // Ignore storage errors
-    }
+    toggleThemeWithTransition(event, next, (nextTheme) => {
+      setTheme(nextTheme);
+      try {
+        localStorage.setItem('crm.theme', nextTheme);
+      } catch {
+        // Ignore storage errors
+      }
+    });
   };
 
   async function submit(event) {

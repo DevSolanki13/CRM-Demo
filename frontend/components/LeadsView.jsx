@@ -2,6 +2,7 @@ import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
 import { RecordPagination } from './RecordPagination.jsx';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
 import React, { useState, useMemo, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -127,6 +128,8 @@ export const LeadsView = ({
   const [archivedSearch, setArchivedSearch] = useUrlParamState('aQ', '', { replace: true, pageKeyPrefix: 'archived' });
   const [leadsView, setLeadsView] = useUrlParamState('view', 'list', { clearPagination: false });
   const leadSection = activeSection === 'recurring' ? 'recurring' : activeSection === 'archived' ? 'archived' : 'regular';
+  const sectionTabsRef = useRef(null);
+  const sectionTabBox = useSlidingIndicator(sectionTabsRef, leadSection);
   const [recurringSearch, setRecurringSearch] = useUrlParamState('rQ', '', { replace: true, pageKeyPrefix: 'recurring' });
   const [recurringStatus, setRecurringStatus] = useUrlParamState('rStatus', 'All', { pageKeyPrefix: 'recurring' });
   const [recurringOwner, setRecurringOwner] = useUrlParamState('rOwner', 'All', { pageKeyPrefix: 'recurring' });
@@ -636,7 +639,17 @@ export const LeadsView = ({
       </div>
 
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] shrink-0">
-        <div role="tablist" aria-label="Lead section" className="flex min-w-0 items-center gap-5 overflow-x-auto no-scrollbar">
+        <div ref={sectionTabsRef} role="tablist" aria-label="Lead section" className="relative flex min-w-0 items-center gap-5 overflow-x-auto no-scrollbar">
+          {sectionTabBox.ready && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-[var(--primary)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)]"
+              style={{
+                width: `${sectionTabBox.width}px`,
+                transform: `translateX(${sectionTabBox.left}px)`,
+              }}
+            />
+          )}
           {[
             { id: 'regular', route: 'new', label: 'New Leads', count: page.facets?.All || page.total || 0 },
             { id: 'recurring', route: 'recurring', label: 'Recurring', count: recurringPage.total },
@@ -654,7 +667,7 @@ export const LeadsView = ({
                 setSelectedLeadIds([]);
               }}
               className={`relative -mb-px flex min-h-9 shrink-0 items-center gap-1.5 border-0 px-0 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${leadSection === tab.id
-                ? 'text-[var(--primary)] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-[var(--primary)]'
+                ? 'text-[var(--primary-ink,var(--primary))]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
             >

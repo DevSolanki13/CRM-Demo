@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
+import { usePresence } from '../hooks/usePresence.js';
 import {
   X,
   Building2,
@@ -53,7 +55,20 @@ export const DetailDrawer = ({
   onCloseLostDeal,
   onCreateRebuyDeal
 }) => {
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'gate' | 'timeline' | 'tasks'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'gate' | 'timeline' | 'tasks' | 'files'
+  const [tabDir, setTabDir] = useState(1);
+  const { mounted, entered } = usePresence(Boolean(isOpen && (deal || lead)), 220);
+  const selectTab = (nextTab) => {
+    const order = ['overview', 'gate', 'timeline', 'tasks', 'files'];
+    const prevIdx = order.indexOf(activeTab);
+    const nextIdx = order.indexOf(nextTab);
+    if (nextIdx !== -1 && prevIdx !== -1 && nextIdx !== prevIdx) {
+      setTabDir(nextIdx > prevIdx ? 1 : -1);
+    }
+    setActiveTab(nextTab);
+  };
+  const drawerTabsRef = useRef(null);
+  const drawerTabBox = useSlidingIndicator(drawerTabsRef, activeTab);
 
   // Quick note/activity state
   const [quickActivityType, setQuickActivityType] = useState('Note');
@@ -181,7 +196,7 @@ export const DetailDrawer = ({
     isOpen && !!targetId
   );
 
-  if (!isOpen || (!deal && !lead)) return null;
+  if (!mounted || (!deal && !lead)) return null;
 
   const currentItem = type === 'deal' ? deal : lead;
   const currentStage = stages.find(s => s.id === (deal?.stageId));
@@ -310,14 +325,17 @@ export const DetailDrawer = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 overflow-hidden" 
+      className={`fixed inset-0 z-50 overflow-hidden ${entered ? '' : 'pointer-events-none'}`}
       aria-labelledby="drawer-title"
       role="dialog"
       aria-modal="true"
+      inert={!isOpen ? '' : undefined}
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className={`absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity duration-[200ms] ease-[cubic-bezier(.2,0,0,1)] ${
+          entered ? 'opacity-100' : 'opacity-0'
+        }`}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -326,7 +344,9 @@ export const DetailDrawer = ({
       <div className="absolute inset-y-0 right-0 max-w-full flex sm:pl-10">
         <div 
           ref={drawerRef}
-          className="w-screen max-w-full sm:max-w-lg bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200"
+          className={`w-screen max-w-full sm:max-w-lg bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col h-full transition-transform ease-[cubic-bezier(.32,.72,0,1)] ${
+            entered ? 'translate-x-0 duration-[300ms]' : 'translate-x-full duration-[220ms]'
+          }`}
         >
           {/* Header */}
           <div className="p-5 border-b border-[var(--border)] bg-[var(--surface-tint)]">
@@ -396,20 +416,31 @@ export const DetailDrawer = ({
 
             {/* Navigation Tabs */}
             <div 
+              ref={drawerTabsRef}
               role="tablist" 
               aria-label="Record detail sections" 
-              className="flex items-center gap-1 mt-4 border-b border-[var(--border)] -mb-5 pb-0 overflow-x-auto no-scrollbar scroll-smooth"
+              className="relative flex items-center gap-1 mt-4 border-b border-[var(--border)] -mb-5 pb-0 overflow-x-auto no-scrollbar scroll-smooth"
             >
+              {drawerTabBox.ready && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-[var(--primary)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)]"
+                  style={{
+                    width: `${drawerTabBox.width}px`,
+                    transform: `translateX(${drawerTabBox.left}px)`,
+                  }}
+                />
+              )}
               <button
                 role="tab"
                 id="tab-overview"
                 aria-controls="panel-overview"
                 aria-selected={activeTab === 'overview'}
-                onClick={() => setActiveTab('overview')}
-                className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors focus-visible:outline-none ${
+                onClick={() => selectTab('overview')}
+                className={`px-3 py-2 text-xs font-bold border-b-2 border-transparent transition-colors focus-visible:outline-none ${
                   activeTab === 'overview'
-                    ? 'border-[var(--primary)] text-[var(--primary)]'
-                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                    ? 'text-[var(--primary-ink,var(--primary))]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 Overview
@@ -421,11 +452,11 @@ export const DetailDrawer = ({
                   id="tab-gate"
                   aria-controls="panel-gate"
                   aria-selected={activeTab === 'gate'}
-                  onClick={() => setActiveTab('gate')}
-                  className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
+                  onClick={() => selectTab('gate')}
+                  className={`px-3 py-2 text-xs font-bold border-b-2 border-transparent transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
                     activeTab === 'gate'
-                      ? 'border-[var(--primary)] text-[var(--primary)]'
-                      : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      ? 'text-[var(--primary-ink,var(--primary))]'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -441,11 +472,11 @@ export const DetailDrawer = ({
                 id="tab-timeline"
                 aria-controls="panel-timeline"
                 aria-selected={activeTab === 'timeline'}
-                onClick={() => setActiveTab('timeline')}
-                className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
+                onClick={() => selectTab('timeline')}
+                className={`px-3 py-2 text-xs font-bold border-b-2 border-transparent transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
                   activeTab === 'timeline'
-                    ? 'border-[var(--primary)] text-[var(--primary)]'
-                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                    ? 'text-[var(--primary-ink,var(--primary))]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -457,26 +488,26 @@ export const DetailDrawer = ({
                 id="tab-tasks"
                 aria-controls="panel-tasks"
                 aria-selected={activeTab === 'tasks'}
-                onClick={() => setActiveTab('tasks')}
-                className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
+                onClick={() => selectTab('tasks')}
+                className={`px-3 py-2 text-xs font-bold border-b-2 border-transparent transition-colors flex items-center gap-1.5 focus-visible:outline-none ${
                   activeTab === 'tasks'
-                    ? 'border-[var(--primary)] text-[var(--primary)]'
-                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                    ? 'text-[var(--primary-ink,var(--primary))]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
                 <span>Tasks ({connectedTasks.length})</span>
               </button>
               <button role="tab" id="tab-files" aria-controls="panel-files"
-                aria-selected={activeTab === 'files'} onClick={() => setActiveTab('files')}
-                className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === 'files' ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                aria-selected={activeTab === 'files'} onClick={() => selectTab('files')}
+                className={`px-3 py-2 text-xs font-bold border-b-2 border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === 'files' ? 'text-[var(--primary-ink,var(--primary))]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                 Files
               </button>
             </div>
           </div>
 
           {/* Drawer Body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[var(--surface)]">
+          <div key={activeTab} style={{ '--dir': tabDir }} className="crm-tab-panel flex-1 overflow-y-auto p-5 space-y-6 bg-[var(--surface)]">
 
             {/* TAB 1: OVERVIEW & INLINE EDIT */}
             {activeTab === 'overview' && (
@@ -640,7 +671,7 @@ export const DetailDrawer = ({
                     <span>Stage Gate Control System</span>
                   </div>
                   <p className="text-[11px] text-[var(--ink-muted)]">
-                    Deals cannot advance to subsequent stages without satisfying stage checklist requirements and manager verification.
+                    Deals cannot advance to subsequent stages without satisfying stage checklist requirements and coordinator verification.
                   </p>
                 </div>
 
@@ -648,7 +679,7 @@ export const DetailDrawer = ({
                   <div className="p-4 bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-xl space-y-3">
                     <div className="flex items-center gap-2 text-[var(--warning)] font-bold">
                       <Clock className="w-4 h-4 animate-pulse text-[var(--warning)]" />
-                      <span>Stage Gate Review Pending Manager Approval</span>
+                      <span>Stage Gate Review Pending Coordinator Approval</span>
                     </div>
                     <p className="text-xs text-[var(--ink-muted)]">
                       Target stage: <strong className="text-[var(--ink)]">{stages.find(s => s.id === deal.pendingGateCheck.targetStageId)?.name || 'Next Stage'}</strong>

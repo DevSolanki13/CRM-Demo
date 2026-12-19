@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Bell, Briefcase, Menu, Moon, Plus, Search, Sun, UserCheck, UserPlus, X } from 'lucide-react';
 import { useRecordsPage } from '../hooks/useRecordsPage.js';
 import { fetchNotifications, markNotificationRead } from '../api/crmClient.js';
+import { toggleThemeWithTransition } from '../utils/themeTransition.js';
 
 const pageTitles = { dashboard: 'Dashboard', leads: 'Leads', pipeline: 'Pipeline', contacts: 'Contacts', companies: 'Companies',
   tasks: 'Tasks & follow-ups', employees: 'Team & workload', reports: 'Reports', connections: 'Your connections', settings: 'Settings' };
@@ -68,19 +69,21 @@ export const Header = ({
     }
   });
 
-  const toggleTheme = () => {
+  const toggleTheme = (event) => {
     const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    if (next === 'dark') {
-      document.documentElement.dataset.theme = 'dark';
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-    try {
-      localStorage.setItem('crm.theme', next);
-    } catch {
-      // Ignore storage access errors
-    }
+    toggleThemeWithTransition(event, next, (nextTheme) => {
+      setTheme(nextTheme);
+      if (nextTheme === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+      try {
+        localStorage.setItem('crm.theme', nextTheme);
+      } catch {
+        // Ignore storage access errors
+      }
+    });
   };
 
   const closeAllMenus = () => {

@@ -23,58 +23,6 @@ function hashSeed(input) {
 }
 
 /**
- * Deterministic seeded SVG ring for recurring-lead rebuy cycles.
- * Clockwise progress fill; amber tick when overdue.
- */
-export function RebuyRing({ progress = 0.65, overdue = false, seed = 'rebuy', size = 22 }) {
-  const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
-  const r = 8;
-  const cx = 12;
-  const cy = 12;
-  const circumference = 2 * Math.PI * r;
-  const dashOffset = circumference * (1 - clamped);
-  const rng = mulberry32(hashSeed(seed));
-  const tickAngle = -Math.PI / 2 + clamped * Math.PI * 2 + (rng() - 0.5) * 0.04;
-  const tx = cx + Math.cos(tickAngle) * (r + 2.5);
-  const ty = cy + Math.sin(tickAngle) * (r + 2.5);
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={overdue ? 'shrink-0 crm-overdue-once' : 'shrink-0'}
-    >
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r}
-        fill="none"
-        stroke="var(--border)"
-        strokeWidth="2.2"
-      />
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r}
-        fill="none"
-        stroke={overdue ? 'var(--warning)' : 'var(--primary-400)'}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={dashOffset}
-        transform={`rotate(-90 ${cx} ${cy})`}
-        style={{ transition: 'stroke-dashoffset var(--dur-slow) var(--ease-out)' }}
-      />
-      {overdue ? (
-        <circle cx={tx} cy={ty} r="2" fill="var(--warning)" />
-      ) : null}
-    </svg>
-  );
-}
-
-/**
  * Seeded generative empty-state node constellation (max 2 per screen).
  */
 export function SeededEmptyMark({ seed = 'empty-state', size = 44 }) {
@@ -118,20 +66,6 @@ export function SeededEmptyMark({ seed = 'empty-state', size = 44 }) {
         />
       ))}
     </svg>
-  );
-}
-
-/**
- * Signature deterministic loading bar replacing decorative grey animate-pulse blocks.
- */
-export function SignatureLoader({ label = 'Loading workspace data' }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 py-6" role="status" aria-label={label}>
-      <div className="h-1 w-32 overflow-hidden rounded-full bg-[var(--border)]">
-        <div className="h-full w-1/2 rounded-full bg-[var(--primary-400)] crm-signature-bar" />
-      </div>
-      <span className="font-mono text-[11px] text-[var(--ink-muted)]">{label}</span>
-    </div>
   );
 }
 

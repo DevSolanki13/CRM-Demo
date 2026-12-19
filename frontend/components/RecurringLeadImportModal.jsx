@@ -5,6 +5,7 @@ import { previewRecurringLeadImport } from '../api/crmClient.js';
 import { parseRecurringLeadWorkbook } from '../utils/recurringLeadWorkbook.js';
 import { downloadLeadImportTemplate, formatLeadImportError } from '../utils/leadWorkbook.js';
 import { LeadImportPreviewTable } from './LeadImportPreviewTable.jsx';
+import { StepProgress } from './StepProgress.jsx';
 import { LeadScheduleFields } from './LeadScheduleFields.jsx';
 import { getDefaultLeadRecurrenceDate } from '../../shared/leadRecurrence.js';
 
@@ -98,6 +99,8 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const currentStep = result ? 2 : preview ? 1 : 0;
 
   const stats = result?.stats || preview?.stats;
 
@@ -204,7 +207,9 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
           </button>
         </header>
 
-        <div className="space-y-4 overflow-y-auto p-5">
+        <StepProgress steps={['Schedule & Upload', 'Preview', 'Results']} currentStep={currentStep} />
+
+        <div key={currentStep} className="crm-step-enter space-y-4 overflow-y-auto p-5">
           {!result && <fieldset disabled={busy} className="space-y-3">
             <LeadScheduleFields value={schedule} onChange={setSchedule} />
             <div className="block text-sm font-semibold">Default assignee

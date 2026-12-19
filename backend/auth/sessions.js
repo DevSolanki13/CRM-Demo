@@ -44,10 +44,6 @@ export const requireSession = asyncHandler(async (req, res, next) => {
   actorContext.run(req.user, next);
 });
 
-export function requireRole(...roles) {
-  return (req, res, next) => roles.includes(req.user?.role) ? next() : res.status(403).json({ error: 'Permission denied' });
-}
-
 export const authRouter = Router();
 authRouter.use(protectWrites);
 const dummyHash = hashPassword(randomBytes(24).toString('hex'));
@@ -57,7 +53,7 @@ authRouter.post('/login', asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Email and password are required' });
   }
   const normalizedEmail = email.trim().toLowerCase();
-  const sourceIp = req.socket?.remoteAddress || 'unknown';
+  const sourceIp = req.ip || req.socket?.remoteAddress || 'unknown';
   const attempt = await recordLoginAttempt(sourceIp, normalizedEmail);
   if (attempt.blocked) {
     res.set('Retry-After', String(attempt.retryAfter));

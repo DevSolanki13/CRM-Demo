@@ -73,6 +73,7 @@ import { ImportExportModal } from './components/ImportExportModal.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { NotFoundView } from './components/NotFoundView.jsx';
 import { DetailDrawer } from './components/DetailDrawer.jsx';
+import { ConfirmDialog } from './components/ConfirmDialog.jsx';
 import { Toaster, toast } from 'sonner';
 import { 
   LayoutDashboard, 
@@ -154,6 +155,8 @@ export default function App() {
 
   // Lead Journey Workspace State
   const [selectedLeadForJourney, setSelectedLeadForJourney] = useState(null);
+  const [logoutAnchor, setLogoutAnchor] = useState(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [leadCreateRequest, setLeadCreateRequest] = useState(0);
   const [journeyDeals, setJourneyDeals] = useState([]);
 
@@ -374,8 +377,10 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    setIsSigningOut(true);
     try {
       await signOut();
+      setLogoutAnchor(null);
       clearRecordsCache();
       setState(null);
       setCurrentUser(null);
@@ -383,6 +388,8 @@ export default function App() {
       navigate('/', { replace: true });
     } catch (error) {
       toast.error(error.message || 'Could not sign out');
+    } finally {
+      setIsSigningOut(false);
     }
   };
 
@@ -1056,7 +1063,7 @@ export default function App() {
             userRole={currentUser.role}
             currentUser={currentUser}
             branding={state.branding}
-            onLogout={handleLogout}
+            onLogout={rect => setLogoutAnchor(rect && typeof rect.top === 'number' ? rect : { top: window.innerHeight - 56, bottom: window.innerHeight - 16, left: 16, right: 64, width: 48, height: 40 })}
             pendingTasksCount={pendingTasksCount}
             renewalsDueCount={renewalsDueCount}
             onOpenImportExport={handleOpenImportExport}
@@ -1066,7 +1073,7 @@ export default function App() {
 
           <div className="flex min-w-0 flex-1 flex-col">
           <Header activeTab={activeTab} leadSection={leadSection} currentUser={currentUser}
-            onLogout={handleLogout}
+            onLogout={rect => setLogoutAnchor(rect && typeof rect.top === 'number' ? rect : { top: window.innerHeight - 56, bottom: window.innerHeight - 16, left: 16, right: 64, width: 48, height: 40 })}
             onNavigateNotification={href => navigate(href)}
             onSelectSearchResult={handleSelectSearchResult}
             onOpenQuickAction={handleQuickAction}
@@ -1320,6 +1327,19 @@ export default function App() {
           }}
           onCloseLostDeal={handleCloseLostDeal}
           onCreateRebuyDeal={handleCreateRebuyDeal}
+        />
+
+        {/* Sign-out Confirmation Popover */}
+        <ConfirmDialog
+          isOpen={Boolean(logoutAnchor)}
+          anchorRect={logoutAnchor}
+          title="Sign out?"
+          description="You will need to sign in again to access your workspace."
+          confirmLabel="Sign out"
+          cancelLabel="Cancel"
+          isSubmitting={isSigningOut}
+          onConfirm={handleLogout}
+          onCancel={() => setLogoutAnchor(null)}
         />
 
         {/* Global Modals */}

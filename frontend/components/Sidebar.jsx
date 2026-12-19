@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BarChart3, Building2, CheckSquare, ChevronDown, ChevronUp, Contact, FileSpreadsheet, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plug, RefreshCw, Settings, Users, Users2, X } from 'lucide-react';
 import { Avatar } from './DashboardPrimitives.jsx';
 import { BrandLogo } from './BrandLogo.jsx';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
 import { canAccessPage } from '../../shared/accessPolicy.js';
 
 const modules = [
@@ -21,6 +22,8 @@ const tools = [
 function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTasksCount, renewalsDueCount, navigate, navigateToLeadSection, onPrefetch, onOpenImportExport, onLogout, onClose, isCollapsed = false, onToggleCollapse }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
+  const navRef = useRef(null);
+  const navIndicator = useSlidingIndicator(navRef, `${activeTab}:${isCollapsed}`);
   useEffect(() => {
     if (isCollapsed) setIsProfileOpen(false);
   }, [isCollapsed]);
@@ -57,7 +60,17 @@ function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTas
         <button type="button" className="dashboard-icon-button crm-sidebar-close" onClick={onClose} aria-label="Close navigation menu"><X size={18} aria-hidden="true" /></button>
       )}
     </div>
-    <nav aria-label="Sales Operations Modules" className="crm-sidebar-navigation no-scrollbar">
+    <nav ref={navRef} aria-label="Sales Operations Modules" className={'crm-sidebar-navigation no-scrollbar' + (navIndicator.ready ? ' has-sliding-indicator' : '')}>
+      {navIndicator.ready && (
+        <span
+          className="crm-nav-sliding-indicator"
+          aria-hidden="true"
+          style={{
+            transform: `translateY(${navIndicator.top}px)`,
+            height: `${navIndicator.height}px`,
+          }}
+        />
+      )}
       <p className="crm-nav-group-label">Workspace</p>{renderItems(modules)}
       <div className="crm-sidebar-tools">
         <p className="crm-nav-group-label">Tools</p>
@@ -113,7 +126,7 @@ function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTas
         </button>
       </div>
       {onLogout && (
-        <button type="button" className="crm-nav-item" onClick={onLogout} aria-label="Sign out of CRM" title="Sign out">
+        <button type="button" className="crm-nav-item" onClick={(e) => onLogout(e.currentTarget.getBoundingClientRect())} aria-label="Sign out of CRM" title="Sign out">
           <LogOut size={19} strokeWidth={1.7} aria-hidden="true" /><span className="crm-nav-label">Sign out</span>
         </button>
       )}

@@ -105,9 +105,3 @@ export const createActivity = async (activity) => {
     return saved;
   });
 };
-
-export const deleteActivity = async (id) => {
-  const existing = await prisma.activity.findUnique({ where: { id } });
-  if (!existing) return false;
-  throw Object.assign(new Error('Activity history cannot be deleted.'), { statusCode: 409 });
-};

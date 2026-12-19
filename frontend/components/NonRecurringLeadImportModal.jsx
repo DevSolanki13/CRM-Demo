@@ -4,6 +4,7 @@ import { previewNonRecurringLeadImport } from '../api/crmClient.js';
 import { parseNonRecurringLeadWorkbook } from '../utils/nonRecurringLeadWorkbook.js';
 import { downloadLeadImportTemplate, formatLeadImportError } from '../utils/leadWorkbook.js';
 import { LeadImportPreviewTable } from './LeadImportPreviewTable.jsx';
+import { StepProgress } from './StepProgress.jsx';
 
 function Summary({ stats, completed }) {
   const entries = [
@@ -78,6 +79,8 @@ export function NonRecurringLeadImportModal({ isOpen, onClose, onImport, onImpor
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const currentStep = result ? 2 : preview ? 1 : 0;
 
   const handleFile = async event => {
     const file = event.target.files?.[0];
@@ -161,7 +164,9 @@ export function NonRecurringLeadImportModal({ isOpen, onClose, onImport, onImpor
           </button>
         </header>
 
-        <div className="space-y-4 overflow-y-auto p-5">
+        <StepProgress steps={['Upload', 'Preview', 'Results']} currentStep={currentStep} />
+
+        <div key={currentStep} className="crm-step-enter space-y-4 overflow-y-auto p-5">
           <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-xs font-semibold">Workbook</p>

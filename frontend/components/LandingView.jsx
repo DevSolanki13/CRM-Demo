@@ -12,13 +12,14 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo.jsx';
 import { FloatingIslandNav } from './landing/FloatingIslandNav.jsx';
+import { toggleThemeWithTransition } from '../utils/themeTransition.js';
 
 const FEATURES = [
   {
     icon: ShieldCheck,
     title: 'Pipeline with stage gates',
     outcome: 'No deal advances on guesswork.',
-    detail: 'Qualification checklists, Manager/Admin approval, and locked audit history before a stage moves forward.',
+    detail: 'Qualification checklists, Coordinator/Admin approval, and locked audit history before a stage moves forward.',
   },
   {
     icon: RefreshCw,
@@ -48,7 +49,7 @@ const FEATURES = [
     icon: Users,
     title: 'Reports, 3-role RBAC & branding',
     outcome: 'Built for structured Indian B2B teams.',
-    detail: '₹ revenue reporting, Sales Rep / Manager / Admin permissions, and white-label workspace branding.',
+    detail: '₹ revenue reporting, Sales Rep / Coordinator / Admin permissions, and white-label workspace branding.',
   },
 ];
 
@@ -61,7 +62,7 @@ const HOW_IT_WORKS = [
   {
     step: '02',
     title: 'Verify & advance',
-    detail: 'Moving past Contacted converts the lead into a Deal. Every stage move passes checklists and manager approval.',
+    detail: 'Moving past Contacted converts the lead into a Deal. Every stage move passes checklists and coordinator approval.',
   },
   {
     step: '03',
@@ -76,7 +77,7 @@ const ROLE_ROWS = [
     summary: 'Works from My Desk: today’s follow-ups, silent-deal alerts, sample dispatch proof, and recurring buyer renewals.',
   },
   {
-    role: 'Manager',
+    role: 'Coordinator',
     summary: 'Monitors Team Pulse: inbound vs. outbound funnel conversion, rep pacing against monthly targets, and pending stage approvals.',
   },
   {
@@ -107,7 +108,7 @@ const FAQS = [
   },
   {
     q: 'What roles and permissions are included?',
-    a: 'Three role-based access levels: Sales Rep (My Desk & assigned accounts), Manager (Team Pulse & stage approvals), and Admin (workspace setup, overrides, and user provisioning).',
+    a: 'Three role-based access levels: Sales Rep (My Desk & assigned accounts), Coordinator (Team Pulse & stage approvals), and Admin (workspace setup, overrides, and user provisioning).',
   },
   {
     q: 'When does a Lead become a Deal?',
@@ -219,7 +220,7 @@ function WorkspacePreview() {
           </div>
           <div className="mt-6 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-2">
             <div className="text-[11px] font-semibold text-[var(--ink)] truncate">Alex Vance</div>
-            <div className="text-[10px] text-[var(--ink-muted)]">Manager</div>
+            <div className="text-[10px] text-[var(--ink-muted)]">Coordinator</div>
           </div>
         </div>
 
@@ -279,7 +280,7 @@ function WorkspacePreview() {
               </span>
               <span className="inline-flex items-center gap-1 rounded-md border border-[var(--success-border)] bg-[var(--success-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--success-text)]">
                 <CheckCircle2 size={11} aria-hidden="true" />
-                Manager approved
+                Coordinator approved
               </span>
             </div>
             <div className="grid grid-cols-1 gap-1 pt-0.5">
@@ -329,14 +330,16 @@ export function LandingView({ onSignIn }) {
     return () => obs.disconnect();
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (event) => {
     const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    try {
-      localStorage.setItem('crm.theme', next);
-    } catch {
-      // Ignore storage errors
-    }
+    toggleThemeWithTransition(event, next, (nextTheme) => {
+      setTheme(nextTheme);
+      try {
+        localStorage.setItem('crm.theme', nextTheme);
+      } catch {
+        // Ignore storage errors
+      }
+    });
   };
 
   return (
@@ -397,7 +400,7 @@ export function LandingView({ onSignIn }) {
                 </div>
                 <div>
                   <dt className="font-mono text-xs font-semibold text-[var(--ink)]">Stage gates</dt>
-                  <dd className="mt-1 text-xs text-[var(--ink-muted)]">Manager-verified</dd>
+                  <dd className="mt-1 text-xs text-[var(--ink-muted)]">Coordinator-verified</dd>
                 </div>
                 <div>
                   <dt className="font-mono text-xs font-semibold text-[var(--ink)]">60-day rebuy</dt>
