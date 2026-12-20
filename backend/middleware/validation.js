@@ -448,8 +448,8 @@ export const attachmentSchema = z.object({
   contentType: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'text/plain', 'text/csv',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
-  size: z.number().int().positive().max(5 * 1024 * 1024),
-  data: z.string().min(1).max(7 * 1024 * 1024),
+  size: z.number().int().positive().max(3 * 1024 * 1024),
+  data: z.string().min(1).max(4_300_000),
 }).strict();
 
 export const userSchema = z.object({
@@ -458,7 +458,11 @@ export const userSchema = z.object({
   email: z.email(),
   role: z.enum(['Sales Rep', 'Coordinator', 'Manager', 'Admin']),
   active: z.boolean().optional(),
-  avatarUrl: z.string().optional(),
+  avatarUrl: z.string().trim().max(500).refine(value => {
+    if (!value || value.startsWith('/')) return true;
+    try { return new URL(value).protocol === 'https:'; }
+    catch { return false; }
+  }, 'Avatar URL must be an https:// URL or relative path').optional(),
   timeZone: z.string().trim().min(1).max(64).refine(value => {
     try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
     catch { return false; }

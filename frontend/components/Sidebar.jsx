@@ -81,9 +81,9 @@ function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTas
       </div>
     </nav>
     <div className="crm-sidebar-footer">
-      {renewalsDueCount > 0 && <button type="button" className="crm-sidebar-renewal" onClick={navigateToLeadSection ? () => navigateToLeadSection('recurring') : () => navigate('leads')} title={renewalsDueCount + ' renewals due'} aria-label={'View ' + renewalsDueCount + ' recurring orders'}>
+      {renewalsDueCount > 0 && <button type="button" className="crm-sidebar-renewal" onClick={navigateToLeadSection ? () => navigateToLeadSection('recurring') : () => navigate('leads')} title={`${renewalsDueCount} ${renewalsDueCount === 1 ? 'renewal' : 'renewals'} due`} aria-label={`View ${renewalsDueCount} recurring ${renewalsDueCount === 1 ? 'order' : 'orders'}`}>
         <RefreshCw size={18} aria-hidden="true" />
-        <span className="crm-nav-label">{renewalsDueCount} renewals due</span>
+        <span className="crm-nav-label">{renewalsDueCount} {renewalsDueCount === 1 ? 'renewal' : 'renewals'} due</span>
         <ArrowRight size={14} className="crm-nav-count" aria-hidden="true" />
       </button>}
       {onToggleCollapse && !onClose && (

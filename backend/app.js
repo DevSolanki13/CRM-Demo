@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { crmRouter } from './routes/crmRoutes.js';
 import { authRouter } from './auth/sessions.js';
@@ -8,14 +9,17 @@ import { isTransactionConflict } from './services/transactionRetry.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
+    const requestId = req.get('x-request-id') || randomUUID().slice(0, 8);
+    req.id = requestId;
+    res.setHeader('X-Request-Id', requestId);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     if (process.env.NODE_ENV === 'production') {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:");
+      res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://oauth2.googleapis.com https://www.googleapis.com");
     }
     next();
   });
@@ -25,7 +29,8 @@ export function createApp() {
     app.set('trust proxy', 1);
   }
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
-  app.use(express.json({ limit: '10mb' }));
+  app.use(['/api/attachments', '/api/leads/recurring-import', '/api/leads/non-recurring-import'], express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '250kb' }));
   app.use('/api', (req, res, next) => {
     const isSafeRead = (req.method === 'GET' || req.method === 'HEAD')
       && !req.path.startsWith('/auth')
@@ -39,7 +44,7 @@ export function createApp() {
   app.use('/api/integrations', integrationRouter);
   app.use('/api', crmRouter);
   app.all('/api/*', (_req, res) => res.status(404).json({ error: 'API endpoint not found' }));
-  app.use((err, _req, res, _next) => {
+  app.use((err, req, res, _next) => {
     const prismaErrors = {
       P2002: [409, 'A record with these unique details already exists.'],
       P2003: [400, 'A linked record no longer exists. Refresh and choose a valid record.'],
@@ -51,8 +56,14 @@ export function createApp() {
     };
     const mapped = isTransactionConflict(err) ? prismaErrors.P2034 : prismaErrors[err.code];
     const status = err.statusCode || err.status || mapped?.[0] || 500;
-    if (status >= 500) console.error('[API Error]', err.message);
-    res.status(status).json({ error: status >= 500 ? 'Internal server error' : mapped?.[1] || err.message, statusCode: status });
+    if (status >= 500) {
+      console.error(`[API Error ${req.id || '-'}] ${req.method} ${req.originalUrl}:`, err.stack || err.message);
+    }
+    res.status(status).json({
+      error: status >= 500 ? 'Internal server error' : mapped?.[1] || err.message,
+      statusCode: status,
+      ...(status >= 500 && req.id ? { requestId: req.id } : {}),
+    });
   });
   return app;
 }

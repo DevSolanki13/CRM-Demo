@@ -111,6 +111,9 @@ export const getState = asyncHandler(async (req, res) => {
 });
 
 export const resetState = asyncHandler(async (_req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ error: 'Demo state reset is disabled in production.' });
+  }
   const newState = await systemService.resetState();
   res.json({ success: true, state: newState });
 });

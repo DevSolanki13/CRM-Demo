@@ -35,6 +35,8 @@ import { ArchivedLeadsPanel } from './ArchivedLeadsPanel.jsx';
 import { RecurringLeadImportModal } from './RecurringLeadImportModal.jsx';
 import { NonRecurringLeadImportModal } from './NonRecurringLeadImportModal.jsx';
 import { LeadsBoard } from './LeadsBoard.jsx';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { toast } from 'sonner';
 import {
   DEFAULT_LEAD_RECURRENCE_FREQUENCY,
   getDefaultLeadRecurrenceDate,
@@ -246,18 +248,28 @@ export const LeadsView = ({
     );
   };
 
-  const handleBulkDelete = async () => {
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const handleBulkDelete = () => {
     if (selectedLeadIds.length === 0) return;
-    if (window.confirm(`Are you sure you want to delete ${selectedLeadIds.length} selected leads?`)) {
-      try {
-        for (const id of selectedLeadIds) {
-          await onDeleteLead(id);
+    const count = selectedLeadIds.length;
+    setConfirmState({
+      title: `Delete ${count} selected ${count === 1 ? 'lead' : 'leads'}?`,
+      description: 'Selected leads will be removed from your active list.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          for (const id of selectedLeadIds) {
+            await onDeleteLead(id);
+          }
+          setSelectedLeadIds([]);
+        } catch (error) {
+          toast.error(error?.message || 'Could not archive the selected leads. Try again.');
         }
-        setSelectedLeadIds([]);
-      } catch (error) {
-        window.alert(error?.message || 'Could not archive the selected leads. Try again.');
-      }
-    }
+      },
+    });
   };
 
   // 3-Dots Action Handlers
@@ -407,37 +419,51 @@ export const LeadsView = ({
     setIsModalOpen(true);
   };
 
-  const handleMoveToRecurring = async (lead) => {
+  const handleMoveToRecurring = (lead) => {
     setOpenLeadMenu(null);
-    if (!isAdmin || !window.confirm(`Move "${lead.title}" to Recurring Leads? Existing lead details will be preserved.`)) return;
-    await onUpdateLead(lead.id, {
-      isRecurring: true,
-      recurrenceFrequency: DEFAULT_LEAD_RECURRENCE_FREQUENCY,
-      recurrenceDate: getDefaultLeadRecurrenceDate(),
-      recurrenceInterval: 1,
-      recurrenceDays: [],
+    if (!isAdmin) return;
+    setConfirmState({
+      title: `Move “${lead.title}” to Recurring Leads?`,
+      description: 'Existing lead details will be preserved and a monthly rebuy schedule will be attached.',
+      confirmLabel: 'Move to Recurring',
+      tone: 'primary',
+      onConfirm: async () => {
+        await onUpdateLead(lead.id, {
+          isRecurring: true,
+          recurrenceFrequency: DEFAULT_LEAD_RECURRENCE_FREQUENCY,
+          recurrenceDate: getDefaultLeadRecurrenceDate(),
+          recurrenceInterval: 1,
+          recurrenceDays: [],
+        });
+      },
     });
   };
 
-  const handleClearRecurringLeads = async () => {
-    if (!isAdmin || isClearingRecurring || !window.confirm(
-      'Permanently delete all recurring leads in this workspace? This is not limited to the current page or filters. Leads with linked deals, tasks, notes, activity, or active attachments will prevent the entire clear. This cannot be undone.'
-    )) return;
-    setRecurringClearError('');
-    setIsClearingRecurring(true);
-    try {
-      await onClearRecurringLeads();
-      setRecurringSearch('');
-      setRecurringStatus('All');
-      setRecurringOwner('All');
-      setRecurringDateFilter('');
-      setRecurringSort('recurrence-asc');
-      recurringPage.firstPage();
-    } catch (error) {
-      setRecurringClearError(error.message || 'Could not clear recurring leads.');
-    } finally {
-      setIsClearingRecurring(false);
-    }
+  const handleClearRecurringLeads = () => {
+    if (!isAdmin || isClearingRecurring) return;
+    setConfirmState({
+      title: 'Permanently delete all recurring leads?',
+      description: 'This applies to all recurring leads in this workspace (not just the current page or filters). Leads with linked deals, tasks, notes, activity, or active attachments will block the clear. This cannot be undone.',
+      confirmLabel: 'Delete all recurring',
+      tone: 'danger',
+      onConfirm: async () => {
+        setRecurringClearError('');
+        setIsClearingRecurring(true);
+        try {
+          await onClearRecurringLeads();
+          setRecurringSearch('');
+          setRecurringStatus('All');
+          setRecurringOwner('All');
+          setRecurringDateFilter('');
+          setRecurringSort('recurrence-asc');
+          recurringPage.firstPage();
+        } catch (error) {
+          setRecurringClearError(error.message || 'Could not clear recurring leads.');
+        } finally {
+          setIsClearingRecurring(false);
+        }
+      },
+    });
   };
 
   const handleRecurringImportComplete = result => {
@@ -1383,6 +1409,27 @@ export const LeadsView = ({
         users={users}
         currentUser={currentUser}
         onSubmitActivity={handleSubmitActivityFromModal}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel || 'Confirm'}
+        cancelLabel="Cancel"
+        tone={confirmState?.tone || 'primary'}
+        isSubmitting={confirmBusy}
+        onConfirm={async () => {
+          if (!confirmState?.onConfirm) return;
+          setConfirmBusy(true);
+          try {
+            await confirmState.onConfirm();
+            setConfirmState(null);
+          } finally {
+            setConfirmBusy(false);
+          }
+        }}
+        onCancel={() => !confirmBusy && setConfirmState(null)}
       />
 
     </div>

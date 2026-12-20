@@ -305,6 +305,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const onSessionExpired = () => {
+      if (!currentUser) return;
+      clearRecordsCache();
+      setCurrentUser(null);
+      setAuthRequired(true);
+      toast.error('Your session expired. Please sign in again.');
+      navigate('/login', { replace: true, viewTransition: true });
+    };
+    window.addEventListener('crm:session-expired', onSessionExpired);
+    return () => window.removeEventListener('crm:session-expired', onSessionExpired);
+  }, [currentUser, navigate]);
+
+  useEffect(() => {
     if (!canAccessPage(currentUser, activeTab)) return;
     const missing = (TAB_COLLECTIONS[activeTab] || []).filter(key => state && state[key] === undefined);
     if (!missing.length) return;

@@ -23,7 +23,7 @@ async function recordAttempt(kind, value) {
 
 export async function recordLoginAttempt(ip, email) {
   const [network, account] = await Promise.all([
-    recordAttempt('ip', ip), recordAttempt('account', email),
+    recordAttempt('ip', ip), recordAttempt('account', `${ip}:${email}`),
   ]);
   return { blocked: network.blocked || account.blocked,
     retryAfter: Math.max(network.blocked ? network.retryAfter : 0,
@@ -32,6 +32,6 @@ export async function recordLoginAttempt(ip, email) {
 
 export async function clearLoginAttempts(ip, email) {
   await prisma.loginAttempt.deleteMany({ where: { keyHash: { in: [
-    keyFor('ip', ip), keyFor('account', email),
+    keyFor('ip', ip), keyFor('account', `${ip}:${email}`),
   ] } } });
 }

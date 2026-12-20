@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, FileText, Upload, Trash2 } from 'lucide-react';
 import { deleteAttachment, getAttachmentDownload, listAttachments, uploadAttachment } from '../api/crmClient.js';
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const EXTENSION_TYPES = {
   pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
   txt: 'text/plain', csv: 'text/csv',
@@ -46,7 +46,7 @@ export function AttachmentsPanel({ recordType, recordId }) {
     const extension = file.name.split('.').pop()?.toLowerCase();
     const contentType = EXTENSION_TYPES[extension];
     if (!contentType || !file.size || file.size > MAX_BYTES) {
-      setError('Choose a PDF, image, text, CSV, Word, or Excel file up to 5 MB.');
+      setError('Choose a PDF, image, text, CSV, Word, or Excel file up to 3 MB.');
       return;
     }
     setBusy(true);
@@ -84,7 +84,7 @@ export function AttachmentsPanel({ recordType, recordId }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-[var(--ink)]">Files</h3>
-          <p className="mt-1 text-xs text-[var(--ink-muted)]">PDF, image, text, CSV, Word or Excel, up to 5 MB each.</p>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">PDF, image, text, CSV, Word or Excel, up to 3 MB each.</p>
         </div>
         <label className={`inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-bold text-white focus-within:outline-2 focus-within:outline-[var(--primary)] ${busy ? 'opacity-50' : 'cursor-pointer hover:bg-[var(--primary-hover)]'}`}>
           <Upload className="h-4 w-4" aria-hidden="true" />

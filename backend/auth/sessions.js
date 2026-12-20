@@ -8,7 +8,8 @@ import { recordLoginAttempt, clearLoginAttempts } from './loginLimiter.js';
 import { acceptAccountInvitation } from './invitations.js';
 
 const COOKIE = 'crm_session';
-const lifetimeMs = 8 * 60 * 60 * 1000;
+const lifetimeMs = 12 * 60 * 60 * 1000;
+const slideThresholdMs = 6 * 60 * 60 * 1000;
 const digest = token => createHash('sha256').update(token).digest('hex');
 const cookieOptions = () => ({
   httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/api',
@@ -37,6 +38,11 @@ export const requireSession = asyncHandler(async (req, res, next) => {
   if (!session || session.expiresAt <= new Date() || !session.user.active || !ROLES.includes(session.user.role)) {
     res.clearCookie(COOKIE, cookieOptions());
     return res.status(401).json({ error: 'Sign in to continue' });
+  }
+  if (session.expiresAt.getTime() - Date.now() < slideThresholdMs) {
+    const nextExpiry = new Date(Date.now() + lifetimeMs);
+    await prisma.session.update({ where: { tokenHash: session.tokenHash }, data: { expiresAt: nextExpiry } }).catch(() => {});
+    res.cookie(COOKIE, token, { ...cookieOptions(), maxAge: lifetimeMs });
   }
   req.user = publicUser(session.user);
   req.sessionHash = session.tokenHash;

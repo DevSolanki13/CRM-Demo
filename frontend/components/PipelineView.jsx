@@ -610,7 +610,7 @@ export const PipelineView = ({
                         draggable={currentUser.role === 'Admin'}
                         onDragStart={(e) => handleDragStart(e, deal.id)}
                         onClick={(e) => {
-                          if (e.target.closest('button') || e.target.closest('input')) return;
+                          if (e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
                           if (onOpenDrawer) onOpenDrawer('deal', deal);
                           else handleOpenEditModal(deal);
                         }}
@@ -774,6 +774,34 @@ export const PipelineView = ({
 
                         {/* Action Buttons */}
                         <div className="space-y-1.5 pt-1">
+                          {/* Touch & Keyboard Stage Move */}
+                          {deal.status !== 'Won' && deal.status !== 'Lost' && sortedStages.length > 1 && (
+                            <select
+                              aria-label={`Move ${deal.title} to stage`}
+                              value=""
+                              onChange={(e) => {
+                                const targetStageId = e.target.value;
+                                if (!targetStageId || targetStageId === deal.stageId) return;
+                                const targetStage = stages.find(s => s.id === targetStageId);
+                                if (!targetStage) return;
+                                if (currentUser.role === 'Admin') {
+                                  setOverrideModal({ deal, targetStage, reason: '' });
+                                } else {
+                                  handleOpenGateCheckModal(deal, targetStage);
+                                }
+                              }}
+                              className="w-full rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:border-[var(--primary-light)] focus:border-[var(--primary)] focus:outline-none cursor-pointer"
+                            >
+                              <option value="" disabled>Move to stage…</option>
+                              {sortedStages
+                                .filter(s => s.id !== deal.stageId && !isLostStage(s))
+                                .map(s => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.name}
+                                  </option>
+                                ))}
+                            </select>
+                          )}
                           {/* Create Rebuy Button for Won Deals */}
                           {(deal.status === 'Won' || isWonStage(stages.find(s => s.id === deal.stageId))) && stages.some(isRenewalStage) && (
                             <button

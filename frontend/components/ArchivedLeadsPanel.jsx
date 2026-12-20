@@ -1,21 +1,29 @@
 import { useState } from 'react';
 import { Archive, Trash2, Search } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { formatDate } from '../utils/crmHelpers.js';
 
 export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
   const [deleteError, setDeleteError] = useState('');
-  const deleteLead = async lead => {
-    const confirmed = window.confirm(
-      `Permanently delete “${lead.title}”? This removes the lead’s recurring history, linked tasks, notes, and activities. Linked deals remain in the pipeline without a lead link. This cannot be undone.`
-    );
-    if (!confirmed) return;
+  const [confirmLead, setConfirmLead] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const deleteLead = lead => setConfirmLead(lead);
+
+  const executeDelete = async () => {
+    if (!confirmLead) return;
+    setIsDeleting(true);
     setDeleteError('');
     try {
-      await onDeleteLead(lead.id);
+      await onDeleteLead(confirmLead.id);
+      setConfirmLead(null);
       page.retry();
     } catch (error) {
       setDeleteError(error.message || 'Could not delete this archived lead.');
+      setConfirmLead(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -55,5 +63,16 @@ export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
     <div className="shrink-0 border-x border-b border-[var(--border)] bg-[var(--surface)] px-3"><RecordPagination page={page} label="archived leads" /></div>
     </>
     )}
+    <ConfirmDialog
+      isOpen={Boolean(confirmLead)}
+      title={confirmLead ? `Permanently delete “${confirmLead.title}”?` : ''}
+      description="This removes the lead’s recurring history, linked tasks, notes, and activities. Linked deals remain in the pipeline without a lead link. This cannot be undone."
+      confirmLabel="Delete permanently"
+      cancelLabel="Cancel"
+      tone="danger"
+      isSubmitting={isDeleting}
+      onConfirm={executeDelete}
+      onCancel={() => !isDeleting && setConfirmLead(null)}
+    />
   </section>;
 }

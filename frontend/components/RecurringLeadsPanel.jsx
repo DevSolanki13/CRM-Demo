@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Repeat, Edit3, ArrowRightLeft, Archive } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
 import { RecurringCycleDialog } from './RecurringCycleDialog.jsx';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { recurrenceLabel, CYCLE_OUTCOMES } from '../../shared/leadRecurrence.js';
 import { formatDate, getLocalDateInputValue, getRecurringLeadRenewalStatus } from '../utils/crmHelpers.js';
 
@@ -14,14 +15,29 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
   users, currentUser, onChanged, onEdit, onOpen, onOpenFollowUp, onArchive, stages = [], hideRecords = false }) {
   const [selected, setSelected] = useState(null);
   const [deleteError, setDeleteError] = useState('');
+  const [confirmArchiveLead, setConfirmArchiveLead] = useState(null);
+  const [isArchiving, setIsArchiving] = useState(false);
   const today = getLocalDateInputValue();
   const managed = ['Admin', 'Coordinator', 'Manager'].includes(currentUser.role);
   const changed = async () => { page.retry(); await onChanged?.(); };
-  const archive = async lead => {
-    if (!onArchive || !window.confirm(`Archive "${lead.title}"? Pending follow-ups will be cancelled and its history preserved.`)) return;
+  const archive = lead => {
+    if (!onArchive) return;
+    setConfirmArchiveLead(lead);
+  };
+  const executeArchive = async () => {
+    if (!confirmArchiveLead || !onArchive) return;
+    setIsArchiving(true);
     setDeleteError('');
-    try { await onArchive(lead.id); await changed(); }
-    catch (error) { setDeleteError(error.message || 'Could not archive this lead.'); }
+    try {
+      await onArchive(confirmArchiveLead.id);
+      setConfirmArchiveLead(null);
+      await changed();
+    } catch (error) {
+      setDeleteError(error.message || 'Could not archive this lead.');
+      setConfirmArchiveLead(null);
+    } finally {
+      setIsArchiving(false);
+    }
   };
   if (page.loading) return <LeadsSkeleton recurring />;
   return <section aria-label="Recurring leads" className="flex min-h-0 flex-1 flex-col">
@@ -108,5 +124,16 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
     </div>}
     {!hideRecords && <div className="shrink-0 border-x border-b border-[var(--border)] bg-[var(--surface)] px-3"><RecordPagination page={page} label="recurring leads" /></div>}
     {selected && <RecurringCycleDialog key={selected.id} lead={selected} currentUser={currentUser} onClose={() => setSelected(null)} onChanged={changed} />}
+    <ConfirmDialog
+      isOpen={Boolean(confirmArchiveLead)}
+      title={confirmArchiveLead ? `Archive “${confirmArchiveLead.title}”?` : ''}
+      description="Pending follow-ups will be cancelled and its history preserved."
+      confirmLabel="Archive lead"
+      cancelLabel="Cancel"
+      tone="primary"
+      isSubmitting={isArchiving}
+      onConfirm={executeArchive}
+      onCancel={() => !isArchiving && setConfirmArchiveLead(null)}
+    />
   </section>;
 }

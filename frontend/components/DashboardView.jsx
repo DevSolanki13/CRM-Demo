@@ -356,10 +356,10 @@ export const DashboardView = ({
       <>
         <div className="dashboard-metrics" aria-label="Admin Business Health overview">
           <MetricCard label="Active pipeline" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
-            context={activeDealCount + ' active deals · ' + sourceLabel} icon={Wallet}
+            context={`${activeDealCount} ${activeDealCount === 1 ? 'active deal' : 'active deals'} · ${sourceLabel}`} icon={Wallet}
             onClick={() => onNavigateTab('pipeline', pipelineId)} />
           <MetricCard label="Won vs. monthly target" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
-            context={monthlyWonCount + ' won this month · ' + winRate + '% win rate'} icon={Trophy}
+            context={`${monthlyWonCount} won · ${teamTargetProgress}% of target (${winRate}% win rate)`} icon={Trophy}
             progress={teamTargetProgress} />
           <MetricCard label="Deals at risk" value={atRiskCount > 0 ? compactMoney(totalAtRiskValue) : '₹0'}
             title={money(totalAtRiskValue)}
@@ -397,7 +397,7 @@ export const DashboardView = ({
                 </li>;
               })}
             </ul> : <DashboardEmptyState title="No pipeline stages yet" icon={Layers}>Your configured stages will appear here.</DashboardEmptyState>}
-            <div className="dashboard-panel-footer"><span>{availablePipelines[0]?.name || 'Sales'} pipeline</span><button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('reports')}>Deep analytics <ArrowRight size={16} aria-hidden="true" /></button></div>
+            <div className="dashboard-panel-footer"><span>{/pipeline$/i.test(availablePipelines[0]?.name || '') ? availablePipelines[0].name : `${availablePipelines[0]?.name || 'Sales'} pipeline`} · % of deals</span><button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('reports')}>Deep analytics <ArrowRight size={16} aria-hidden="true" /></button></div>
           </DashboardPanel>
         </div>
 
@@ -458,7 +458,7 @@ export const DashboardView = ({
             context={compactMoney(summary.renewalsDueValue || 0) + ' repeat cycle due'} icon={RefreshCw}
             onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('renewals'); }} />
           <MetricCard label="Team pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
-            context={activeDealCount + ' active opportunities · ' + sourceLabel} icon={Wallet} />
+            context={`${activeDealCount} ${activeDealCount === 1 ? 'active opportunity' : 'active opportunities'} · ${sourceLabel}`} icon={Wallet} />
         </div>
 
         <div className="dashboard-grid">
@@ -526,7 +526,7 @@ export const DashboardView = ({
       <>
         <div className="dashboard-metrics" aria-label="My Desk overview">
           <MetricCard label="My pipeline value" value={compactMoney(totalPipelineValue)} title={money(totalPipelineValue)}
-            context={activeDealCount + ' active opportunities'} icon={Wallet} />
+            context={`${activeDealCount} ${activeDealCount === 1 ? 'active opportunity' : 'active opportunities'}`} icon={Wallet} />
           <MetricCard label="Revenue won (month)" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
             context={monthlyWonCount + ' closed won this month'} icon={Trophy} progress={repTargetProgress} />
           <MetricCard label="Due within 2 days" value={(summary.dueSoonCount || 0).toLocaleString()}
@@ -564,7 +564,7 @@ export const DashboardView = ({
               </dl>
               <button type="button" className={'dashboard-renewal-note' + (summary.renewalsDueCount ? ' has-renewals' : '')}
                 onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('renewals'); }}>
-                <RefreshCw size={17} aria-hidden="true" /><span>{summary.renewalsDueCount ? summary.renewalsDueCount + ' recurring orders need follow-up' : 'No recurring orders due'}</span><ArrowRight size={16} aria-hidden="true" />
+                <RefreshCw size={17} aria-hidden="true" /><span>{summary.renewalsDueCount ? `${summary.renewalsDueCount} ${summary.renewalsDueCount === 1 ? 'recurring order needs' : 'recurring orders need'} follow-up` : 'No recurring orders due'}</span><ArrowRight size={16} aria-hidden="true" />
               </button>
             </DashboardPanel>
           </div>

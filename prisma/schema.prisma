@@ -376,6 +376,8 @@ model Note {
   linkedType String?
   linkedId   String?
   createdAt  String?
+
+  @@index([linkedType, linkedId])
 }
 
 // 10. Activity Timeline Logs
@@ -445,6 +447,9 @@ model AuditLog {
   toStage     String?
   reason      String?
   metadata    Json?
+
+  @@index([entityType, entityId])
+  @@index([timestamp])
 }
 
 model LoginAttempt {

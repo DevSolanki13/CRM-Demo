@@ -36,6 +36,9 @@ async function apiFetch(url, options = {}) {
     ...(write ? { body: options.body ?? '{}' } : {}),
   });
   if (!res.ok) {
+    if (res.status === 401 && !url.startsWith(`${BASE_URL}/auth/`) && url !== `${BASE_URL}/me`) {
+      globalThis.window?.dispatchEvent(new CustomEvent('crm:session-expired'));
+    }
     const data = await res.json().catch(() => ({}));
     const error = Object.assign(new Error(data.error || 'Request failed'), {
       status: res.status,
@@ -79,18 +82,13 @@ export async function createAccountInvitation(userId) {
 }
 
 export async function fetchCRMState(collections = []) {
-  try {
-    const params = new URLSearchParams();
-    if (collections.length) params.set('collections', collections.join(','));
-    params.set('showMockData', typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true' ? 'true' : 'false');
-    const query = `?${params}`;
-    const res = await apiFetch(`${BASE_URL}/state${query}`);
-    if (!res.ok) throw new Error('Failed to load state');
-    return await res.json();
-  } catch (err) {
-    console.warn('API error, falling back', err);
-    throw err;
-  }
+  const params = new URLSearchParams();
+  if (collections.length) params.set('collections', collections.join(','));
+  params.set('showMockData', typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true' ? 'true' : 'false');
+  const query = `?${params}`;
+  const res = await apiFetch(`${BASE_URL}/state${query}`);
+  if (!res.ok) throw new Error('Failed to load state');
+  return res.json();
 }
 
 export async function fetchRecordsPage(resource, filters = {}, signal) {

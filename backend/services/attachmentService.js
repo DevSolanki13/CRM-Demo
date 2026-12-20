@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { prisma } from '../prisma.js';
 import { visibleRecord } from '../auth/permissions.js';
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const TYPES = new Set([
   'application/pdf', 'image/png', 'image/jpeg', 'text/plain', 'text/csv',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -49,11 +49,19 @@ export async function uploadAttachment(input, actor) {
   await authorize(recordType, recordId, actor, true);
   if (typeof filename !== 'string' || !filename.trim() || filename.length > 180 ||
       !TYPES.has(contentType) || typeof data !== 'string' ||
-      !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) fail('Choose a supported file of up to 5 MB.');
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) fail('Choose a supported file of up to 3 MB.');
   const bytes = Buffer.from(data, 'base64');
   if (!bytes.length || bytes.length > MAX_BYTES || bytes.length !== input.size) {
-    fail('File size does not match or exceeds 5 MB.');
+    fail('File size does not match or exceeds 3 MB.');
   }
+  const hasMagic = (sig) => sig.every((b, idx) => bytes[idx] === b);
+  const validBytes =
+    contentType === 'application/pdf' ? hasMagic([0x25, 0x50, 0x44, 0x46, 0x2d])
+    : contentType === 'image/png' ? hasMagic([0x89, 0x50, 0x4e, 0x47])
+    : contentType === 'image/jpeg' ? hasMagic([0xff, 0xd8, 0xff])
+    : contentType.includes('officedocument') ? hasMagic([0x50, 0x4b])
+    : !bytes.includes(0x00);
+  if (!validBytes) fail('File contents do not match the declared file type.');
   const id = `att-${randomUUID()}`;
   const safeFilename = filename.trim().replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120);
   const storagePath = `${recordType.toLowerCase()}/${randomUUID()}/${safeFilename || 'attachment'}`;
