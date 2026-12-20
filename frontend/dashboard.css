@@ -48,7 +48,7 @@
 .crm-sidebar-rail .crm-nav-count { opacity: 1; transition: opacity var(--dur-fast) var(--ease-out) 30ms; }
 .crm-sidebar-rail.is-collapsed .crm-nav-label,
 .crm-sidebar-rail.is-collapsed .crm-nav-group-label,
-.crm-sidebar-rail.is-collapsed .crm-nav-count { opacity: 0; transition: opacity 80ms var(--ease-in); pointer-events: none; }
+.crm-sidebar-rail.is-collapsed .crm-nav-count { opacity: 0; transition: opacity var(--dur-fast) var(--ease-in); pointer-events: none; }
 .crm-sidebar-tools { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
 .crm-sidebar-footer { padding-top: 8px; flex-shrink: 0; }
 .crm-sidebar-renewal { width: 100%; display: flex; align-items: center; gap: 10px; height: 34px; min-height: 34px; background: var(--warning-bg); color: var(--warning); border-radius: 10px; padding: 6px 11px; text-align: left; font-size: 12px; font-weight: 600; margin-bottom: 4px; cursor: pointer; overflow: hidden; }
@@ -72,7 +72,7 @@
 .crm-header-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .crm-breadcrumb-parent { display: flex; gap: 8px; white-space: nowrap; color: var(--chrome-muted); }
 .crm-breadcrumb-current { font-weight: 600; white-space: nowrap; color: var(--chrome-ink); }
-.crm-header-search { display: flex; align-items: center; width: 204px; gap: 7px; border-radius: 7px; height: 32px; min-height: 32px; background: transparent; border: 1px solid var(--chrome-border); padding: 0 9px; position: relative; color: var(--chrome-muted); transition: background-color 140ms ease, border-color 140ms ease, width 180ms var(--ease-out); }
+.crm-header-search { display: flex; align-items: center; width: 204px; gap: 7px; border-radius: 7px; height: 32px; min-height: 32px; background: transparent; border: 1px solid var(--chrome-border); padding: 0 9px; position: relative; color: var(--chrome-muted); transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), width var(--dur-base) var(--ease-out); }
 .crm-header-search > svg { flex-shrink: 0; opacity: 0.75; }
 .crm-header-search:focus-within { width: 248px; border-color: var(--primary-light); background: var(--surface); color: var(--chrome-ink); }
 .crm-header-search input { width: 100%; min-width: 0; outline: none; font-size: 12px; color: var(--chrome-ink); background: transparent; height: 30px; min-height: 30px; }
@@ -92,6 +92,7 @@
 .crm-header .dashboard-icon-button { min-width: 30px; min-height: 30px; width: 30px; height: 30px; border-radius: 7px; color: var(--chrome-muted); border: 1px solid transparent; background: transparent; }
 .crm-header .dashboard-icon-button:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
 .crm-account-dropdown { position: absolute; right: 0; top: calc(100% + 8px); width: 240px; padding: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(18 22 28 / 12%); border-radius: 12px; font-size: 13px; }
+.crm-account-menu[open] > .crm-account-dropdown { animation: crm-faq-in var(--dur-fast) var(--ease-out) both; }
 .crm-account-dropdown p { color: var(--ink-muted); margin-top: 5px; overflow-wrap: anywhere; font-size: 12px; }
 .crm-account-dropdown button { display: flex; gap: 8px; align-items: center; min-height: 40px; width: 100%; text-align: left; color: var(--primary); cursor: pointer; }
 .crm-account-dropdown:has(.crm-account-switcher) { width: 288px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 100px); overflow-y: auto; }

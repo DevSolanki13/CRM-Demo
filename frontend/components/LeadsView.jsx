@@ -128,6 +128,7 @@ export const LeadsView = ({
   const [archivedSearch, setArchivedSearch] = useUrlParamState('aQ', '', { replace: true, pageKeyPrefix: 'archived' });
   const [leadsView, setLeadsView] = useUrlParamState('view', 'list', { clearPagination: false });
   const leadSection = activeSection === 'recurring' ? 'recurring' : activeSection === 'archived' ? 'archived' : 'regular';
+  const [sectionDir, setSectionDir] = useState(1);
   const sectionTabsRef = useRef(null);
   const sectionTabBox = useSlidingIndicator(sectionTabsRef, leadSection);
   const [recurringSearch, setRecurringSearch] = useUrlParamState('rQ', '', { replace: true, pageKeyPrefix: 'recurring' });
@@ -663,6 +664,12 @@ export const LeadsView = ({
               aria-selected={leadSection === tab.id}
               aria-controls={`lead-section-panel-${tab.route}`}
               onClick={() => {
+                const order = ['regular', 'recurring', 'archived'];
+                const prevIdx = order.indexOf(leadSection);
+                const nextIdx = order.indexOf(tab.id);
+                if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+                  setSectionDir(nextIdx > prevIdx ? 1 : -1);
+                }
                 onLeadSectionChange?.(tab.route);
                 setSelectedLeadIds([]);
               }}
@@ -681,7 +688,7 @@ export const LeadsView = ({
       </div>
 
       {leadSection === 'regular' && (
-        <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" className="flex min-h-0 flex-1 flex-col">
+        <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border)] py-2">
             <label className="relative min-w-[190px] flex-1">
               <span className="sr-only">Search leads</span>
@@ -727,6 +734,7 @@ export const LeadsView = ({
             </div>
           </div>
 
+          <div key={leadsView} style={{ '--dir': leadsView === 'board' ? 1 : -1 }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
           {leadsView === 'board' && <LeadsBoard leads={filteredLeads} stages={stages} deals={deals} users={users}
             currentUser={currentUser} onOpenLeadJourney={onOpenLeadJourney} onOpenDrawer={onOpenDrawer}
             onTransitionDealStage={onTransitionDealStage} onSubmitStageGateCheck={onSubmitStageGateCheck}
@@ -1038,12 +1046,13 @@ export const LeadsView = ({
           </div>
           )}
           </>}
+          </div>
           <div className="shrink-0 px-3">
             <RecordPagination page={page} label="leads" />
           </div>
         </section>)}
 
-      {leadSection === 'recurring' && <section id="lead-section-panel-recurring" role="tabpanel" aria-labelledby="lead-section-recurring" className="flex min-h-0 flex-1 flex-col">
+      {leadSection === 'recurring' && <section id="lead-section-panel-recurring" role="tabpanel" aria-labelledby="lead-section-recurring" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
         {recurringClearError && <p role="alert" className="text-sm text-[var(--danger)]">{recurringClearError}</p>}
         <RecurringLeadsPanel page={recurringPage} search={recurringSearch} onSearch={setRecurringSearch}
           owner={recurringOwner} onOwner={setRecurringOwner} sort={recurringSort} onSort={setRecurringSort}
@@ -1055,7 +1064,11 @@ export const LeadsView = ({
           stages={stages} />
       </section>}
 
-      {leadSection === 'archived' && isAdmin && <ArchivedLeadsPanel page={archivedPage} search={archivedSearch} onSearch={setArchivedSearch} onDeleteLead={onDeleteLead} />}
+      {leadSection === 'archived' && isAdmin && (
+        <div key="archived" style={{ '--dir': sectionDir }} className="crm-tab-panel">
+          <ArchivedLeadsPanel page={archivedPage} search={archivedSearch} onSearch={setArchivedSearch} onDeleteLead={onDeleteLead} />
+        </div>
+      )}
 
       {/* Add / Edit Lead Modal */}
       {isModalOpen && (

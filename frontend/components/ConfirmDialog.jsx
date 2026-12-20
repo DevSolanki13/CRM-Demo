@@ -76,7 +76,7 @@ export function ConfirmDialog({
         aria-describedby="confirm-dialog-desc"
         inert={!isOpen ? '' : undefined}
         style={style}
-        className={`fixed z-50 w-[264px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-xl transition-[opacity,transform] ${
+        className={`fixed z-50 w-[264px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-xl transition-[opacity,transform] motion-reduce:transition-none ${
           entered
             ? 'opacity-100 translate-y-0 scale-100 duration-[160ms] ease-[cubic-bezier(.2,0,0,1)]'
             : 'pointer-events-none opacity-0 translate-y-1 scale-[0.98] duration-[100ms] ease-[cubic-bezier(.4,0,1,1)]'
@@ -141,14 +141,14 @@ export function ConfirmDialog({
       inert={!isOpen ? '' : undefined}
     >
       <div
-        className={`absolute inset-0 bg-black/45 backdrop-blur-xs transition-opacity duration-[180ms] ease-[cubic-bezier(.2,0,0,1)] ${
+        className={`absolute inset-0 bg-black/45 backdrop-blur-xs transition-opacity duration-[180ms] ease-[cubic-bezier(.2,0,0,1)] motion-reduce:transition-none ${
           entered ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={() => !isSubmitting && onCancel?.()}
         aria-hidden="true"
       />
       <div
-        className={`relative z-10 w-full max-w-sm rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl transition-[opacity,transform] ${
+        className={`relative z-10 w-full max-w-sm rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl transition-[opacity,transform] motion-reduce:transition-none ${
           entered
             ? 'opacity-100 translate-y-0 scale-100 duration-[220ms] ease-[cubic-bezier(.2,0,0,1)]'
             : 'opacity-0 translate-y-2 scale-[0.98] duration-[150ms] ease-[cubic-bezier(.4,0,1,1)]'

@@ -1,6 +1,7 @@
 import { getCachedRecordsPage } from '../api/recordsCache.js';
 import { SettingsRulesSkeleton } from './skeletons/SettingsSkeleton.jsx';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
 import { 
   Settings, 
   Palette, 
@@ -40,6 +41,18 @@ export const SettingsView = ({
 }) => {
   const [brandingForm, setBrandingForm] = useState({ ...branding });
   const [activeTab, setActiveTab] = useUrlParamState('section', 'branding');
+  const [tabDir, setTabDir] = useState(1);
+  const settingsTabsRef = useRef(null);
+  const settingsTabBox = useSlidingIndicator(settingsTabsRef, activeTab);
+  const selectTab = (next) => {
+    const order = ['branding', 'stages', 'automation', 'approvals', 'forecast', 'links', 'reset'];
+    const prevIdx = order.indexOf(activeTab);
+    const nextIdx = order.indexOf(next);
+    if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+      setTabDir(nextIdx > prevIdx ? 1 : -1);
+    }
+    setActiveTab(next);
+  };
   
   const [newStageName, setNewStageName] = useState('');
   const [newStageColor, setNewStageColor] = useState('#FFFFFF');
@@ -213,66 +226,57 @@ export const SettingsView = ({
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[var(--border)] pb-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('branding')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'branding' ? 'bg-[var(--surface)] text-[var(--primary)] border border-[var(--border)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          Branding
-        </button>
-        <button
-          onClick={() => setActiveTab('stages')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'stages' ? 'bg-[var(--surface)] text-[var(--primary)] border border-[var(--border)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          Pipeline stages
-        </button>
-        <button
-          onClick={() => setActiveTab('automation')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-            activeTab === 'automation' ? 'bg-[var(--surface)] text-[var(--primary)] border border-[var(--border)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" />
-          <span>Follow-ups</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('approvals')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'approvals' ? 'bg-[var(--surface)] text-[var(--primary)] border border-[var(--border)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          Approvals
-        </button>
-        <button
-          onClick={() => setActiveTab('forecast')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'forecast' ? 'bg-[var(--surface)] text-[var(--primary)] border border-[var(--border)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          Forecast &amp; Targets
-        </button>
-        <button
-          onClick={() => setActiveTab('links')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'links' ? 'bg-[var(--surface)] text-[var(--primary)] border border-[var(--border)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          Repair links
-        </button>
-        <button
-          onClick={() => setActiveTab('reset')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'reset' ? 'bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-          }`}
-        >
-          Demo data
-        </button>
+      <div
+        ref={settingsTabsRef}
+        role="tablist"
+        aria-label="Settings sections"
+        className="relative flex items-center gap-2 border-b border-[var(--border)] pb-2 overflow-x-auto no-scrollbar"
+      >
+        {settingsTabBox.ready && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-0 top-0 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-2xs transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
+            style={{
+              width: `${settingsTabBox.width}px`,
+              transform: `translateX(${settingsTabBox.left}px)`,
+            }}
+          />
+        )}
+        {[
+          { id: 'branding', label: 'Branding' },
+          { id: 'stages', label: 'Pipeline stages' },
+          { id: 'automation', label: 'Follow-ups', icon: true },
+          { id: 'approvals', label: 'Approvals' },
+          { id: 'forecast', label: 'Forecast & Targets' },
+          { id: 'links', label: 'Repair links' },
+          { id: 'reset', label: 'Demo data', danger: true },
+        ].map(tab => {
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => selectTab(tab.id)}
+              className={`relative z-10 px-4 py-2 rounded-xl text-xs font-bold transition-colors duration-[140ms] whitespace-nowrap active:transform-none ${
+                tab.icon ? 'flex items-center gap-1.5' : ''
+              } ${
+                selected
+                  ? tab.danger
+                    ? 'text-[var(--danger)]'
+                    : 'text-[var(--primary)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {tab.icon && <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" />}
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
+      <div key={activeTab} style={{ '--dir': tabDir }} className="crm-tab-panel space-y-6">
       {/* Branding Settings Form */}
       {activeTab === 'branding' && (
         <form onSubmit={handleSaveBranding} className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl max-w-2xl space-y-4 text-xs text-[var(--ink)] shadow-[0_1px_2px_rgba(18,22,28,0.06)]">
@@ -781,6 +785,7 @@ export const SettingsView = ({
           </div>
         </div>
       )}
+      </div>
 
     </div>
   );

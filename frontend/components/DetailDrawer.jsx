@@ -333,7 +333,7 @@ export const DetailDrawer = ({
     >
       {/* Backdrop */}
       <div
-        className={`absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity duration-[200ms] ease-[cubic-bezier(.2,0,0,1)] ${
+        className={`absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity duration-[200ms] ease-[cubic-bezier(.2,0,0,1)] motion-reduce:transition-none ${
           entered ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={onClose}
@@ -344,7 +344,7 @@ export const DetailDrawer = ({
       <div className="absolute inset-y-0 right-0 max-w-full flex sm:pl-10">
         <div 
           ref={drawerRef}
-          className={`w-screen max-w-full sm:max-w-lg bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col h-full transition-transform ease-[cubic-bezier(.32,.72,0,1)] ${
+          className={`w-screen max-w-full sm:max-w-lg bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col h-full transition-transform ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none ${
             entered ? 'translate-x-0 duration-[300ms]' : 'translate-x-full duration-[220ms]'
           }`}
         >
@@ -424,7 +424,7 @@ export const DetailDrawer = ({
               {drawerTabBox.ready && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-[var(--primary)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)]"
+                  className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-[var(--primary)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
                   style={{
                     width: `${drawerTabBox.width}px`,
                     transform: `translateX(${drawerTabBox.left}px)`,

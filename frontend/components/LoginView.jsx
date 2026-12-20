@@ -65,14 +65,17 @@ export function LoginView({ onLogin, onBack }) {
   }
 
   return (
-    <main className="h-full overflow-y-auto flex items-center justify-center bg-[var(--canvas)] p-6">
-      <div className="w-full max-w-4xl space-y-4">
+    <main
+      style={{ viewTransitionName: 'app-screen' }}
+      className="crm-screen-enter h-full overflow-y-auto flex justify-center bg-[var(--canvas)] p-6"
+    >
+      <div className="my-auto w-full max-w-4xl space-y-4">
         <div className="flex items-center justify-between gap-4">
           {onBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-[color,transform] duration-[140ms] ease-[var(--ease-out)] cursor-pointer"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               Back to home
@@ -85,7 +88,7 @@ export function LoginView({ onLogin, onBack }) {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors duration-150 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] transition-[color,transform] duration-[140ms] ease-[var(--ease-out)] cursor-pointer"
           >
             {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
@@ -178,7 +181,7 @@ export function LoginView({ onLogin, onBack }) {
 
             <button
               disabled={busy}
-              className="w-full min-h-[44px] rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60 transition-[color,background-color,transform] duration-[140ms] ease-[var(--ease-out)] cursor-pointer"
             >
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
@@ -211,8 +214,11 @@ export function AcceptInvitationView({ onAccept }) {
   }
 
   return (
-    <main className="h-full overflow-y-auto flex items-center justify-center bg-[var(--canvas)] p-6">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-5">
+    <main
+      style={{ viewTransitionName: 'app-screen' }}
+      className="crm-screen-enter h-full overflow-y-auto flex justify-center bg-[var(--canvas)] p-6"
+    >
+      <form onSubmit={submit} className="my-auto w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-5">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--ink)]">Set your password</h1>
           <p className="mt-2 text-xs text-[var(--ink-muted)]">Use this one-time link to activate or recover your account.</p>

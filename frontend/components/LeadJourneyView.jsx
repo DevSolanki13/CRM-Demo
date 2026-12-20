@@ -1,6 +1,7 @@
 import { getCachedRecordsPage } from '../api/recordsCache.js';
 import { TimelineSkeleton } from './skeletons/TimelineSkeleton.jsx';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
 import { isWonStage, isLostStage, isRenewalStage, semanticStageCode as stageCode } from '../../backend/constants/stageConstants.js';
 import {
   ArrowLeft,
@@ -125,6 +126,8 @@ export const LeadJourneyView = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const followUpId = searchParams.get('followUp');
   const detailTab = searchParams.get('detail') === 'history' ? 'history' : 'overview';
+  const detailTabsRef = useRef(null);
+  const detailTabBox = useSlidingIndicator(detailTabsRef, detailTab);
   // Timeline items fetched from backend
   const [timelineItems, setTimelineItems] = useState(() => getCachedRecordsPage('timeline', { entityType: 'Lead', entityId: lead.id, limit: 25 })?.items || []);
   const [loadingTimeline, setLoadingTimeline] = useState(true);
@@ -780,9 +783,19 @@ export const LeadJourneyView = ({
 
       </div>
 
-      {lead.isRecurring && <nav role="tablist" aria-label="Lead detail sections" className="flex gap-2 border-b border-[var(--border)]">
+      {lead.isRecurring && <nav ref={detailTabsRef} role="tablist" aria-label="Lead detail sections" className="relative flex gap-2 border-b border-[var(--border)]">
+        {detailTabBox.ready && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-[var(--primary)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
+            style={{
+              width: `${detailTabBox.width}px`,
+              transform: `translateX(${detailTabBox.left}px)`,
+            }}
+          />
+        )}
         {[['overview', 'Overview'], ['history', 'History']].map(([tab, label]) => <button key={tab} type="button" role="tab" aria-selected={detailTab === tab}
-          onClick={() => setDetailTab(tab)} className={`min-h-10 border-b-2 px-4 text-sm font-semibold ${detailTab === tab ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+          onClick={() => setDetailTab(tab)} className={`relative z-10 min-h-10 px-4 text-sm font-semibold active:transform-none transition-colors duration-[140ms] ${detailTab === tab ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
           {label}
         </button>)}
       </nav>}
@@ -790,7 +803,11 @@ export const LeadJourneyView = ({
       {followUpId && <RecurringFollowUpForm lead={lead} followUpId={followUpId} currentUser={currentUser}
         onClose={closeFollowUp} onSaved={onRecurringFollowUpSaved} />}
 
-      {lead.isRecurring && detailTab === 'history' && <RecurringLeadHistory leadId={lead.id} />}
+      {lead.isRecurring && detailTab === 'history' && (
+        <div key="history" style={{ '--dir': 1 }} className="crm-tab-panel">
+          <RecurringLeadHistory leadId={lead.id} />
+        </div>
+      )}
       {/* ============================================================ */}
       {/* 2. SIGNATURE INTERLOCKING CHEVRON STAGE PATH (FULL BAR)       */}
       {/* ============================================================ */}

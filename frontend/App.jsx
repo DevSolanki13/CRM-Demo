@@ -187,7 +187,7 @@ export default function App() {
   const navigateToLeadSection = section => {
     const path = LEAD_SECTION_PATHS[section] || LEAD_SECTION_PATHS.new;
     const search = activeTab === 'leads' ? location.search : '';
-    navigate(`${path}${search}`);
+    navigate(`${path}${search}`, { viewTransition: true });
     setSelectedLeadForJourney(null);
     setIsMobileMenuOpen(false);
     setDrawerState(previous => ({ ...previous, isOpen: false }));
@@ -199,6 +199,7 @@ export default function App() {
     const search = activeTab === 'leads' ? location.search : '';
     navigate(`${basePath}/${encodeURIComponent(lead.id)}${search}`, {
       state: { from: `${location.pathname}${location.search}` },
+      viewTransition: true,
     });
     setSelectedLeadForJourney(lead);
     setIsMobileMenuOpen(false);
@@ -210,6 +211,7 @@ export default function App() {
     query.set('followUp', followUpId);
     navigate(`${LEAD_SECTION_PATHS.recurring}/${encodeURIComponent(lead.id)}?${query}`, {
       state: { from: `${location.pathname}${location.search}` },
+      viewTransition: true,
     });
     setSelectedLeadForJourney(lead);
     setIsMobileMenuOpen(false);
@@ -220,7 +222,7 @@ export default function App() {
       navigate(-1);
       return;
     }
-    navigate(`${LEAD_SECTION_PATHS[leadSection]}${location.search}`, { replace: true });
+    navigate(`${LEAD_SECTION_PATHS[leadSection]}${location.search}`, { replace: true, viewTransition: true });
   };
 
   const navigateToTab = tab => {
@@ -372,7 +374,7 @@ export default function App() {
     setAuthRequired(false);
     setLoadError('');
     if (['/', '/login'].includes(location.pathname)) {
-      navigate('/dashboard', { replace: true });
+      navigate('/dashboard', { replace: true, viewTransition: true });
     }
   };
 
@@ -385,7 +387,7 @@ export default function App() {
       setState(null);
       setCurrentUser(null);
       setAuthRequired(true);
-      navigate('/', { replace: true });
+      navigate('/', { replace: true, viewTransition: true });
     } catch (error) {
       toast.error(error.message || 'Could not sign out');
     } finally {
@@ -396,7 +398,7 @@ export default function App() {
   const handleAcceptInvitation = async password => {
     await acceptInvitation(inviteToken, password);
     await signOut().catch(() => {});
-    navigate('/login', { replace: true });
+    navigate('/login', { replace: true, viewTransition: true });
     setInviteToken(null);
     setState(null);
     setCurrentUser(null);
@@ -407,8 +409,8 @@ export default function App() {
   if (inviteToken) return <AcceptInvitationView onAccept={handleAcceptInvitation} />;
   if (authRequired) {
     return location.pathname === '/login'
-      ? <LoginView onLogin={handleLogin} onBack={() => navigate('/')} />
-      : <LandingView onSignIn={() => navigate('/login')} />;
+      ? <LoginView onLogin={handleLogin} onBack={() => navigate('/', { viewTransition: true })} />
+      : <LandingView onSignIn={() => navigate('/login', { viewTransition: true })} />;
   }
   if (!loading && loadError) return <main className="p-8"><p role="alert">{loadError}</p><button onClick={() => window.location.reload()}>Retry</button></main>;
   if (loading || !state || !currentUser) {
@@ -797,6 +799,7 @@ export default function App() {
         query.set('followUp', record.recurringFollowUpId);
         navigate(`${LEAD_SECTION_PATHS.recurring}/${encodeURIComponent(lead.id)}?${query}`, {
           state: { from: `${location.pathname}${location.search}` },
+          viewTransition: true,
         });
         setSelectedLeadForJourney(lead);
         return;
@@ -1035,7 +1038,7 @@ export default function App() {
     } else if (type === 'deal') {
       navigate(item?.pipelineId
         ? `${APP_PAGE_PATHS.pipeline}?pipeline=${encodeURIComponent(item.pipelineId)}`
-        : APP_PAGE_PATHS.pipeline);
+        : APP_PAGE_PATHS.pipeline, { viewTransition: true });
       if (item) setDrawerState({ isOpen: true, type: 'deal', item });
     } else if (type === 'contact') {
       navigateToTab('contacts');
@@ -1046,7 +1049,7 @@ export default function App() {
 
   return (
     <ErrorBoundary onResetState={handleResetDemoData}>
-      <div className="h-full w-full bg-[var(--canvas)] text-[var(--ink)] flex flex-col font-sans antialiased selection:bg-[var(--primary)] selection:text-white overflow-hidden">
+      <div className="h-full w-full bg-[var(--canvas)] text-[var(--ink)] flex flex-col font-sans antialiased selection:bg-[var(--primary)] selection:text-white overflow-hidden" style={{ viewTransitionName: 'app-screen' }}>
         
         {/* Toast Notification Container */}
         <Toaster position="top-right" richColors closeButton />
@@ -1074,7 +1077,7 @@ export default function App() {
           <div className="flex min-w-0 flex-1 flex-col">
           <Header activeTab={activeTab} leadSection={leadSection} currentUser={currentUser}
             onLogout={rect => setLogoutAnchor(rect && typeof rect.top === 'number' ? rect : { top: window.innerHeight - 56, bottom: window.innerHeight - 16, left: 16, right: 64, width: 48, height: 40 })}
-            onNavigateNotification={href => navigate(href)}
+            onNavigateNotification={href => navigate(href, { viewTransition: true })}
             onSelectSearchResult={handleSelectSearchResult}
             onOpenQuickAction={handleQuickAction}
             isMobileMenuOpen={isMobileMenuOpen}
@@ -1085,7 +1088,7 @@ export default function App() {
             {(TAB_COLLECTIONS[activeTab] || []).some(key => state[key] === undefined)
               ? tabLoadError ? <div className="p-8 text-sm text-[var(--ink-muted)]" role="alert">{tabLoadError}<button className="ml-3 underline" onClick={() => setTabRetry(value => value + 1)}>Retry</button></div>
                 : <PageSkeleton tab={activeTab} stages={state.stages?.filter(stage => stage.pipelineId === selectedPipelineId)} />
-              : <>
+              : <div key={currentJourneyLead ? `journey:${currentJourneyLead.id}` : activeTab} className="crm-view-enter h-full">
             {activeTab === 'dashboard' && (
               <DashboardView revision={revision} onOpenRecurringTask={handleOpenRecurringTask}
                 state={state}
@@ -1093,7 +1096,7 @@ export default function App() {
                 dashboardSource={dashboardSource}
                 onChangeDashboardSource={handleDashboardSourceChange}
                 onNavigateTab={handleNavigateTab}
-                onNavigateHref={href => navigate(href)}
+                onNavigateHref={href => navigate(href, { viewTransition: true })}
                 onTriggerRenewalCheck={handleTriggerRenewalCheck}
                 onOpenLeadModal={() => handleQuickAction('lead')}
                 onOpenDrawer={handleOpenDrawer}
@@ -1294,7 +1297,7 @@ export default function App() {
                 onOpenSearch={() => document.querySelector('header input')?.focus()}
               />
             )}
-            </>}
+            </div>}
             </Suspense>
           </main>
           </div>

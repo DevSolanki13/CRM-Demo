@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useSlidingIndicator } from './SlidingTabs.jsx';
 import { 
   Users2, 
   Plus, 
@@ -38,6 +39,8 @@ export const EmployeesView = ({
   const [editingUser, setEditingUser] = useState(null);
   const [showInactiveUsers, setShowInactiveUsers] = useState(false);
   const [viewMode, setViewMode] = useState('cards');
+  const viewTabsRef = useRef(null);
+  const viewTabBox = useSlidingIndicator(viewTabsRef, viewMode);
   const inactiveUserCount = users.filter(user => user.active === false).length;
   const visibleUsers = showInactiveUsers ? users : users.filter(user => user.active !== false);
 
@@ -112,17 +115,28 @@ export const EmployeesView = ({
 
         <div className="flex flex-wrap items-center gap-2">
           <div
+            ref={viewTabsRef}
             role="group"
             aria-label="Member view mode"
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-1"
+            className="relative inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-1"
           >
+            {viewTabBox.ready && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-[var(--primary-subtle)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
+                style={{
+                  width: `${viewTabBox.width}px`,
+                  transform: `translateX(${viewTabBox.left}px)`,
+                }}
+              />
+            )}
             <button
               type="button"
               onClick={() => setViewMode('cards')}
               aria-pressed={viewMode === 'cards'}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`relative z-10 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
                 viewMode === 'cards'
-                  ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]'
+                  ? 'text-[var(--primary-ink,var(--primary))]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
@@ -133,9 +147,9 @@ export const EmployeesView = ({
               type="button"
               onClick={() => setViewMode('list')}
               aria-pressed={viewMode === 'list'}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`relative z-10 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]'
+                  ? 'text-[var(--primary-ink,var(--primary))]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
@@ -162,6 +176,7 @@ export const EmployeesView = ({
       </div>
 
       {/* Team Members: Card View (5 per row on xl+) or List View */}
+      <div key={viewMode} style={{ '--dir': viewMode === 'list' ? 1 : -1 }} className="crm-tab-panel">
       {viewMode === 'cards' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {visibleUsers.map(u => {
@@ -308,6 +323,7 @@ export const EmployeesView = ({
           </table>
         </div>
       )}
+      </div>
 
       {/* Add / Edit Employee Modal */}
       {isModalOpen && (

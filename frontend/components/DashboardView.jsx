@@ -271,6 +271,7 @@ export const DashboardView = ({
         </div>
       )}
 
+      <div key={activeViewMode} style={{ '--dir': activeViewMode === 'activity' ? 1 : -1 }} className="crm-tab-panel">
       {page.loading ? (activeViewMode === 'queue' ? <DashboardQueueSkeleton /> : <DashboardActivitySkeleton />)
         : page.error ? null : activeViewMode === 'queue' ? <>
           {queueItems.length > 0 ? <>
@@ -310,6 +311,7 @@ export const DashboardView = ({
           </li>)}
         </ul> : <DashboardEmptyState title="No activity recorded yet" icon={Clock}>Calls, emails and customer updates will appear here.</DashboardEmptyState>}
       <div className="dashboard-pagination"><RecordPagination page={page} retryLabel="Try again" label={activeViewMode === 'queue' ? 'work items' : 'activities'} /></div>
+      </div>
     </DashboardPanel>
   );
 

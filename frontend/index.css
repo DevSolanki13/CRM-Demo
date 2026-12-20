@@ -34,12 +34,26 @@ button:not(:disabled):active {
   .crm-empty-enter,
   .crm-step-enter,
   .crm-step-back,
-  .crm-tab-panel {
-    animation: none !important;
+  .crm-tab-panel,
+  .landing-faq-panel,
+  .crm-account-menu[open] > .crm-account-dropdown,
+  .crm-screen-enter,
+  .crm-view-enter {
+    animation-duration: 120ms !important;
     transform: none !important;
   }
+  .landing-word,
+  .landing-reveal,
+  .landing-step-reveal,
+  .landing-line-draw {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
   ::view-transition-old(app-main),
-  ::view-transition-new(app-main) {
+  ::view-transition-new(app-main),
+  ::view-transition-old(app-screen),
+  ::view-transition-new(app-screen) {
     animation-duration: 120ms !important;
     transform: none !important;
   }
@@ -63,6 +77,34 @@ button:not(:disabled):active {
 @keyframes crm-vt-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Full-screen route transitions (Landing <-> Login <-> Workspace) */
+::view-transition-old(app-screen) {
+  animation: crm-screen-out 200ms var(--ease-in) both;
+}
+::view-transition-new(app-screen) {
+  animation: crm-screen-in 340ms var(--ease-out) both;
+}
+@keyframes crm-screen-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes crm-screen-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.crm-screen-enter {
+  animation: crm-screen-in 340ms var(--ease-out) both;
+}
+
+/* Guaranteed entrance for every workspace page & post-login Dashboard */
+@keyframes crm-view-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.crm-view-enter {
+  animation: crm-view-in var(--dur-base) var(--ease-out) both;
 }
 
 /* Staggered row/card reveal (30ms per row, capped at 8) */
@@ -97,7 +139,7 @@ button:not(:disabled):active {
   100% { box-shadow: inset 0 0 0 0 transparent; }
 }
 .crm-verified-sweep {
-  animation: crm-verified-sweep-kf 420ms var(--ease-out) 1;
+  animation: crm-verified-sweep-kf 280ms var(--ease-out) 1;
 }
 
 /* Signature loader sweep */
@@ -137,6 +179,54 @@ button:not(:disabled):active {
 }
 .crm-tab-panel {
   animation: crm-tab-in var(--dur-base) var(--ease-out) both;
+}
+
+/* Landing page purposeful motion (transform + opacity only, reduced-motion safe) */
+.landing-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(28%);
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transition-delay: var(--stagger, 0ms);
+}
+.landing-word.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.landing-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transition-delay: var(--stagger, 0ms);
+}
+.landing-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.landing-step-reveal {
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transition-delay: var(--stagger, 0ms);
+}
+.landing-step-reveal.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+.landing-line-draw {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--ease-emph);
+}
+.landing-line-draw.is-visible {
+  transform: scaleX(1);
+}
+@keyframes crm-faq-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.landing-faq-panel {
+  animation: crm-faq-in var(--dur-base) var(--ease-out) both;
 }
 
 :root {
