@@ -10,7 +10,8 @@ export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
-    const requestId = req.get('x-request-id') || randomUUID().slice(0, 8);
+    const rawId = req.get('x-request-id') || '';
+    const requestId = /^[A-Za-z0-9_-]{1,64}$/.test(rawId) ? rawId : randomUUID().slice(0, 8);
     req.id = requestId;
     res.setHeader('X-Request-Id', requestId);
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -19,7 +20,7 @@ export function createApp() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     if (process.env.NODE_ENV === 'production') {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://oauth2.googleapis.com https://www.googleapis.com");
+      res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://oauth2.googleapis.com https://www.googleapis.com");
     }
     next();
   });
@@ -29,7 +30,7 @@ export function createApp() {
     app.set('trust proxy', 1);
   }
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
-  app.use(['/api/attachments', '/api/leads/recurring-import', '/api/leads/non-recurring-import'], express.json({ limit: '5mb' }));
+  app.use(['/api/attachments', '/api/import', '/api/leads/recurring-import', '/api/leads/non-recurring-import'], express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '250kb' }));
   app.use('/api', (req, res, next) => {
     const isSafeRead = (req.method === 'GET' || req.method === 'HEAD')
