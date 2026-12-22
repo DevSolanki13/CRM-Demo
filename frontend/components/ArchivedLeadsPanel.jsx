@@ -8,6 +8,10 @@ export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
   const [deleteError, setDeleteError] = useState('');
   const [confirmLead, setConfirmLead] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const allSelected = page.items.length > 0 && page.items.every(lead => selectedIds.includes(lead.id));
+  const toggleAll = () => setSelectedIds(allSelected ? [] : page.items.map(lead => lead.id));
+  const toggleOne = (id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   const deleteLead = lead => setConfirmLead(lead);
 
@@ -45,22 +49,59 @@ export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
       </div>
     ) : (
     <>
-    <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[var(--border)] bg-[var(--surface)]">
-      <table className="w-full min-w-[640px] text-left text-xs">
-        <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--canvas)] text-[10px] uppercase text-[var(--ink-muted)]">
-          <tr><th className="px-3 py-2.5">Lead name</th><th className="px-3 py-2.5">Owner</th><th className="px-3 py-2.5">Date archived</th><th className="px-3 py-2.5 text-right">Action</th></tr>
+    <div className="crm-excel-wrap">
+      <table className="crm-excel-table min-w-[760px]">
+        <thead>
+          <tr>
+            <th scope="col" className="crm-excel-num">#</th>
+            <th scope="col" className="crm-excel-check">
+              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all archived leads"
+                className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
+            </th>
+            <th scope="col">Lead / Company</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Type</th>
+            <th scope="col">Owner</th>
+            <th scope="col">Date archived</th>
+            <th scope="col" className="crm-excel-sticky-actions text-right">Action</th>
+          </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--border)]">
-          {page.items.map(lead => <tr key={lead.id}>
-            <td className="px-3 py-2.5 font-semibold">{lead.title}{lead.isRecurring && <span className="ml-2 rounded bg-[var(--primary-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--primary)]">Recurring</span>}</td>
-            <td className="px-3 py-2.5 text-[var(--ink-muted)]">{lead.ownerName || 'Unassigned'}</td>
-            <td className="px-3 py-2.5 text-[var(--ink-muted)]">{formatDate(lead.archivedAt)}</td>
-            <td className="px-3 py-2 text-right"><button type="button" onClick={() => deleteLead(lead)} className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--danger-border)] px-2.5 text-[11px] font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)]"><Trash2 size={13} aria-hidden="true" />Delete permanently</button></td>
-          </tr>)}
+        <tbody>
+          {page.items.map((lead, idx) => {
+            const isSelected = selectedIds.includes(lead.id);
+            const rowNum = ((page.page || 1) - 1) * (page.limit || page.items.length) + idx + 1;
+            return <tr key={lead.id} className={isSelected ? 'is-selected' : ''}>
+              <td className="crm-excel-num">{rowNum}</td>
+              <td className="crm-excel-check">
+                <input type="checkbox" checked={isSelected} onChange={() => toggleOne(lead.id)} aria-label={`Select ${lead.title}`}
+                  className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
+              </td>
+              <td>
+                <div className="font-semibold text-[var(--ink)]">{lead.title}</div>
+                {lead.companyName && <div className="text-[10px] text-[var(--ink-muted)]">{lead.companyName}</div>}
+              </td>
+              <td>
+                <div className="text-[var(--ink)]">{lead.contactName || '—'}</div>
+                <div className="font-mono text-[10px] text-[var(--ink-muted)]">{lead.contactPhone || lead.contactEmail || '—'}</div>
+              </td>
+              <td>
+                <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${lead.isRecurring ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]' : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'}`}>
+                  {lead.isRecurring ? 'Recurring' : 'Standard'}
+                </span>
+              </td>
+              <td className="text-[var(--ink-muted)]">{lead.ownerName || 'Unassigned'}</td>
+              <td className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap">{formatDate(lead.archivedAt)}</td>
+              <td className="crm-excel-sticky-actions text-right">
+                <button type="button" onClick={() => deleteLead(lead)} className="inline-flex min-h-7 items-center gap-1 rounded border border-[var(--danger-border)] px-2 text-[10px] font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer">
+                  <Trash2 size={12} aria-hidden="true" />Delete permanently
+                </button>
+              </td>
+            </tr>;
+          })}
         </tbody>
       </table>
     </div>
-    <div className="shrink-0 border-x border-b border-[var(--border)] bg-[var(--surface)] px-3"><RecordPagination page={page} label="archived leads" /></div>
+    <div className="crm-excel-footer"><RecordPagination page={page} label="archived leads" /></div>
     </>
     )}
     <ConfirmDialog

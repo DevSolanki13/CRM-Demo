@@ -32,7 +32,7 @@ async function authorize(recordType, recordId, actor, write = false) {
     ? await visibleRecord(recordType, recordId, actor) : null;
   if (!record) fail('Record not found.', 404);
   if (write && recordType === 'Company' && actor.role === 'Sales Rep' && record.ownerId !== actor.id) {
-    fail('Only the company owner or a manager can change its attachments.', 403);
+    fail('Only the company owner or a coordinator can change its attachments.', 403);
   }
 }
 
@@ -118,7 +118,7 @@ export async function deleteAttachment(id, actor) {
   const row = await accessibleAttachment(id, actor);
   await authorize(row.recordType, row.recordId, actor, true);
   if (actor.id !== row.createdById && !['Admin', 'Coordinator', 'Manager'].includes(actor.role)) {
-    fail('Only the uploader or a manager can remove this attachment.', 403);
+    fail('Only the uploader or a coordinator can remove this attachment.', 403);
   }
   await prisma.$transaction(async tx => {
     await tx.attachment.update({ where: { id }, data: { deletedAt: new Date() } });

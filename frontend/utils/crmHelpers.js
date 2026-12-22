@@ -54,7 +54,7 @@ export function getLocalDateInputValueAfterDays(days, date = new Date()) {
 
 export function filterByRole(items, currentUser) {
   if (!items) return [];
-  if (currentUser.role === 'Admin' || currentUser.role === 'Manager') {
+  if (currentUser.role === 'Admin' || ['Coordinator', 'Manager'].includes(currentUser.role)) {
     return items;
   }
   return items.filter(item => item.ownerId === currentUser.id);
@@ -613,59 +613,3 @@ export function isProposalExpiringSoon(expiryDateString) {
 import { semanticStageCode as stageCode } from '../../backend/constants/stageConstants.js';
 
 
-// Mock Data Identification Helpers
-export const MOCK_LEAD_IDS = new Set(['ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-5', 'ld-6', 'ld-7', 'ld-8', 'ld-9']);
-export const MOCK_COMPANY_IDS = new Set(['c-1', 'c-2', 'c-3', 'c-4', 'c-5', 'c-6', 'c-7', 'c-8', 'c-9']);
-export const MOCK_CONTACT_IDS = new Set(['cnt-1', 'cnt-2', 'cnt-3', 'cnt-4', 'cnt-5', 'cnt-6', 'cnt-7', 'cnt-8', 'cnt-9']);
-
-export function isMockLead(lead) {
-  if (!lead) return false;
-  if (lead.isRecurring) return false; // Recurring leads are ALWAYS actual data
-  return MOCK_LEAD_IDS.has(lead.id) || (!lead.isRecurring && /^ld-[1-9]$/.test(lead.id));
-}
-
-export function isMockCompany(company) {
-  if (!company) return false;
-  return MOCK_COMPANY_IDS.has(company.id) || /^c-[1-9]$/.test(company.id);
-}
-
-export function isMockContact(contact) {
-  if (!contact) return false;
-  return MOCK_CONTACT_IDS.has(contact.id) || /^cnt-[1-9]$/.test(contact.id);
-}
-
-export const MOCK_DEAL_IDS = new Set(['dl-1', 'dl-2', 'dl-3', 'dl-4', 'dl-5', 'dl-6', 'dl-7', 'dl-8', 'dl-8-parent', 'dl-9']);
-
-export function isMockDeal(deal) {
-  if (!deal) return false;
-  // If the deal is tied to a mock lead (ld-1..ld-9) or mock company (c-1..c-9), or has a mock deal ID, it is mock data
-  if (deal.leadId && (MOCK_LEAD_IDS.has(deal.leadId) || /^ld-[1-9]$/.test(deal.leadId))) return true;
-  if (deal.companyId && (MOCK_COMPANY_IDS.has(deal.companyId) || /^c-[1-9]$/.test(deal.companyId))) return true;
-  if (MOCK_DEAL_IDS.has(deal.id) || /^dl-[1-9](-parent)?$/.test(deal.id)) return true;
-  return false;
-}
-
-export const MOCK_TASK_IDS = new Set([
-  'tsk-1', 'tsk-2', 'tsk-3', 'tsk-4', 'tsk-5',
-  'tsk-appr-1', 'tsk-appr-2',
-  'tsk-ld6-1', 'tsk-ld6-2', 'tsk-ld7-1', 'tsk-ld7-2',
-  'tsk-ld9-1', 'tsk-ld5-1', 'tsk-ld4-1'
-]);
-
-export function isMockTask(task) {
-  if (!task) return false;
-  const taskId = typeof task === 'string' ? task : task.id;
-  // Recurring tasks are ALWAYS real actual data
-  if (/^recurrence(?:-review|-action)?:/.test(taskId)) return false;
-  if (MOCK_TASK_IDS.has(taskId) || /^tsk-(appr-[1-9]|ld[1-9]-[1-9]|[1-9])$/.test(taskId)) return true;
-  if (task.linkedId && (MOCK_DEAL_IDS.has(task.linkedId) || MOCK_LEAD_IDS.has(task.linkedId) || MOCK_COMPANY_IDS.has(task.linkedId) || /^dl-[1-9](-parent)?$/.test(task.linkedId) || /^ld-[1-9]$/.test(task.linkedId))) return true;
-  return false;
-}
-
-export function isMockActivity(activity) {
-  if (!activity) return false;
-  const actId = typeof activity === 'string' ? activity : activity.id;
-  if (/^act-(ld[1-9]-[1-9]|[1-9])$/.test(actId)) return true;
-  if (activity.linkedId && (MOCK_DEAL_IDS.has(activity.linkedId) || MOCK_LEAD_IDS.has(activity.linkedId) || MOCK_COMPANY_IDS.has(activity.linkedId) || /^dl-[1-9](-parent)?$/.test(activity.linkedId) || /^ld-[1-9]$/.test(activity.linkedId))) return true;
-  return false;
-}

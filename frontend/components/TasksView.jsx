@@ -24,7 +24,7 @@ import {
   Filter,
   Check
 } from 'lucide-react';
-import { formatDate, formatDateTime, getLocalDateInputValue, getLocalDateInputValueAfterDays, isMockTask, STAGE_CRITERIA, stageTransitionKey } from '../utils/crmHelpers.js';
+import { formatDate, formatDateTime, getLocalDateInputValue, getLocalDateInputValueAfterDays, STAGE_CRITERIA, stageTransitionKey } from '../utils/crmHelpers.js';
 import { isRecurringTask } from '../../shared/leadRecurrence.js';
 import { allowedStageTargets, isLostStage } from '../../backend/constants/stageConstants.js';
 
@@ -92,18 +92,14 @@ export const TasksView = ({
   const queueTabsRef = useRef(null);
   const queueTabBox = useSlidingIndicator(queueTabsRef, effectiveQueue);
 
-  const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
   const [searchQuery, setSearchQuery] = useUrlParamState('q', '', { replace: true });
   const taskPage = useUrlRecordsPage('tasks', { q: searchQuery,
     owner: activeScope === 'my' ? currentUser?.id : 'All',
     queue: effectiveQueue, type: effectiveQueue === 'followups' ? typeFilter : 'All',
     showCompleted: String(showCompleted),
-    showMockData: String(showMockData),
   }, revision, true);
   const page = taskPage;
-  const tasks = useMemo(() => {
-    return showMockData ? taskPage.items : taskPage.items.filter(task => !isMockTask(task));
-  }, [taskPage.items, showMockData]);
+  const tasks = taskPage.items;
   const pendingApprovals = isManagerOrAdmin ? tasks.filter(task => task.type === 'Approval' || task.stageGateCheckId) : [];
 
   // --- 2. Rep Follow-ups (Excluding Stage Gate Approvals) ---
@@ -345,45 +341,33 @@ export const TasksView = ({
   if (page.loading) return <TasksSkeleton approvals={effectiveQueue === 'approvals'} />;
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
-      <label className="block text-xs font-semibold text-[var(--ink-muted)]">
-        Search tasks
-        <input type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
-          className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)]" />
-      </label>
-      <RecordPagination page={page} label={effectiveQueue === 'approvals' ? 'approval requests' : 'tasks'} />
-      
+    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl shadow-sm">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
-            <CheckSquare className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-            <span>Tasks & Approvals Command Center</span>
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Daily rep follow-up queue and coordinator stage-gate qualification reviews
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Tasks & Approvals</h1>
+          <span className="hidden sm:inline text-xs text-[var(--ink-muted)]">Follow-up queue and stage-gate reviews</span>
         </div>
 
         <button
           onClick={handleOpenAdd}
           aria-label="Create a new task"
-          className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
         >
-          <Plus className="w-4 h-4 text-white" aria-hidden="true" />
+          <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
           <span>New Task</span>
         </button>
       </div>
 
-      {/* Primary Dual-Queue Tab Bar */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] p-2 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-sm">
+      {/* Single-Row Queue Switcher, Search & Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         
         {/* Queue Switcher */}
-        <div ref={queueTabsRef} role="tablist" aria-label="Task Queues" className="relative flex items-center gap-2 p-1 bg-[var(--canvas)] rounded-xl border border-[var(--border)]">
+        <div ref={queueTabsRef} role="tablist" aria-label="Task Queues" className="relative inline-flex items-center gap-1 p-0.5 bg-[var(--surface)] rounded-lg border border-[var(--border)] self-start">
           {queueTabBox.ready && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-[var(--surface)] shadow-xs transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)]"
+              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-md bg-[var(--primary-subtle)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)]"
               style={{
                 width: `${queueTabBox.width}px`,
                 transform: `translateX(${queueTabBox.left}px)`,
@@ -396,16 +380,16 @@ export const TasksView = ({
             aria-selected={effectiveQueue === 'followups'}
             aria-controls="panel-followups"
             onClick={() => setActiveQueue('followups')}
-            className={`relative z-10 px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-colors duration-150 ${
+            className={`relative z-10 h-7 px-3 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-colors duration-150 ${
               effectiveQueue === 'followups'
                 ? 'text-[var(--primary-ink,var(--primary))]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
-            <CheckSquare className="w-4 h-4" aria-hidden="true" />
+            <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
             <span>My Follow-ups</span>
             {totalPendingFollowups > 0 && (
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] font-extrabold border border-[var(--primary-border)]">
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] font-bold">
                 {totalPendingFollowups}
               </span>
             )}
@@ -418,16 +402,16 @@ export const TasksView = ({
               aria-selected={effectiveQueue === 'approvals'}
               aria-controls="panel-approvals"
               onClick={() => setActiveQueue('approvals')}
-              className={`relative z-10 px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-colors duration-150 ${
+              className={`relative z-10 h-7 px-3 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-colors duration-150 ${
                 effectiveQueue === 'approvals'
                   ? 'text-[var(--warning)]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
-              <ShieldAlert className="w-4 h-4 text-[var(--warning)]" aria-hidden="true" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
               <span>Coordinator Approvals</span>
               {pendingApprovalsCount > 0 && (
-                <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--warning-bg)] text-[var(--warning)] font-extrabold border border-[var(--warning-border)]">
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--warning-bg)] text-[var(--warning)] font-bold">
                   {pendingApprovalsCount}
                 </span>
               )}
@@ -435,46 +419,58 @@ export const TasksView = ({
           )}
         </div>
 
-        {/* Secondary Filters for Follow-ups Queue */}
-        {effectiveQueue === 'followups' && (
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {/* Scope Toggle */}
-            <div className="flex items-center bg-[var(--canvas)] border border-[var(--border)] p-1 rounded-xl text-xs">
-              <button
-                onClick={() => setActiveScope('my')}
-                className={`px-3 py-1 rounded-lg font-bold transition-colors ${
-                  activeScope === 'my' ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                My Tasks
-              </button>
-              <button
-                onClick={() => setActiveScope('team')}
-                className={`px-3 py-1 rounded-lg font-bold transition-colors ${
-                  activeScope === 'team' ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                Team View
-              </button>
-            </div>
-
-            {/* Type Selector */}
-            <select
-              aria-label="Filter tasks by type"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
-            >
-              <option value="All">All Types</option>
-              <option value="Call">Call</option>
-              <option value="Email">Email</option>
-              <option value="Meeting">Meeting</option>
-              <option value="Sample Follow-up">Sample Follow-up</option>
-              <option value="Renewal Check-in">Renewal Check-in</option>
-            </select>
+        {/* Search & Secondary Filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative w-full sm:w-52">
+            <input
+              type="search"
+              aria-label="Search tasks"
+              value={searchQuery}
+              onChange={event => setSearchQuery(event.target.value)}
+              placeholder="Search tasks..."
+              className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
+            />
           </div>
-        )}
+          {effectiveQueue === 'followups' && (
+            <>
+              {/* Scope Toggle */}
+              <div className="inline-flex items-center bg-[var(--surface)] border border-[var(--border)] p-0.5 rounded-lg text-xs">
+                <button
+                  onClick={() => setActiveScope('my')}
+                  className={`h-7 px-2.5 rounded-md font-semibold transition-colors ${
+                    activeScope === 'my' ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  My Tasks
+                </button>
+                <button
+                  onClick={() => setActiveScope('team')}
+                  className={`h-7 px-2.5 rounded-md font-semibold transition-colors ${
+                    activeScope === 'team' ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  Team View
+                </button>
+              </div>
 
+              {/* Type Selector */}
+              <select
+                aria-label="Filter tasks by type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+              >
+                <option value="All">All Types</option>
+                <option value="Call">Call</option>
+                <option value="Email">Email</option>
+                <option value="Meeting">Meeting</option>
+                <option value="Sample Follow-up">Sample Follow-up</option>
+                <option value="Renewal Check-in">Renewal Check-in</option>
+              </select>
+            </>
+          )}
+          <RecordPagination page={page} label={effectiveQueue === 'approvals' ? 'approval requests' : 'tasks'} />
+        </div>
       </div>
 
       {/* --- QUEUE PANEL 1: FOLLOW-UPS --- */}

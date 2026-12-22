@@ -148,7 +148,7 @@ export async function submitLeadFollowUpUpdate(taskId, input, actor) {
       throw fail('Update recurring follow-ups through the Recurring Leads workflow.', 409);
     }
     if (task.type === 'Approval' || task.stageGateCheckId) {
-      throw fail('Approval tasks are resolved through Manager Approvals.', 409);
+      throw fail('Approval tasks are resolved through Coordinator Approvals.', 409);
     }
     if (!['pending', 'overdue'].includes(task.status)) {
       throw fail('This follow-up task has already been completed.', 409);

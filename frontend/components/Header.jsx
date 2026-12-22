@@ -6,7 +6,7 @@ import { fetchNotifications, markNotificationRead } from '../api/crmClient.js';
 import { toggleThemeWithTransition } from '../utils/themeTransition.js';
 
 const pageTitles = { dashboard: 'Dashboard', leads: 'Leads', pipeline: 'Pipeline', contacts: 'Contacts', companies: 'Companies',
-  tasks: 'Tasks & follow-ups', employees: 'Team & workload', reports: 'Reports', connections: 'Your connections', settings: 'Settings' };
+  tasks: 'Tasks & follow-ups', employees: 'Team & workload', reports: 'Reports', connections: 'Your connections', settings: 'Settings', profile: 'Profile' };
 
 function HeaderSearch({ onSelectResult }) {
   const [query, setQuery] = useState('');

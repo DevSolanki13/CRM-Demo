@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BarChart3, Building2, CheckSquare, ChevronDown, ChevronUp, Contact, FileSpreadsheet, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plug, RefreshCw, Settings, Users, Users2, X } from 'lucide-react';
+import { ArrowRight, BarChart3, Building2, CheckSquare, Contact, FileSpreadsheet, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plug, RefreshCw, Settings, Users, Users2, X } from 'lucide-react';
 import { Avatar } from './DashboardPrimitives.jsx';
 import { BrandLogo } from './BrandLogo.jsx';
 import { useSlidingIndicator } from './SlidingTabs.jsx';
@@ -20,28 +20,8 @@ const tools = [
 ];
 
 function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTasksCount, renewalsDueCount, navigate, navigateToLeadSection, onPrefetch, onOpenImportExport, onLogout, onClose, isCollapsed = false, onToggleCollapse }) {
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const profileRef = useRef(null);
   const navRef = useRef(null);
   const navIndicator = useSlidingIndicator(navRef, `${activeTab}:${isCollapsed}`);
-  useEffect(() => {
-    if (isCollapsed) setIsProfileOpen(false);
-  }, [isCollapsed]);
-  useEffect(() => {
-    if (!isProfileOpen) return;
-    const onPointerDown = event => {
-      if (!profileRef.current?.contains(event.target)) setIsProfileOpen(false);
-    };
-    const onKeyDown = event => {
-      if (event.key === 'Escape') setIsProfileOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isProfileOpen]);
   const renderItems = items => items.filter(item => canAccessPage(currentUser, item.id)).map(item => {
     const Icon = item.icon, active = activeTab === item.id;
     const count = item.id === 'tasks' ? pendingTasksCount : 0;
@@ -99,30 +79,22 @@ function SidebarContent({ activeTab, userRole, currentUser, branding, pendingTas
           <span className="crm-nav-label">{isCollapsed ? 'Expand' : 'Collapse'}</span>
         </button>
       )}
-      <div className="crm-sidebar-account-wrap" ref={profileRef}>
-        {isProfileOpen && !isCollapsed && (
-          <div className="crm-sidebar-profile-card" role="region" aria-label="Account details">
-            <strong>{currentUser?.name || userRole}</strong>
-            {currentUser?.email && <p>{currentUser.email}</p>}
-            <span>{userRole}</span>
-          </div>
-        )}
+      <div className="crm-sidebar-account-wrap">
         <button
           type="button"
-          className="crm-sidebar-account"
-          onClick={() => setIsProfileOpen(open => !open)}
-          aria-expanded={isProfileOpen}
-          aria-label={`Account details for ${currentUser?.name || userRole}`}
+          className={'crm-sidebar-account' + (activeTab === 'profile' ? ' is-active' : '')}
+          onMouseEnter={() => onPrefetch?.('profile')}
+          onFocus={() => onPrefetch?.('profile')}
+          onClick={() => navigate('profile')}
+          aria-current={activeTab === 'profile' ? 'page' : undefined}
+          aria-label={`Open profile for ${currentUser?.name || userRole}`}
           title={currentUser?.email ? `${currentUser?.name || userRole} (${currentUser.email})` : (currentUser?.name || userRole)}
         >
           <Avatar name={currentUser?.name || userRole} src={currentUser?.avatarUrl} />
           <div className="crm-nav-label">
             <strong>{currentUser?.name || userRole}</strong>
-            <p>{userRole}</p>
+            <p>{userRole === 'Manager' ? 'Coordinator' : userRole}</p>
           </div>
-          <span className="crm-nav-count crm-profile-chevron" aria-hidden="true">
-            {isProfileOpen ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-          </span>
         </button>
       </div>
       {onLogout && (

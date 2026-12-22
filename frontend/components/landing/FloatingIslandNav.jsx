@@ -46,7 +46,7 @@ export function FloatingIslandNav({
       <nav
         aria-label="Primary"
         data-testid="floating-island-nav"
-        className="pointer-events-auto flex h-14 w-full max-w-[760px] items-center justify-between gap-3 rounded-full border border-[var(--border)] bg-[var(--surface)]/88 px-3.5 backdrop-blur-md elevation-1"
+        className="landing-nav-enter pointer-events-auto flex h-14 w-full max-w-[760px] items-center justify-between gap-3 rounded-full border border-[var(--border)] bg-[var(--surface)]/96 px-3.5 backdrop-blur-lg elevation-1"
       >
         {/* Logo + wordmark */}
         <a href="#top" className="flex items-center gap-2 pl-1 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]">

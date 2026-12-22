@@ -178,7 +178,7 @@ export async function updateRecurringCycle(id, input, actor, today = getLocalDat
     data: { status: 'completed', resolution: `${CYCLE_OUTCOMES[data.outcome]}: ${data.note}` } });
     const nextDate = closed ? getNextLeadRecurrenceDate(lead.recurrenceDate, lead.recurrenceFrequency,
       lead.recurrenceInterval || 1, expectedDate, lead.recurrenceDays) : expectedDate;
-    if (!nextDate) fail(400, 'The schedule cannot produce a next purchase date. Ask a manager to correct it.');
+    if (!nextDate) fail(400, 'The schedule cannot produce a next purchase date. Ask a coordinator to correct it.');
     const updated = await tx.lead.update({ where: { id }, data: {
       nextRecurrenceDate: nextDate, recurrenceState: closed ? 'awaiting' : data.outcome,
       lastRecurringReviewDate: today, lastActivityDate: today,
@@ -263,7 +263,7 @@ async function ensureDueCycles(tx, lead, today) {
 }
 
 export async function controlRecurringLead(id, input, actor) {
-  if (!privileged(actor)) fail(403, 'A manager must approve pausing or resuming a recurring lead.');
+  if (!privileged(actor)) fail(403, 'A coordinator must approve pausing or resuming a recurring lead.');
   const data = validatedInput(recurrenceControlSchema, input);
   return withRecurringLead(id, actor, async (tx, lead) => {
     if (lead.archivedAt) fail(409, 'This recurring lead is archived.');

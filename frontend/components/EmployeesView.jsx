@@ -9,6 +9,8 @@ import {
   X 
 } from 'lucide-react';
 import { formatCurrency } from '../utils/crmHelpers.js';
+import { PasswordChecklist } from './PasswordChecklist.jsx';
+import { PASSWORD_MIN_LENGTH } from '../../shared/passwordPolicy.js';
 
 const avatarColors = ['#DDEBF2', '#F6E3C5', '#E4DDF4', '#DDEEDB', '#F3D8DE', '#DCE5F7', '#F1E6D2'];
 
@@ -26,6 +28,10 @@ const getAvatarColor = user => {
   return avatarColors[hash % avatarColors.length];
 };
 
+const ROLE_ORDER = { Admin: 0, Coordinator: 1, 'Sales Rep': 2 };
+const ROLE_FILTERS = ['All', 'Admin', 'Coordinator', 'Sales Rep'];
+const displayRole = (role) => (role === 'Manager' ? 'Coordinator' : role);
+
 export const EmployeesView = ({
   ownerStats = [],
   users,
@@ -38,11 +44,23 @@ export const EmployeesView = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [showInactiveUsers, setShowInactiveUsers] = useState(false);
-  const [viewMode, setViewMode] = useState('cards');
+  const [viewMode, setViewMode] = useState('list');
+  const [roleFilter, setRoleFilter] = useState('All');
   const viewTabsRef = useRef(null);
   const viewTabBox = useSlidingIndicator(viewTabsRef, viewMode);
   const inactiveUserCount = users.filter(user => user.active === false).length;
-  const visibleUsers = showInactiveUsers ? users : users.filter(user => user.active !== false);
+  const activeFilteredUsers = showInactiveUsers ? users : users.filter(user => user.active !== false);
+  const roleCounts = activeFilteredUsers.reduce((acc, u) => {
+    const r = displayRole(u.role);
+    acc[r] = (acc[r] || 0) + 1;
+    return acc;
+  }, {});
+  const visibleUsers = activeFilteredUsers
+    .filter(user => roleFilter === 'All' || displayRole(user.role) === roleFilter)
+    .sort((a, b) => {
+      const rankDiff = (ROLE_ORDER[displayRole(a.role)] ?? 99) - (ROLE_ORDER[displayRole(b.role)] ?? 99);
+      return rankDiff !== 0 ? rankDiff : String(a.name || '').localeCompare(String(b.name || ''));
+    });
 
   const getMemberMetrics = (u) => {
     const empLeads = leads.filter(l => l.ownerId === u.id);
@@ -72,7 +90,7 @@ export const EmployeesView = ({
 
   const handleOpenEdit = (user) => {
     setEditingUser(user);
-    setFormData({ ...user, password: '', monthlyTarget: user.monthlyTarget ?? '' });
+    setFormData({ ...user, role: displayRole(user.role), password: '', monthlyTarget: user.monthlyTarget ?? '' });
     setIsModalOpen(true);
   };
 
@@ -99,18 +117,13 @@ export const EmployeesView = ({
   };
 
   return (
-    <div className="p-6 md:p-8 space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
+    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl shadow-2xs">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
-            <Users2 className="w-5 h-5 text-[var(--primary)]" />
-            <span>Team & Workload Management</span>
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Admin team role assignments (Admin, Coordinator, Sales Rep) and workload distribution
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Team & workload</h1>
+          <span className="text-[11px] text-[var(--ink-muted)]">{activeFilteredUsers.length} members</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -118,12 +131,12 @@ export const EmployeesView = ({
             ref={viewTabsRef}
             role="group"
             aria-label="Member view mode"
-            className="relative inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-1"
+            className="relative inline-flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5"
           >
             {viewTabBox.ready && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-[var(--primary-subtle)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-md bg-[var(--primary-subtle)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
                 style={{
                   width: `${viewTabBox.width}px`,
                   transform: `translateX(${viewTabBox.left}px)`,
@@ -132,22 +145,9 @@ export const EmployeesView = ({
             )}
             <button
               type="button"
-              onClick={() => setViewMode('cards')}
-              aria-pressed={viewMode === 'cards'}
-              className={`relative z-10 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
-                viewMode === 'cards'
-                  ? 'text-[var(--primary-ink,var(--primary))]'
-                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Cards</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setViewMode('list')}
               aria-pressed={viewMode === 'list'}
-              className={`relative z-10 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
+              className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
                 viewMode === 'list'
                   ? 'text-[var(--primary-ink,var(--primary))]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -156,27 +156,64 @@ export const EmployeesView = ({
               <List className="w-3.5 h-3.5" aria-hidden="true" />
               <span>List</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              aria-pressed={viewMode === 'cards'}
+              className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
+                viewMode === 'cards'
+                  ? 'text-[var(--primary-ink,var(--primary))]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Cards</span>
+            </button>
           </div>
           {inactiveUserCount > 0 && currentUser.role === 'Admin' && (
             <button type="button" onClick={() => setShowInactiveUsers(value => !value)}
-              className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
-              {showInactiveUsers ? 'Hide inactive accounts' : `Show inactive accounts (${inactiveUserCount})`}
+              className="h-8 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface)]">
+              {showInactiveUsers ? 'Hide inactive' : `Inactive (${inactiveUserCount})`}
             </button>
           )}
           {currentUser.role === 'Admin' && (
             <button
               onClick={handleOpenAdd}
-              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
+              className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <Plus className="w-4 h-4 text-white" />
-              <span>Add Team Member</span>
+              <Plus className="w-3.5 h-3.5 text-white" />
+              <span>Add Member</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Team Members: Card View (5 per row on xl+) or List View */}
-      <div key={viewMode} style={{ '--dir': viewMode === 'list' ? 1 : -1 }} className="crm-tab-panel">
+      {/* Role Filter Bar */}
+      <div role="group" aria-label="Filter members by role" className="flex flex-wrap items-center gap-2">
+        {ROLE_FILTERS.map((role) => {
+          const count = role === 'All' ? activeFilteredUsers.length : (roleCounts[role] || 0);
+          const active = roleFilter === role;
+          return (
+            <button
+              key={role}
+              type="button"
+              onClick={() => setRoleFilter(role)}
+              aria-pressed={active}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-[140ms] cursor-pointer ${
+                active
+                  ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]'
+                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <span>{role}</span>
+              <span className="font-mono text-[10px] opacity-80">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Team Members: List View (default) or Card View (5 per row on xl+) */}
+      <div key={`${viewMode}:${roleFilter}`} style={{ '--dir': viewMode === 'list' ? 1 : -1 }} className="crm-tab-panel">
       {viewMode === 'cards' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {visibleUsers.map(u => {
@@ -191,12 +228,16 @@ export const EmployeesView = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        aria-label={`${u.name} initials avatar`}
+                        aria-label={`${u.name} avatar`}
                         title={u.name}
-                        className="w-9 h-9 shrink-0 rounded-full ring-2 ring-[var(--border)] flex items-center justify-center text-xs font-bold text-[#18181B]"
+                        className="w-9 h-9 shrink-0 overflow-hidden rounded-full ring-2 ring-[var(--border)] flex items-center justify-center text-xs font-bold text-[#18181B]"
                         style={{ backgroundColor: getAvatarColor(u) }}
                       >
-                        {getInitials(u.name)}
+                        {u.avatarUrl ? (
+                          <img src={u.avatarUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          getInitials(u.name)
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -220,7 +261,7 @@ export const EmployeesView = ({
                   <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)]">
                     <span className="text-[var(--ink-muted)] font-medium">Role:</span>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
-                      {u.role}
+                      {displayRole(u.role)}
                     </span>
                   </div>
                 </div>
@@ -271,11 +312,16 @@ export const EmployeesView = ({
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          aria-label={`${u.name} initials avatar`}
-                          className="w-8 h-8 shrink-0 rounded-full ring-1 ring-[var(--border)] flex items-center justify-center text-[11px] font-bold text-[#18181B]"
+                          aria-label={`${u.name} avatar`}
+                          title={u.name}
+                          className="w-8 h-8 shrink-0 overflow-hidden rounded-full ring-1 ring-[var(--border)] flex items-center justify-center text-[11px] font-bold text-[#18181B]"
                           style={{ backgroundColor: getAvatarColor(u) }}
                         >
-                          {getInitials(u.name)}
+                          {u.avatarUrl ? (
+                            <img src={u.avatarUrl} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            getInitials(u.name)
+                          )}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
@@ -292,7 +338,7 @@ export const EmployeesView = ({
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
-                        {u.role}
+                        {displayRole(u.role)}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-[var(--ink)] tabular-nums">
@@ -370,13 +416,11 @@ export const EmployeesView = ({
 
               <div>
                 <label className="block text-[var(--ink-muted)] font-semibold mb-1" htmlFor="member-password">Password (optional)</label>
-                <input id="member-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]" />
+                <input id="member-password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]" />
                 {(formData.password || '').length > 0 ? (
-                  <p className={`mt-1 text-[11px] font-medium transition-colors ${(formData.password || '').length >= 6 ? 'text-[var(--success)]' : 'text-[var(--warning-text)]'}`}>
-                    {(formData.password || '').length >= 6 ? '✓ 6+ characters ready' : `Add ${6 - (formData.password || '').length} more character(s)`}
-                  </p>
+                  <PasswordChecklist password={formData.password || ''} />
                 ) : (
-                  <p className="mt-1 text-[var(--ink-muted)]">Set a 6+ character password if this member will sign in directly.</p>
+                  <p className="mt-1 text-[var(--ink-muted)]">Optional. Leave blank to send a setup link later.</p>
                 )}
               </div>
 

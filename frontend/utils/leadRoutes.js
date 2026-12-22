@@ -15,6 +15,7 @@ export const APP_PAGE_PATHS = Object.freeze({
   reports: '/reports',
   settings: '/settings',
   connections: '/connections',
+  profile: '/profile',
 });
 
 export function resolveLeadLocation(pathname, hash = '') {

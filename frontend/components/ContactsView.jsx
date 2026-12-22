@@ -21,7 +21,7 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
-import { formatDate, getLocalDateInputValueAfterDays, formatCurrency, isMockContact } from '../utils/crmHelpers.js';
+import { formatDate, getLocalDateInputValueAfterDays, formatCurrency } from '../utils/crmHelpers.js';
 import { AddActivityModal } from './AddActivityModal.jsx';
 import { UnifiedTimeline } from './UnifiedTimeline.jsx';
 import { MergeCustomerDialog } from './MergeCustomerDialog.jsx';
@@ -107,10 +107,7 @@ export const ContactsView = ({
   });
 
   const page = useUrlRecordsPage('contacts', { q: searchQuery, companyId: selectedCompanyId === 'All' ? undefined : selectedCompanyId }, revision);
-  const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
-  const contacts = useMemo(() => {
-    return showMockData ? page.items : page.items.filter(contact => !isMockContact(contact));
-  }, [page.items, showMockData]);
+  const contacts = page.items;
   const filteredContacts = contacts;
   const selectedContact = contacts.find(contact => contact.id === selectedContactId) || null;
   const dealPage = useRecordsPage('deals', { contactId: selectedContact?.id }, revision, Boolean(selectedContact));
@@ -175,58 +172,51 @@ export const ContactsView = ({
   if (page.loading) return <ContactsSkeleton detail={Boolean(selectedContact)} />;
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
-      <RecordPagination page={page} label="contacts" />
-      
+    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl shadow-sm">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
-            <ContactIcon className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-            <span>Contacts & Client Directory</span>
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Linked company contacts with detailed timeline history and note log
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Contacts</h1>
+          <span className="text-[11px] text-[var(--ink-muted)]">{contacts.length.toLocaleString()} shown</span>
         </div>
 
         <button
           onClick={handleOpenAdd}
           aria-label="Add new contact"
-          className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
         >
-          <Plus className="w-4 h-4 text-white" aria-hidden="true" />
+          <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
           <span>Add Contact</span>
         </button>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] p-4 rounded-xl flex flex-col md:flex-row items-stretch md:items-center gap-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="w-full sm:w-64 relative shrink-0">
-          <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-2.5" aria-hidden="true" />
+          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-2.5" aria-hidden="true" />
           <input
             type="text"
             aria-label="Search contacts by name, email, or company"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search name, email, company..."
-            className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl pl-10 pr-4 py-2 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
+            className="h-8 w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--ink-muted)] font-semibold">Filter Company:</span>
-          <select
-            aria-label="Filter contacts by company"
-            value={selectedCompanyId}
-            onChange={(e) => setSelectedCompanyId(e.target.value)}
-            className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
-          >
-            <option value="All">All Companies</option>
-            {companies.map(c => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter contacts by company"
+          value={selectedCompanyId}
+          onChange={(e) => setSelectedCompanyId(e.target.value)}
+          className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+        >
+          <option value="All">All Companies</option>
+          {companies.map(c => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+        <div className="ml-auto">
+          <RecordPagination page={page} label="contacts" />
         </div>
       </div>
 

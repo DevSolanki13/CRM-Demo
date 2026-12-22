@@ -3,8 +3,35 @@ import { prisma } from '../prisma.js';
 import { hashPassword } from './passwords.js';
 
 const INVITATION_MS = 48 * 60 * 60 * 1000;
+const RESET_MS = 60 * 60 * 1000;
 const tokenHash = token => createHash('sha256').update(token).digest('hex');
 const invalidInvitation = () => Object.assign(new Error('This invitation link is invalid or expired. Ask an administrator for a new link.'), { statusCode: 400 });
+
+export async function requestPasswordReset(email) {
+  const normalized = email.trim().toLowerCase();
+  const users = await prisma.user.findMany({
+    where: { email: { equals: normalized, mode: 'insensitive' }, active: true },
+    select: { id: true, name: true, email: true },
+    take: 2,
+  });
+  if (users.length !== 1) return null;
+  const user = users[0];
+  const token = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + RESET_MS);
+  await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    await tx.accountInvitation.deleteMany({ where: { userId: user.id, usedAt: null } });
+    await tx.accountInvitation.create({ data: {
+      tokenHash: tokenHash(token), userId: user.id, createdBy: user.id, expiresAt,
+    } });
+    await tx.auditLog.create({ data: {
+      id: `aud-reset-${randomUUID()}`, timestamp: new Date().toISOString(),
+      actorId: user.id, actorName: user.name, action: 'PASSWORD_RESET_REQUESTED',
+      entityType: 'User', entityId: user.id, reason: 'A one-time password reset link was requested.',
+    } });
+  });
+  return { token, expiresAt: expiresAt.toISOString(), email: user.email, name: user.name };
+}
 
 export async function createAccountInvitation(userId, actor) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, active: true } });

@@ -14,11 +14,16 @@ const views = [['All', 'All recurring'], ['overdue', 'Overdue'], ['today', 'Due 
 export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, sort, onSort, view, onView,
   users, currentUser, onChanged, onEdit, onOpen, onOpenFollowUp, onArchive, stages = [], hideRecords = false }) {
   const [selected, setSelected] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [deleteError, setDeleteError] = useState('');
   const [confirmArchiveLead, setConfirmArchiveLead] = useState(null);
   const [isArchiving, setIsArchiving] = useState(false);
   const today = getLocalDateInputValue();
   const managed = ['Admin', 'Coordinator', 'Manager'].includes(currentUser.role);
+  const isAdmin = currentUser.role === 'Admin';
+  const allSelected = page.items.length > 0 && page.items.every(lead => selectedIds.includes(lead.id));
+  const toggleAll = () => setSelectedIds(allSelected ? [] : page.items.map(lead => lead.id));
+  const toggleOne = (id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   const changed = async () => { page.retry(); await onChanged?.(); };
   const archive = lead => {
     if (!onArchive) return;
@@ -55,10 +60,18 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
     {deleteError && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">{deleteError}</p>}
     {page.error && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">Could not load recurring leads. <button type="button" onClick={page.retry} className="font-semibold underline">Retry</button></p>}
     {!hideRecords && !page.loading && !page.error && !page.items.length && <div className="p-8 text-center shrink-0 bg-transparent"><Repeat className="mx-auto mb-2 text-[var(--primary)]" /><p className="text-sm font-semibold">No recurring leads match these filters.</p><p className="mt-1 text-sm text-[var(--ink-muted)]">Reset filters or add a recurring lead.</p></div>}
-    {!hideRecords && !!page.items.length && <div className="min-h-0 flex-1 overflow-auto border-x border-t border-[var(--border)] bg-[var(--surface)]">
-      <table className="hidden w-full text-left text-xs md:table"><thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--canvas)] text-[10px] uppercase text-[var(--ink-muted)] shadow-xs"><tr>
-        {['Lead name', 'Email / phone', 'Status', 'Assigned employee', 'Recurrence date', 'Next recurrence', 'Next follow-up', 'Last contacted', 'Actions'].map(label => <th scope="col" className={`px-3 py-2.5 font-semibold ${label === 'Actions' ? 'text-right' : ''}`} key={label}>{label}</th>)}
-      </tr></thead><tbody className="divide-y divide-[var(--border)]">{page.items.map(lead => {
+    {!hideRecords && !!page.items.length && <div className="crm-excel-wrap">
+      <table className="crm-excel-table hidden min-w-[1040px] md:table"><thead><tr>
+        <th scope="col" className="crm-excel-num">#</th>
+        <th scope="col" className="crm-excel-check">
+          <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all recurring leads"
+            className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
+        </th>
+        {['Lead / Company', 'Email / phone', 'Status', 'Owner', 'Schedule', 'Next purchase', 'Next follow-up', 'Last contacted'].map(label => (
+          <th scope="col" key={label}>{label}</th>
+        ))}
+        <th scope="col" className="crm-excel-sticky-actions text-right min-w-[140px]">Actions</th>
+      </tr></thead><tbody>{page.items.map((lead, idx) => {
         const overdue = !lead.recurrencePaused && (lead.nextRecurrenceDate < today || (lead.nextFollowUpDate && lead.nextFollowUpDate < today));
         const followUp = lead.activeRecurringFollowUp;
         const canOpenFollowUp = Boolean(followUp && (managed || followUp.assigneeId === currentUser.id));
@@ -68,28 +81,56 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
         const renewalStatus = getRecurringLeadRenewalStatus(lead, today, stages);
         const leadName = lead.contactName || lead.title;
         const companyName = lead.companyName?.trim();
-        return <tr key={lead.id} className="even:bg-[var(--canvas)]/70 hover:bg-[var(--primary-subtle)]/60">
-          <td className="min-w-40 max-w-56 px-4 py-3"><button type="button" onClick={() => onOpen?.(lead)} className="block text-left underline-offset-2 hover:text-[var(--primary)] hover:underline">
-            <span className="block font-bold text-[var(--ink)]">{leadName}</span>
-            {companyName && companyName !== leadName && <span className="mt-0.5 block text-[10px] font-normal text-[var(--ink-muted)]">{companyName}</span>}
-          </button></td>
-          <td className="min-w-44 px-4 py-3"><div>{lead.contactEmail ? <a href={`mailto:${lead.contactEmail}`} className="text-[var(--primary)] hover:underline">{lead.contactEmail}</a> : '—'}</div><div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">{lead.contactPhone ? <a href={`tel:${lead.contactPhone}`} className="hover:underline">{lead.contactPhone}</a> : '—'}</div></td>
-          <td className="min-w-36 px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-2xs border ${renewalStatus.badgeClass}`}>{renewalStatus.label}</span>{overdueFollowUp && <span className="mt-1 inline-block rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--danger)]">Overdue follow-up</span>}<span className="sr-only">{CYCLE_OUTCOMES[lead.recurrenceState] || 'Awaiting response'}.</span><p className={`mt-1 whitespace-nowrap text-[10px] ${missing && !lead.recurrencePaused ? 'font-semibold text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`}>{lead.recurrencePaused ? 'Paused' : missing ? 'Monthly update needed' : `Reviewed ${formatDate(lead.lastRecurringReviewDate)}`}</p></td>
-          <td className="px-4 py-3 text-[var(--ink)]">{lead.ownerName || 'Unassigned'}</td>
-          <td className="whitespace-nowrap px-4 py-3 text-[var(--ink-muted)]">{formatDate(lead.recurrenceDate) || '—'}<span className="mt-1 block text-[10px]">{recurrenceLabel(lead)}</span></td>
-          <td className="whitespace-nowrap px-4 py-3">{formatDate(lead.nextRecurrenceDate) || '—'}</td>
-          <td className="whitespace-nowrap px-4 py-3">{formatDate(lead.nextFollowUpDate) || '—'}{overdue && <span className="mt-1 block text-[10px] font-semibold text-[var(--danger)]">Action overdue</span>}</td>
-          <td className="whitespace-nowrap px-4 py-3 text-[var(--ink-muted)]">{formatDate(lead.lastContactedDate) || '—'}</td>
-          <td className="px-3 py-3"><div className="flex items-center justify-end gap-0.5">
+        const isSelected = selectedIds.includes(lead.id);
+        const rowNum = ((page.page || 1) - 1) * (page.limit || page.items.length) + idx + 1;
+        return <tr
+          key={lead.id}
+          onClick={event => {
+            if (event.target.closest('button') || event.target.closest('input') || event.target.closest('a')) return;
+            onOpen?.(lead);
+          }}
+          className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}
+        >
+          <td className="crm-excel-num">{rowNum}</td>
+          <td className="crm-excel-check">
+            <input type="checkbox" checked={isSelected} onChange={() => toggleOne(lead.id)} aria-label={`Select ${leadName}`}
+              className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
+          </td>
+          <td className="min-w-44 max-w-56">
+            <button type="button" onClick={() => onOpen?.(lead)} className="block text-left underline-offset-2 hover:text-[var(--primary)] hover:underline cursor-pointer">
+              <span className="block font-semibold text-[var(--ink)] leading-tight">{leadName}</span>
+              {companyName && companyName !== leadName && <span className="mt-0.5 block text-[10px] font-normal text-[var(--ink-muted)] truncate">{companyName}</span>}
+            </button>
+          </td>
+          <td className="min-w-44">
+            <div className="truncate max-w-[180px]">{lead.contactEmail ? <a href={`mailto:${lead.contactEmail}`} className="text-[var(--primary)] hover:underline">{lead.contactEmail}</a> : '—'}</div>
+            <div className="mt-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{lead.contactPhone ? <a href={`tel:${lead.contactPhone}`} className="hover:underline">{lead.contactPhone}</a> : '—'}</div>
+          </td>
+          <td className="min-w-36">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold border ${renewalStatus.badgeClass}`}>{renewalStatus.label}</span>
+              {overdueFollowUp && <span className="inline-block rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--danger)]">Overdue</span>}
+            </div>
+            <span className="sr-only">{CYCLE_OUTCOMES[lead.recurrenceState] || 'Awaiting response'}.</span>
+            <p className={`mt-0.5 whitespace-nowrap text-[10px] ${missing && !lead.recurrencePaused ? 'font-semibold text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`}>{lead.recurrencePaused ? 'Paused' : missing ? 'Monthly update needed' : `Reviewed ${formatDate(lead.lastRecurringReviewDate)}`}</p>
+          </td>
+          <td className="min-w-32">
+            <span className="text-[11px] font-medium text-[var(--ink)] whitespace-nowrap">{lead.ownerName || 'Unassigned'}</span>
+          </td>
+          <td className="whitespace-nowrap font-mono text-[11px] text-[var(--ink-muted)]">{formatDate(lead.recurrenceDate) || '—'}<span className="block text-[10px] font-sans">{recurrenceLabel(lead)}</span></td>
+          <td className="whitespace-nowrap font-mono text-[11px]">{formatDate(lead.nextRecurrenceDate) || '—'}</td>
+          <td className="whitespace-nowrap font-mono text-[11px]">{formatDate(lead.nextFollowUpDate) || '—'}{overdue && <span className="block text-[9px] font-sans font-semibold text-[var(--danger)]">Overdue</span>}</td>
+          <td className="whitespace-nowrap font-mono text-[11px] text-[var(--ink-muted)]">{formatDate(lead.lastContactedDate) || '—'}</td>
+          <td className="crm-excel-sticky-actions"><div className="flex items-center justify-end gap-0.5">
             {canOpenFollowUp && <button type="button" aria-label={`${followUp.assigneeId === currentUser.id ? 'Complete' : 'View'} follow-up for ${lead.title}`}
               title={`Cycle ${followUp.cycleNumber} follow-up · Due ${formatDate(followUp.dueDate)}`}
               onClick={() => onOpenFollowUp?.(lead, followUp.id)}
-              className="min-h-9 rounded-lg px-2.5 text-[11px] font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
-              {followUp.assigneeId === currentUser.id ? 'Complete follow-up' : 'View follow-up'}
+              className="rounded px-1.5 py-1 text-[10px] font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] cursor-pointer">
+              {followUp.assigneeId === currentUser.id ? 'Follow-up' : 'View'}
             </button>}
-            {currentUser.role === 'Admin' && <button type="button" aria-label={`Edit schedule for ${lead.title}`} title="Edit lead and repeat schedule" onClick={() => onEdit(lead)} className="rounded-lg p-2 text-[var(--ink-muted)] hover:bg-[var(--border)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"><Edit3 size={15} aria-hidden="true" /></button>}
-            <button type="button" aria-label={lead.recurrencePaused ? 'View cycle' : 'Update cycle'} title={lead.recurrencePaused ? 'View cycle history and resume schedule' : 'Update cycle, confirmation, and monthly review'} onClick={() => setSelected(lead)} className="rounded-lg p-2 text-[var(--ink-muted)] hover:bg-[var(--border)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"><ArrowRightLeft size={15} aria-hidden="true" /></button>
-            {managed && onArchive && <button type="button" aria-label={`Archive ${lead.title}`} title="Archive lead and preserve history" onClick={() => archive(lead)} className="rounded-lg p-2 text-[var(--ink-muted)] hover:bg-[var(--border)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"><Archive size={15} aria-hidden="true" /></button>}
+            {isAdmin && <button type="button" aria-label={`Edit schedule for ${lead.title}`} title="Edit lead and repeat schedule" onClick={() => onEdit(lead)} className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--canvas)] hover:text-[var(--ink)] cursor-pointer"><Edit3 size={14} aria-hidden="true" /></button>}
+            <button type="button" aria-label={lead.recurrencePaused ? 'View cycle' : 'Update cycle'} title={lead.recurrencePaused ? 'View cycle history and resume schedule' : 'Update cycle, confirmation, and monthly review'} onClick={() => setSelected(lead)} className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--canvas)] hover:text-[var(--ink)] cursor-pointer"><ArrowRightLeft size={14} aria-hidden="true" /></button>
+            {managed && onArchive && <button type="button" aria-label={`Archive ${lead.title}`} title="Archive lead and preserve history" onClick={() => archive(lead)} className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--canvas)] hover:text-[var(--ink)] cursor-pointer"><Archive size={14} aria-hidden="true" /></button>}
           </div></td>
         </tr>;
       })}</tbody></table>
@@ -122,7 +163,7 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
         </li>;
       })}</ul>
     </div>}
-    {!hideRecords && <div className="shrink-0 border-x border-b border-[var(--border)] bg-[var(--surface)] px-3"><RecordPagination page={page} label="recurring leads" /></div>}
+    {!hideRecords && <div className="crm-excel-footer"><RecordPagination page={page} label="recurring leads" /></div>}
     {selected && <RecurringCycleDialog key={selected.id} lead={selected} currentUser={currentUser} onClose={() => setSelected(null)} onChanged={changed} />}
     <ConfirmDialog
       isOpen={Boolean(confirmArchiveLead)}

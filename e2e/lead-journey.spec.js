@@ -4,14 +4,6 @@ test.describe('Salesforce-Style Lead Journey E2E Test Suite', () => {
   test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'wait' }); });
 
   test.beforeEach(async ({ page }) => {
-    // These legacy journey scenarios exercise the seeded demonstration records.
-    await page.addInitScript(() => localStorage.setItem('crm.showMockData', 'true'));
-    await page.route('**/api/state*', async route => {
-      const response = await route.fetch();
-      const data = await response.json();
-      data.branding = { ...data.branding, customFields: { ...data.branding?.customFields, showMockData: true } };
-      await route.fulfill({ response, json: data });
-    });
     await page.goto('/');
     // Wait for the application navigation to load
     await expect(page.locator('aside[aria-label="Main Navigation"]')).toBeVisible({ timeout: 15000 });

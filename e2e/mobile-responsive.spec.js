@@ -7,14 +7,6 @@ test.describe('Mobile Responsive Experience E2E Suite', () => {
   test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'wait' }); });
 
   test.beforeEach(async ({ page }) => {
-    // These legacy journey scenarios exercise the seeded demonstration records.
-    await page.addInitScript(() => localStorage.setItem('crm.showMockData', 'true'));
-    await page.route('**/api/state*', async route => {
-      const response = await route.fetch();
-      const data = await response.json();
-      data.branding = { ...data.branding, customFields: { ...data.branding?.customFields, showMockData: true } };
-      await route.fulfill({ response, json: data });
-    });
     await page.goto('/');
     // Wait for header to be visible
     await expect(page.locator('header')).toBeVisible({ timeout: 15000 });

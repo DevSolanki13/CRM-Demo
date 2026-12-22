@@ -40,10 +40,13 @@ async function apiFetch(url, options = {}) {
       globalThis.window?.dispatchEvent(new CustomEvent('crm:session-expired'));
     }
     const data = await res.json().catch(() => ({}));
-    const error = Object.assign(new Error(data.error || 'Request failed'), {
+    const baseMessage = data.error || 'Request failed';
+    const message = data.requestId ? `${baseMessage} (Ref: ${data.requestId})` : baseMessage;
+    const error = Object.assign(new Error(message), {
       status: res.status,
       details: data.details,
       stats: data.stats,
+      requestId: data.requestId,
     });
     throw error;
   }
@@ -75,6 +78,24 @@ export async function acceptInvitation(token, password) {
   })).json();
 }
 
+export async function changePassword(currentPassword, newPassword) {
+  return (await apiFetch(`${BASE_URL}/auth/change-password`, {
+    method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
+  })).json();
+}
+
+export async function updateOwnProfile(payload) {
+  return (await apiFetch(`${BASE_URL}/auth/me`, {
+    method: 'PATCH', body: JSON.stringify(payload),
+  })).json();
+}
+
+export async function requestPasswordReset(email) {
+  return (await apiFetch(`${BASE_URL}/auth/forgot-password`, {
+    method: 'POST', body: JSON.stringify({ email }),
+  })).json();
+}
+
 export async function createAccountInvitation(userId) {
   return (await apiFetch(`${BASE_URL}/users/${encodeURIComponent(userId)}/invite`, {
     method: 'POST',
@@ -84,8 +105,7 @@ export async function createAccountInvitation(userId) {
 export async function fetchCRMState(collections = []) {
   const params = new URLSearchParams();
   if (collections.length) params.set('collections', collections.join(','));
-  params.set('showMockData', typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true' ? 'true' : 'false');
-  const query = `?${params}`;
+  const query = params.size ? `?${params}` : '';
   const res = await apiFetch(`${BASE_URL}/state${query}`);
   if (!res.ok) throw new Error('Failed to load state');
   return res.json();
@@ -190,9 +210,7 @@ export async function fetchRecord(resource, id) {
 }
 
 export async function fetchWorkspaceSummary(params = {}) {
-  const showMockData = params.showMockData ?? (typeof window !== 'undefined' ? localStorage.getItem('crm.showMockData') : undefined);
   const query = new URLSearchParams();
-  if (showMockData !== undefined && showMockData !== null) query.set('showMockData', String(showMockData));
   if (params.source && params.source !== 'all') query.set('source', params.source);
   const qs = query.toString();
   return (await apiFetch(`${BASE_URL}/workspace-summary${qs ? `?${qs}` : ''}`)).json();

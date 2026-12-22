@@ -1,4 +1,16 @@
 import { z } from 'zod';
+import {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+  isValidPassword,
+} from '../../shared/passwordPolicy.js';
+
+const strongPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH)
+  .max(PASSWORD_MAX_LENGTH)
+  .refine(isValidPassword, PASSWORD_POLICY_MESSAGE);
 
 const customFieldsSchema = z.record(z.string(), z.union([
   z.string(), z.number().finite(), z.boolean(), z.null()
@@ -470,10 +482,43 @@ export const userSchema = z.object({
     catch { return false; }
   }, 'Choose a valid IANA time zone').optional(),
   monthlyTarget: z.number().finite().nonnegative().nullable().optional(),
-  password: z.string().min(6).max(128).optional(),
+  password: strongPasswordSchema.optional(),
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required').max(PASSWORD_MAX_LENGTH),
+  newPassword: strongPasswordSchema,
+}).strict();
+
+export const forgotPasswordSchema = z.object({
+  email: z.email('Enter a valid work email').max(254),
+}).strict();
+
 export const updateUserSchema = userSchema.partial();
+
+const AVATAR_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export function hasValidImageMagicBytes(dataUrl) {
+  const match = String(dataUrl || '').match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return false;
+  const [, mime, b64] = match;
+  const buf = Buffer.from(b64.slice(0, 24), 'base64');
+  if (mime === 'png') return buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  if (mime === 'jpeg') return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (mime === 'webp') return buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+  return false;
+}
+
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(120).optional(),
+  avatarUrl: z.string().trim().max(200_000, 'Profile photo is too large. Choose a smaller image.').refine(value => {
+    if (!value || value.startsWith('/')) return true;
+    if (AVATAR_DATA_URL_RE.test(value)) return hasValidImageMagicBytes(value);
+    try { return new URL(value).protocol === 'https:'; }
+    catch { return false; }
+  }, 'Upload a valid PNG, JPEG, or WebP photo').nullable().optional(),
+  timeZone: userSchema.shape.timeZone,
+}).strict();
 
 export const recurringFollowUpSubmissionSchema = z.object({
   outcome: z.enum(['completed', 'not_completed']),

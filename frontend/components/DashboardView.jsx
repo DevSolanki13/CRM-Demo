@@ -13,7 +13,7 @@ import { Avatar, DashboardEmptyState, DashboardPanel, MetricCard, StatusBadge } 
 import { useSlidingIndicator } from './SlidingTabs.jsx';
 import {
   formatCurrency, formatDate, getLocalDateInputValue,
-  getLocalDateInputValueAfterDays, isMockDeal, isMockTask, isMockActivity,
+  getLocalDateInputValueAfterDays,
 } from '../utils/crmHelpers.js';
 import { isRecurringTask } from '../../shared/leadRecurrence.js';
 import { canManageTeam } from '../../shared/accessPolicy.js';
@@ -75,15 +75,11 @@ export const DashboardView = ({
   const actionLocks = useRef(new Set());
   const sourceTabsRef = useRef(null);
   const sourceTabBox = useSlidingIndicator(sourceTabsRef, dashboardSource);
-  const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
-  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, limit: 5, showMockData: String(showMockData) }, revision, true, 'queue');
-  const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 5, showMockData: String(showMockData) }, revision, activeViewMode === 'activity', 'activity');
+  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, limit: 5 }, revision, true, 'queue');
+  const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 5 }, revision, activeViewMode === 'activity', 'activity');
 
-  const queueItems = useMemo(() => (showMockData ? queuePage.items : queuePage.items.filter(item =>
-    (['overdue', 'approval'].includes(item.type) ? !isMockTask(item.raw || item) : !isMockDeal(item.raw || item))
-  )), [queuePage.items, showMockData]);
-
-  const activityItems = useMemo(() => (showMockData ? activityPage.items : activityPage.items.filter(a => !isMockActivity(a))), [activityPage.items, showMockData]);
+  const queueItems = queuePage.items;
+  const activityItems = activityPage.items;
 
   const currency = branding.currency || 'INR';
   const money = value => formatCurrency(value || 0, currency);
@@ -91,11 +87,11 @@ export const DashboardView = ({
     style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1,
   }).format(value || 0);
 
-  const visibleDeals = useMemo(() => (showMockData ? deals : deals.filter(d => !isMockDeal(d))), [deals, showMockData]);
+  const visibleDeals = deals;
   const activeDeals = useMemo(() => visibleDeals.filter(d => d.status === 'Active'), [visibleDeals]);
   const wonDeals = useMemo(() => visibleDeals.filter(d => d.status === 'Won'), [visibleDeals]);
   const lostDeals = useMemo(() => visibleDeals.filter(d => d.status === 'Lost'), [visibleDeals]);
-  const recurringLeads = useMemo(() => leads.filter(l => l.isRecurring && !l.archivedAt && (showMockData || !l.id.match(/^ld-\d+$/))), [leads, showMockData]);
+  const recurringLeads = useMemo(() => leads.filter(l => l.isRecurring && !l.archivedAt), [leads]);
 
   const activeDealCount = summary.activeDealCount ?? (activeDeals.length + recurringLeads.filter(l => !l.recurrencePaused && !['purchased', 'not_buying'].includes(l.recurrenceState) && !visibleDeals.some(d => d.leadId === l.id)).length);
   const totalPipelineValue = summary.totalPipelineValue ?? activeDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);

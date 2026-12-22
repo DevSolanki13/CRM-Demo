@@ -4,7 +4,7 @@ const accountRoles = [...teamRoles, 'Sales Rep'];
 export const PAGE_ACCESS = {
   dashboard: accountRoles, leads: accountRoles, pipeline: accountRoles,
   contacts: accountRoles, companies: accountRoles, tasks: accountRoles,
-  reports: accountRoles, connections: accountRoles,
+  reports: accountRoles, connections: accountRoles, profile: accountRoles,
   employees: teamRoles, settings: ['Admin'],
 };
 

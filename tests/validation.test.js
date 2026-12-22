@@ -12,6 +12,8 @@ import {
   taskSchema,
   userSchema,
   updateUserSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
 } from '../backend/middleware/validation.js';
 
 describe('Zod Request Body Validation', () => {
@@ -149,5 +151,15 @@ describe('Partial update safety', () => {
     expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', monthlyTarget: 500000 }).success).toBe(true);
     expect(updateUserSchema.safeParse({ monthlyTarget: null }).success).toBe(true);
     expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', monthlyTarget: -100 }).success).toBe(false);
+  });
+
+  it('enforces 6-char complexity password policy and validates reset/change schemas', () => {
+    expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', password: 'short' }).success).toBe(false);
+    expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', password: 'alllowercase1!' }).success).toBe(false);
+    expect(userSchema.safeParse({ name: 'Elena', email: 'elena@co.test', role: 'Sales Rep', password: 'Aa1!xy' }).success).toBe(true);
+    expect(changePasswordSchema.safeParse({ currentPassword: 'old', newPassword: 'weak' }).success).toBe(false);
+    expect(changePasswordSchema.safeParse({ currentPassword: 'old', newPassword: 'New!12' }).success).toBe(true);
+    expect(forgotPasswordSchema.safeParse({ email: 'not-an-email' }).success).toBe(false);
+    expect(forgotPasswordSchema.safeParse({ email: 'elena@co.test' }).success).toBe(true);
   });
 });

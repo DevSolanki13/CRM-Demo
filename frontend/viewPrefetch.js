@@ -12,6 +12,7 @@ export const viewImports = {
   reports: () => import('./components/ReportsView.jsx'),
   settings: () => import('./components/SettingsView.jsx'),
   connections: () => import('./components/ConnectionsView.jsx'),
+  profile: () => import('./components/ProfileView.jsx'),
 };
 
 export function prefetchView(tab, user) {
@@ -28,17 +29,16 @@ export function whenIdle(callback) {
 }
 
 export function warmDefaultPages(user, state, signal) {
-  const showMockData = String(localStorage.getItem('crm.showMockData') === 'true');
   const jobs = [
     ['leads', 'leads', { q: '', source: 'All', owner: 'All', stage: 'All', quick: 'All', recurring: 'false' }],
     ['leads', 'leads', { q: '', owner: 'All', status: 'All', recurrenceDate: 'All', recurring: 'true', sort: 'recurrence-asc', recurrenceView: 'All' }],
-    ['pipeline', 'deals', { pipeline: state.stages?.find(stage => stage.pipelineId === 'pipeline-sales')?.pipelineId || state.stages?.[0]?.pipelineId, q: '', status: 'All', quick: 'All', showMockData }],
+    ['pipeline', 'deals', { pipeline: state.stages?.find(stage => stage.pipelineId === 'pipeline-sales')?.pipelineId || state.stages?.[0]?.pipelineId, q: '', status: 'All', quick: 'All' }],
     ['contacts', 'contacts', { q: '' }],
     ['companies', 'companies', { q: '' }],
-    ['tasks', 'tasks', { q: '', owner: user.id, queue: 'followups', type: 'All', showCompleted: 'false', showMockData }],
-    ['dashboard', 'dashboard-queue', { type: 'all', limit: 4, showMockData }],
-    ['dashboard', 'tasks', { owner: user.id, queue: 'followups', showCompleted: 'false', limit: 4, showMockData }],
-    ['dashboard', 'activities', { sort: 'recent', limit: 4, showMockData }],
+    ['tasks', 'tasks', { q: '', owner: user.id, queue: 'followups', type: 'All', showCompleted: 'false' }],
+    ['dashboard', 'dashboard-queue', { type: 'all', limit: 4 }],
+    ['dashboard', 'tasks', { owner: user.id, queue: 'followups', showCompleted: 'false', limit: 4 }],
+    ['dashboard', 'activities', { sort: 'recent', limit: 4 }],
   ];
   const extras = [];
   if (canAccessPage(user, 'reports')) {

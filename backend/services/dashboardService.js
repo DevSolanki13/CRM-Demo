@@ -4,35 +4,12 @@ import { recordVisibility, invalid } from './recordQuery.js';
 import { canManageTeam } from '../../shared/accessPolicy.js';
 import { getLocalDateString, getLocalDateStringAfterDays } from '../utils/dateUtils.js';
 
-function getMockFilters(showMockData) {
-  if (showMockData) {
-    return {
-      lead: Prisma.empty,
-      deal: Prisma.empty,
-      task: Prisma.empty,
-      activity: Prisma.empty,
-    };
-  }
-  const mockDealIds = Prisma.sql`('dl-1', 'dl-2', 'dl-3', 'dl-4', 'dl-5', 'dl-6', 'dl-7', 'dl-8', 'dl-8-parent', 'dl-9')`;
-  const mockLeadIds = Prisma.sql`('ld-1', 'ld-2', 'ld-3', 'ld-4', 'ld-5', 'ld-6', 'ld-7', 'ld-8', 'ld-9')`;
-  const mockCompanyIds = Prisma.sql`('c-1', 'c-2', 'c-3', 'c-4', 'c-5', 'c-6', 'c-7', 'c-8', 'c-9')`;
-  const mockTaskIds = Prisma.sql`('tsk-1', 'tsk-2', 'tsk-3', 'tsk-4', 'tsk-5', 'tsk-appr-1', 'tsk-appr-2', 'tsk-ld6-1', 'tsk-ld6-2', 'tsk-ld7-1', 'tsk-ld7-2', 'tsk-ld9-1', 'tsk-ld5-1', 'tsk-ld4-1')`;
-
-  return {
-    lead: Prisma.sql`AND (r."isRecurring" = true OR r.id NOT IN ${mockLeadIds})`,
-    deal: Prisma.sql`AND r.id NOT IN ${mockDealIds} AND (r."leadId" IS NULL OR r."leadId" NOT IN ${mockLeadIds}) AND (r."companyId" IS NULL OR r."companyId" NOT IN ${mockCompanyIds})`,
-    task: Prisma.sql`AND (r.id LIKE 'recurrence%' OR (r.id NOT IN ${mockTaskIds} AND (r."linkedId" IS NULL OR (r."linkedId" NOT IN ${mockDealIds} AND r."linkedId" NOT IN ${mockLeadIds} AND r."linkedId" NOT IN ${mockCompanyIds}))))`,
-    activity: Prisma.sql`AND (r."linkedId" IS NULL OR (r."linkedId" NOT IN ${mockDealIds} AND r."linkedId" NOT IN ${mockLeadIds} AND r."linkedId" NOT IN ${mockCompanyIds}))`,
-  };
-}
-
-function queueQuery(actor, showMockData = false) {
+function queueQuery(actor) {
   const today = getLocalDateString();
   const week = getLocalDateStringAfterDays(7);
   const stale = getLocalDateStringAfterDays(-10);
   const tasks = recordVisibility('tasks', actor);
   const deals = recordVisibility('deals', actor);
-  const mockFilters = getMockFilters(showMockData);
   const taskLinkExists = Prisma.sql`(
     r."linkedId" IS NULL OR r."linkedId" = ''
     OR (r."linkedType" = 'Lead' AND EXISTS (SELECT 1 FROM "Lead" linked WHERE linked.id = r."linkedId"))
@@ -41,28 +18,25 @@ function queueQuery(actor, showMockData = false) {
     OR (r."linkedType" = 'Company' AND EXISTS (SELECT 1 FROM "Company" linked WHERE linked.id = r."linkedId"))
   )`;
   return Prisma.sql`
-    SELECT 'overdue' AS kind, r.id, to_jsonb(r) AS record FROM "Task" r WHERE ${tasks} ${mockFilters.task}
+    SELECT 'overdue' AS kind, r.id, to_jsonb(r) AS record FROM "Task" r WHERE ${tasks}
       AND ${taskLinkExists} AND r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."dueDate" < ${today}
-    UNION ALL SELECT 'approval', r.id, to_jsonb(r) FROM "Task" r WHERE ${tasks} ${mockFilters.task}
+    UNION ALL SELECT 'approval', r.id, to_jsonb(r) FROM "Task" r WHERE ${tasks}
       AND ${taskLinkExists} AND r.status = 'pending' AND r.type = 'Approval'
-    UNION ALL SELECT 'closing', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${mockFilters.deal}
+    UNION ALL SELECT 'closing', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals}
       AND r.status = 'Active' AND r."expectedCloseDate" BETWEEN ${today} AND ${week}
-    UNION ALL SELECT 'renewal', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${mockFilters.deal}
+    UNION ALL SELECT 'renewal', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals}
       AND (r.status = 'Renewal Due' OR EXISTS (SELECT 1 FROM "Stage" st WHERE st.id = r."stageId" AND st.category = 'Buy Again'))
-    UNION ALL SELECT 'renewal', r.id, to_jsonb(r) AS record FROM "Lead" r WHERE ${recordVisibility('leads', actor)} ${mockFilters.lead}
+    UNION ALL SELECT 'renewal', r.id, to_jsonb(r) AS record FROM "Lead" r WHERE ${recordVisibility('leads', actor)}
       AND r."isRecurring" = true AND NOT r."recurrencePaused"
       AND (r."nextRecurrenceDate" <= ${today} OR r."nextFollowUpDate" <= ${today})
-      AND NOT EXISTS (SELECT 1 FROM (SELECT r.* FROM "Deal" r WHERE ${deals} ${mockFilters.deal}) d WHERE d."leadId" = r.id)
-    UNION ALL SELECT 'stale', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${mockFilters.deal}
+      AND NOT EXISTS (SELECT 1 FROM (SELECT r.* FROM "Deal" r WHERE ${deals}) d WHERE d."leadId" = r.id)
+    UNION ALL SELECT 'stale', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals}
       AND r.status = 'Active' AND r."lastActivityDate" <= ${stale}`;
 }
 
 const VALID_SOURCES = new Set(['all', 'inbound', 'outbound']);
 
 export async function getWorkspaceSummary(actor, options = {}) {
-  const showMockData = options.showMockData !== undefined
-    ? options.showMockData === 'true' || options.showMockData === true
-    : false;
   const source = options.source === undefined || options.source === '' ? 'all' : String(options.source).toLowerCase();
   if (!VALID_SOURCES.has(source)) throw invalid('Choose a valid source filter.');
   const leadSourceFilter = source === 'outbound'
@@ -75,7 +49,6 @@ export async function getWorkspaceSummary(actor, options = {}) {
     : source === 'inbound'
       ? Prisma.sql`AND (r."leadId" IS NULL OR EXISTS (SELECT 1 FROM "Lead" sl WHERE sl.id = r."leadId" AND COALESCE(sl."isOutbound", false) = false))`
       : Prisma.empty;
-  const mockFilters = getMockFilters(showMockData);
   const today = getLocalDateString();
   const currentMonth = today.slice(0, 7);
   const dueSoonEnd = getLocalDateStringAfterDays(2);
@@ -84,7 +57,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
   const wonMonthCond = Prisma.sql`left(COALESCE(NULLIF(r."actualCloseDate", ''), NULLIF(r."updatedAt", ''), r."createdAt"), 7) = ${currentMonth}`;
   const [leadRows, dealRows, taskRows, activityRows, stageTotals, queues, ownerRows, noMovementRows] = await Promise.all([
     prisma.$queryRaw(Prisma.sql`SELECT count(*)::int AS "totalLeads",
-      count(*) FILTER (WHERE r."isOutbound")::int AS "outboundLeadsCount" FROM "Lead" r WHERE r."archivedAt" IS NULL AND ${recordVisibility('leads', actor)} ${mockFilters.lead} ${leadSourceFilter}`),
+      count(*) FILTER (WHERE r."isOutbound")::int AS "outboundLeadsCount" FROM "Lead" r WHERE r."archivedAt" IS NULL AND ${recordVisibility('leads', actor)} ${leadSourceFilter}`),
     prisma.$queryRaw(Prisma.sql`
       WITH deal_summary AS (
         SELECT count(*) FILTER (WHERE status = 'Active')::int AS "activeDealCount",
@@ -98,7 +71,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
           COALESCE(sum(value) FILTER (WHERE status = 'Renewal Due' OR EXISTS (SELECT 1 FROM "Stage" st WHERE st.id = r."stageId" AND st.category = 'Buy Again')), 0)::float8 AS "renewalsDueValue",
           count(*) FILTER (WHERE status NOT IN ('Won', 'Lost') AND ("lastActivityDate" <= ${stale} OR "daysInStage" >= 15 OR "expectedCloseDate" < ${today}))::int AS "atRiskCount",
           COALESCE(sum(value) FILTER (WHERE status NOT IN ('Won', 'Lost') AND ("lastActivityDate" <= ${stale} OR "daysInStage" >= 15 OR "expectedCloseDate" < ${today})), 0)::float8 AS "totalAtRiskValue"
-        FROM "Deal" r WHERE ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}
+        FROM "Deal" r WHERE ${recordVisibility('deals', actor)} ${dealSourceFilter}
       ),
       recurring_summary AS (
         SELECT
@@ -107,10 +80,10 @@ export async function getWorkspaceSummary(actor, options = {}) {
         FROM "Lead" r
         WHERE r."isRecurring" = true
           AND r."archivedAt" IS NULL
-          AND ${recordVisibility('leads', actor)} ${mockFilters.lead} ${leadSourceFilter}
+          AND ${recordVisibility('leads', actor)} ${leadSourceFilter}
           AND NOT EXISTS (
             SELECT 1 FROM (SELECT r.* FROM "Deal" r
-              WHERE ${recordVisibility('deals', actor)} ${mockFilters.deal}) d
+              WHERE ${recordVisibility('deals', actor)}) d
             WHERE d."leadId" = r.id
           )
       )
@@ -134,11 +107,11 @@ export async function getWorkspaceSummary(actor, options = {}) {
       count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND "ownerId" = ${actor.id} AND left("dueDate",10) < ${today})::int AS "myOverdueCount",
       count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND left("dueDate",10) >= ${today})::int AS "slaOnTrackCount",
       count(*) FILTER (WHERE status IN ('pending', 'overdue') AND type <> 'Approval' AND left("dueDate",10) < ${today})::int AS "slaOverdueCount"
-      FROM "Task" r WHERE ${recordVisibility('tasks', actor)} ${mockFilters.task}`),
+      FROM "Task" r WHERE ${recordVisibility('tasks', actor)}`),
     prisma.$queryRaw(Prisma.sql`SELECT count(*) FILTER (WHERE type = 'Outbound Call')::int AS "outboundCalls",
       count(*) FILTER (WHERE type = 'Outbound Email')::int AS "outboundEmails",
       count(*) FILTER (WHERE type = 'Sample Sent')::int AS "samplesSent"
-      FROM "Activity" r WHERE ${recordVisibility('activities', actor)} ${mockFilters.activity} AND left(COALESCE(timestamp,"createdAt"), 10) = ${today}`),
+      FROM "Activity" r WHERE ${recordVisibility('activities', actor)} AND left(COALESCE(timestamp,"createdAt"), 10) = ${today}`),
     prisma.$queryRaw(Prisma.sql`
       WITH deal_stages AS (
         SELECT r."stageId",
@@ -147,7 +120,7 @@ export async function getWorkspaceSummary(actor, options = {}) {
           COALESCE(ROUND(AVG(r."daysInStage") FILTER (WHERE r.status NOT IN ('Won', 'Lost'))), 0)::int AS "avgDaysInStage",
           count(*) FILTER (WHERE r.status NOT IN ('Won', 'Lost') AND (r."daysInStage" > 7 OR r."lastActivityDate" <= ${stale7}))::int AS "stuckCount"
         FROM "Deal" r
-        WHERE ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}
+        WHERE ${recordVisibility('deals', actor)} ${dealSourceFilter}
         GROUP BY r."stageId"
       ),
       recurring_counts AS (
@@ -158,10 +131,10 @@ export async function getWorkspaceSummary(actor, options = {}) {
         FROM "Lead" r
         WHERE r."isRecurring" = true
           AND r."archivedAt" IS NULL
-          AND ${recordVisibility('leads', actor)} ${mockFilters.lead} ${leadSourceFilter}
+          AND ${recordVisibility('leads', actor)} ${leadSourceFilter}
           AND NOT EXISTS (
             SELECT 1 FROM (SELECT r.* FROM "Deal" r
-              WHERE ${recordVisibility('deals', actor)} ${mockFilters.deal}) d
+              WHERE ${recordVisibility('deals', actor)}) d
             WHERE d."leadId" = r.id
           )
       )
@@ -182,18 +155,18 @@ export async function getWorkspaceSummary(actor, options = {}) {
       FROM "Stage" s
       CROSS JOIN recurring_counts rc
       LEFT JOIN deal_stages ds ON ds."stageId" = s.id`),
-    prisma.$queryRaw(Prisma.sql`WITH queue AS (${queueQuery(actor, showMockData)}) SELECT kind, count(*)::int AS count FROM queue GROUP BY kind`),
+    prisma.$queryRaw(Prisma.sql`WITH queue AS (${queueQuery(actor)}) SELECT kind, count(*)::int AS count FROM queue GROUP BY kind`),
     prisma.$queryRaw(Prisma.sql`SELECT u.id, u.role, u.active, u."monthlyTarget",
-      (SELECT count(*)::int FROM "Lead" r WHERE r."ownerId" = u.id AND r."archivedAt" IS NULL AND ${recordVisibility('leads', actor)} ${mockFilters.lead} ${leadSourceFilter}) AS leads,
-      (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND status NOT IN ('Won','Lost') AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) AS deals,
-      (SELECT COALESCE(sum(value),0)::float8 FROM "Deal" r WHERE r."ownerId" = u.id AND status NOT IN ('Won','Lost') AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) AS value,
-      (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND status = 'Won' AND ${wonMonthCond} AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) AS "monthlyWonCount",
-      (SELECT COALESCE(sum(value),0)::float8 FROM "Deal" r WHERE r."ownerId" = u.id AND status = 'Won' AND ${wonMonthCond} AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) AS "monthlyWonRevenue",
-      (SELECT count(*)::int FROM "Task" r WHERE r."ownerId" = u.id AND r.status IN ('pending','overdue') AND r.type <> 'Approval' AND left(r."dueDate",10) < ${today} AND ${recordVisibility('tasks', actor)} ${mockFilters.task}) AS "overdueCount",
-      (SELECT count(*)::int FROM "Task" r WHERE r."ownerId" = u.id AND r.status IN ('pending','overdue') AND r.type <> 'Approval' AND left(r."dueDate",10) >= ${today} AND ${recordVisibility('tasks', actor)} ${mockFilters.task}) AS "slaOnTrackCount",
+      (SELECT count(*)::int FROM "Lead" r WHERE r."ownerId" = u.id AND r."archivedAt" IS NULL AND ${recordVisibility('leads', actor)} ${leadSourceFilter}) AS leads,
+      (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND status NOT IN ('Won','Lost') AND ${recordVisibility('deals', actor)} ${dealSourceFilter}) AS deals,
+      (SELECT COALESCE(sum(value),0)::float8 FROM "Deal" r WHERE r."ownerId" = u.id AND status NOT IN ('Won','Lost') AND ${recordVisibility('deals', actor)} ${dealSourceFilter}) AS value,
+      (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND status = 'Won' AND ${wonMonthCond} AND ${recordVisibility('deals', actor)} ${dealSourceFilter}) AS "monthlyWonCount",
+      (SELECT COALESCE(sum(value),0)::float8 FROM "Deal" r WHERE r."ownerId" = u.id AND status = 'Won' AND ${wonMonthCond} AND ${recordVisibility('deals', actor)} ${dealSourceFilter}) AS "monthlyWonRevenue",
+      (SELECT count(*)::int FROM "Task" r WHERE r."ownerId" = u.id AND r.status IN ('pending','overdue') AND r.type <> 'Approval' AND left(r."dueDate",10) < ${today} AND ${recordVisibility('tasks', actor)}) AS "overdueCount",
+      (SELECT count(*)::int FROM "Task" r WHERE r."ownerId" = u.id AND r.status IN ('pending','overdue') AND r.type <> 'Approval' AND left(r."dueDate",10) >= ${today} AND ${recordVisibility('tasks', actor)}) AS "slaOnTrackCount",
       (
-        (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND (r.status = 'Renewal Due' OR EXISTS (SELECT 1 FROM "Stage" st WHERE st.id = r."stageId" AND st.category = 'Buy Again')) AND ${recordVisibility('deals', actor)} ${mockFilters.deal} ${dealSourceFilter}) +
-        (SELECT count(*)::int FROM "Lead" r WHERE r."ownerId" = u.id AND r."isRecurring" = true AND r."archivedAt" IS NULL AND NOT r."recurrencePaused" AND (r."nextRecurrenceDate" <= ${today} OR r."nextFollowUpDate" <= ${today}) AND NOT EXISTS (SELECT 1 FROM "Deal" d WHERE d."leadId" = r.id) AND ${recordVisibility('leads', actor)} ${mockFilters.lead} ${leadSourceFilter})
+        (SELECT count(*)::int FROM "Deal" r WHERE r."ownerId" = u.id AND (r.status = 'Renewal Due' OR EXISTS (SELECT 1 FROM "Stage" st WHERE st.id = r."stageId" AND st.category = 'Buy Again')) AND ${recordVisibility('deals', actor)} ${dealSourceFilter}) +
+        (SELECT count(*)::int FROM "Lead" r WHERE r."ownerId" = u.id AND r."isRecurring" = true AND r."archivedAt" IS NULL AND NOT r."recurrencePaused" AND (r."nextRecurrenceDate" <= ${today} OR r."nextFollowUpDate" <= ${today}) AND NOT EXISTS (SELECT 1 FROM "Deal" d WHERE d."leadId" = r.id) AND ${recordVisibility('leads', actor)} ${leadSourceFilter})
       )::int AS "rebuysDueCount"
       FROM "User" u
       WHERE (${canManageTeam(actor)} OR u.id = ${actor.id})`),
@@ -237,18 +210,15 @@ export async function getWorkspaceSummary(actor, options = {}) {
   };
 }
 
-export async function listDashboardQueue(actor, { type = 'all', cursor = '', limit = 25, showMockData: queryShowMock } = {}) {
-  const showMockData = queryShowMock !== undefined
-    ? queryShowMock === 'true' || queryShowMock === true
-    : false;
+export async function listDashboardQueue(actor, { type = 'all', cursor = '', limit = 25 } = {}) {
   const category = { all: null, overdue: 'overdue', approvals: 'approval', closing: 'closing', renewals: 'renewal', stale: 'stale' };
   const pageSize = Number(limit);
   if (!Object.hasOwn(category, type) || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100 || typeof cursor !== 'string' || cursor.length > 256) throw invalid('Choose a valid queue and page size.');
   const kind = category[type];
   const [rows, countRows] = await prisma.$transaction([
-    prisma.$queryRaw(Prisma.sql`WITH queue AS (${queueQuery(actor, showMockData)}) SELECT *, kind || ':' || id AS key FROM queue
+    prisma.$queryRaw(Prisma.sql`WITH queue AS (${queueQuery(actor)}) SELECT *, kind || ':' || id AS key FROM queue
       WHERE (${kind}::text IS NULL OR kind = ${kind}) AND kind || ':' || id > ${cursor} ORDER BY kind, id LIMIT ${pageSize + 1}`),
-    prisma.$queryRaw(Prisma.sql`WITH queue AS (${queueQuery(actor, showMockData)}) SELECT count(*)::int AS total FROM queue WHERE (${kind}::text IS NULL OR kind = ${kind})`),
+    prisma.$queryRaw(Prisma.sql`WITH queue AS (${queueQuery(actor)}) SELECT count(*)::int AS total FROM queue WHERE (${kind}::text IS NULL OR kind = ${kind})`),
   ], { isolationLevel: 'RepeatableRead' });
   const today = getLocalDateString();
   const labels = { overdue: 'Overdue Follow-Up', approval: 'Pending Approval', closing: 'Closing Soon', renewal: 'Renewal Due', stale: 'No Recent Activity' };

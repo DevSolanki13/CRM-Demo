@@ -10,6 +10,7 @@ import {
   signIn,
   signOut,
   acceptInvitation,
+  requestPasswordReset,
   resetCRMState,
   updateBranding,
   createCompany,
@@ -46,6 +47,7 @@ import {
   createActivity,
   createUser,
   updateUser,
+  updateOwnProfile,
   importContacts,
   createStageGateCheck,
   approveStageGateCheck,
@@ -57,6 +59,7 @@ import { PageSkeleton } from './components/skeletons/PageSkeleton.jsx';
 import { Header } from './components/Header.jsx';
 import { LandingView } from './components/LandingView.jsx';
 import { LoginView, AcceptInvitationView } from './components/LoginView.jsx';
+import { ChangePasswordDialog } from './components/ChangePasswordDialog.jsx';
 import { Sidebar } from './components/Sidebar.jsx';
 import { DashboardView } from './components/DashboardView.jsx';
 const LeadsView = lazy(() => viewImports.leads().then(module => ({ default: module.LeadsView })));
@@ -69,6 +72,7 @@ const EmployeesView = lazy(() => viewImports.employees().then(module => ({ defau
 const ReportsView = lazy(() => viewImports.reports().then(module => ({ default: module.ReportsView })));
 const SettingsView = lazy(() => viewImports.settings().then(module => ({ default: module.SettingsView })));
 const ConnectionsView = lazy(() => viewImports.connections().then(module => ({ default: module.ConnectionsView })));
+const ProfileView = lazy(() => viewImports.profile().then(module => ({ default: module.ProfileView })));
 import { ImportExportModal } from './components/ImportExportModal.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { NotFoundView } from './components/NotFoundView.jsx';
@@ -157,6 +161,7 @@ export default function App() {
   const [selectedLeadForJourney, setSelectedLeadForJourney] = useState(null);
   const [logoutAnchor, setLogoutAnchor] = useState(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [leadCreateRequest, setLeadCreateRequest] = useState(0);
   const [journeyDeals, setJourneyDeals] = useState([]);
 
@@ -340,7 +345,7 @@ export default function App() {
       warmDefaultPages(currentUser, state, controller.signal);
     });
     return () => { cancel(); controller.abort(); };
-  }, [loading, currentUser?.id, revision, state?.branding?.customFields?.showMockData, state?.stages?.[0]?.pipelineId]);
+  }, [loading, currentUser?.id, revision, state?.stages?.[0]?.pipelineId]);
 
   useEffect(() => {
     if (loading || !currentUser || !state) return;
@@ -422,7 +427,7 @@ export default function App() {
   if (inviteToken) return <AcceptInvitationView onAccept={handleAcceptInvitation} />;
   if (authRequired) {
     return location.pathname === '/login'
-      ? <LoginView onLogin={handleLogin} onBack={() => navigate('/', { viewTransition: true })} />
+      ? <LoginView onLogin={handleLogin} onRequestReset={requestPasswordReset} onBack={() => navigate('/', { viewTransition: true })} />
       : <LandingView onSignIn={() => navigate('/login', { viewTransition: true })} />;
   }
   if (!loading && loadError) return <main className="p-8"><p role="alert">{loadError}</p><button onClick={() => window.location.reload()}>Retry</button></main>;
@@ -505,11 +510,7 @@ export default function App() {
 
   const handleUpdateBranding = async (branding) => {
     const updated = await updateBranding(branding);
-    if (Object.hasOwn(branding?.customFields || {}, 'showMockData')) {
-      await reloadState(...INITIAL_COLLECTIONS);
-    } else {
-      await reloadState('branding');
-    }
+    await reloadState('branding');
     return updated;
   };
 
@@ -1285,6 +1286,29 @@ export default function App() {
 
             {activeTab === 'connections' && <ConnectionsView />}
 
+            {activeTab === 'profile' && (
+              <ProfileView
+                currentUser={currentUser}
+                state={state}
+                pendingTasksCount={pendingTasksCount}
+                renewalsDueCount={renewalsDueCount}
+                onSaveProfile={async (payload) => {
+                  const res = await updateOwnProfile(payload);
+                  if (res?.user) {
+                    setCurrentUser(res.user);
+                    setState(prev => prev ? ({
+                      ...prev,
+                      users: (prev.users || []).map(u => u.id === res.user.id ? { ...u, ...res.user } : u),
+                    }) : prev);
+                  }
+                  return res;
+                }}
+                onOpenChangePassword={() => setIsChangePasswordOpen(true)}
+                onNavigateTab={handleNavigateTab}
+                onLogout={rect => setLogoutAnchor(rect && typeof rect.top === 'number' ? rect : { top: window.innerHeight - 56, bottom: window.innerHeight - 16, left: 16, right: 64, width: 48, height: 40 })}
+              />
+            )}
+
             {activeTab === 'settings' && canAccessPage(currentUser, 'settings') && (
               <SettingsView
                 branding={state.branding}
@@ -1367,6 +1391,10 @@ export default function App() {
           isOpen={isImportExportOpen}
           onClose={() => setIsImportExportOpen(false)}
           state={state}
+        />
+        <ChangePasswordDialog
+          isOpen={isChangePasswordOpen}
+          onClose={() => setIsChangePasswordOpen(false)}
         />
 
         {/* Mobile Bottom Navigation Bar (< md) */}

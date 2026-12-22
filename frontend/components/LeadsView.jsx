@@ -27,7 +27,7 @@ import {
   Repeat,
   Upload
 } from 'lucide-react';
-import { formatDate, getStageBadgeStyle, getLocalDateInputValue, getLocalDateInputValueAfterDays, isMockLead } from '../utils/crmHelpers.js';
+import { formatDate, getStageBadgeStyle, getLocalDateInputValue, getLocalDateInputValueAfterDays } from '../utils/crmHelpers.js';
 import { AddActivityModal } from './AddActivityModal.jsx';
 import { LeadScheduleFields } from './LeadScheduleFields.jsx';
 import { RecurringLeadsPanel } from './RecurringLeadsPanel.jsx';
@@ -223,10 +223,7 @@ export const LeadsView = ({
     recurrenceView,
   }, revision, activeSection === 'recurring', 'recurring');
   const archivedPage = useUrlRecordsPage('leads', { q: archivedSearch, archived: 'true' }, revision, activeSection === 'archived' && isAdmin, 'archived');
-  const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
-  const leads = useMemo(() => {
-    return showMockData ? page.items : page.items.filter(lead => !isMockLead(lead));
-  }, [page.items, showMockData]);
+  const leads = page.items;
   const deals = [...leads.map(lead => lead.primaryDeal).filter(Boolean), ...contextualDeals];
   const filteredLeads = leads;
 
@@ -564,7 +561,7 @@ export const LeadsView = ({
   if ((leadSection === 'recurring' ? recurringPage : leadSection === 'archived' ? archivedPage : page).loading) return <LeadsSkeleton recurring={leadSection === 'recurring'} archived={leadSection === 'archived'} />;
 
   return (
-    <div className="flex min-h-full flex-col bg-[var(--canvas)] px-3 py-3 text-[var(--ink)] md:px-6 md:py-4">
+    <div className="flex min-h-full md:h-full md:overflow-hidden flex-col bg-[var(--canvas)] px-3 py-3 text-[var(--ink)] md:px-6 md:py-4">
 
       {openLeadMenu && <ViewportMenu anchor={openLeadMenu.anchor}>
         <button
@@ -893,35 +890,37 @@ export const LeadsView = ({
               </div>
             </div>
           ) : (
-          <div className="hidden md:block min-h-0 border border-[var(--border)] rounded-lg bg-[var(--surface)]">
-            <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar pb-10">
-              <table className="w-full text-left text-xs text-[var(--ink)]">
-                <thead className="sticky top-0 z-10 bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)] shadow-xs">
+          <div className="hidden md:flex md:flex-col min-h-0 flex-1">
+            <div className="crm-excel-wrap">
+              <table className="crm-excel-table min-w-[960px]">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-4 py-3.5 w-10">
+                    <th scope="col" className="crm-excel-num">#</th>
+                    <th scope="col" className="crm-excel-check">
                       <input
                         type="checkbox"
                         checked={filteredLeads.length > 0 && selectedLeadIds.length === filteredLeads.length}
                         onChange={handleToggleSelectAll}
                         aria-label="Select all leads"
-                        className="w-4 h-4 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary-700)] focus:ring-0 cursor-pointer"
+                        className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary-700)] focus:ring-0 cursor-pointer"
                       />
                     </th>
-                    <th scope="col" className="px-4 py-3.5">Lead / Company</th>
-                    <th scope="col" className="px-4 py-3.5">Pipeline Stage</th>
-                    <th scope="col" className="px-4 py-3.5">Contact</th>
-                    <th scope="col" className="px-4 py-3.5">Source & Effort</th>
-                    <th scope="col" className="px-4 py-3.5">Assigned Owner</th>
-                    <th scope="col" className="px-4 py-3.5">Last Activity</th>
-                    <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
+                    <th scope="col" className="min-w-[200px]">Lead / Company</th>
+                    <th scope="col" className="min-w-[140px]">Stage</th>
+                    <th scope="col" className="min-w-[190px]">Contact</th>
+                    <th scope="col" className="min-w-[120px]">Source</th>
+                    <th scope="col" className="min-w-[140px]">Owner</th>
+                    <th scope="col" className="min-w-[100px]">Last Activity</th>
+                    <th scope="col" className="crm-excel-sticky-actions text-right min-w-[110px]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody>
                   {filteredLeads.map((lead, idx) => {
                       const isSelected = selectedLeadIds.includes(lead.id);
                       const leadDeal = deals.find(d => d.leadId === lead.id && !d.isRebuy) || deals.find(d => d.leadId === lead.id);
                       const currentStageName = leadDeal ? leadDeal.stageName : lead.isRecurring ? 'Buy Again (Renewal)' : 'New Lead';
                       const currentStageObj = stages.find(s => s.id === leadDeal?.stageId) || (lead.isRecurring ? stages.find(s => s.category === 'Buy Again' || s.name === 'Buy Again (Renewal)' || s.id === 'stg-7') : null);
+                      const rowNum = ((page.page || 1) - 1) * (page.limit || filteredLeads.length) + idx + 1;
 
                       return (
                         <tr
@@ -932,43 +931,44 @@ export const LeadsView = ({
                             else if (onOpenDrawer) onOpenDrawer('lead', lead);
                             else handleOpenEditModal(lead);
                           }}
-                          className={`transition-colors cursor-pointer ${isSelected ? 'bg-[var(--primary-subtle)]' : 'hover:bg-[var(--primary-subtle)]/50'}`}
+                          className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}
                         >
+                          <td className="crm-excel-num">{rowNum}</td>
+
                           {/* Select Checkbox */}
-                          <td className="px-4 py-3.5">
+                          <td className="crm-excel-check">
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => handleToggleSelectLead(lead.id)}
-                              className="w-4 h-4 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] focus:ring-0 cursor-pointer"
+                              aria-label={`Select ${lead.title}`}
+                              className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] focus:ring-0 cursor-pointer"
                             />
                           </td>
 
                           {/* Title & Company */}
-                          <td className="px-4 py-3.5">
-                            <div className="font-display font-bold text-[var(--ink)]">{lead.title}</div>
-                            {lead.isRecurring && <span className="inline-flex items-center gap-1 text-xs text-[var(--primary)]"><Repeat size={12} />Recurring</span>}
-                            <div className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
-                              <Building2 className="w-3 h-3 text-[var(--ink-muted)]" />
-                              <span>{lead.companyName || 'Unlinked Company'}</span>
+                          <td>
+                            <div className="font-semibold text-[var(--ink)] leading-tight truncate max-w-[240px]">{lead.title}</div>
+                            <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5 truncate max-w-[240px]">
+                              <Building2 className="w-3 h-3 shrink-0 text-[var(--ink-muted)]" />
+                              <span className="truncate">{lead.companyName || 'Unlinked Company'}</span>
                             </div>
                           </td>
 
                           {/* Pipeline Stage Badge */}
-                          <td className="px-4 py-3.5">
+                          <td>
                             {(() => {
                               const badgeStyle = getStageBadgeStyle(currentStageObj || {});
                               const isPendingApproval = lead.status === 'Pending Review' || Boolean(leadDeal?.pendingGateCheck);
-
                               return (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-block shadow-2xs border ${badgeStyle.badgeClass}`}>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-block border whitespace-nowrap ${badgeStyle.badgeClass}`}>
                                     {currentStageName}
                                   </span>
                                   {isPendingApproval && (
-                                    <span className="text-[10px] font-mono font-bold text-[var(--warning)] bg-[var(--warning-bg)] border border-[var(--warning-border)] px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
-                                      <Clock className="w-3 h-3 text-[var(--warning)]" />
-                                      <span>Pending Stage Approval</span>
+                                    <span className="text-[9px] font-mono font-bold text-[var(--warning)] bg-[var(--warning-bg)] border border-[var(--warning-border)] px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                                      <Clock className="w-2.5 h-2.5" />
+                                      <span>Pending</span>
                                     </span>
                                   )}
                                 </div>
@@ -977,59 +977,39 @@ export const LeadsView = ({
                           </td>
 
                           {/* Contact */}
-                          <td className="px-4 py-3.5">
-                            <div className="text-[var(--ink)] font-bold">{lead.contactName}</div>
-                            <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-2 mt-0.5 font-mono">
-                              {lead.contactEmail && (
-                                <span className="flex items-center gap-1">
-                                  <Mail className="w-3 h-3 text-[var(--ink-muted)]" />
-                                  {lead.contactEmail}
-                                </span>
-                              )}
-                              {lead.contactPhone && (
-                                <span className="flex items-center gap-1">
-                                  <Phone className="w-3 h-3 text-[var(--ink-muted)]" />
-                                  {lead.contactPhone}
-                                </span>
-                              )}
+                          <td>
+                            <div className="text-[var(--ink)] font-medium leading-tight truncate max-w-[200px]">{lead.contactName || '—'}</div>
+                            <div className="text-[10px] text-[var(--ink-muted)] font-mono truncate max-w-[200px] mt-0.5">
+                              {lead.contactPhone || lead.contactEmail || '—'}
                             </div>
                           </td>
 
-                          {/* Source & Effort */}
-                          <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${lead.isOutbound === true
-                                ? 'bg-[#FEFCE8] text-[#A16207] border-[#FEF08A]'
-                                : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)]'
-                                }`}>
-                                {lead.isOutbound === true ? 'Cold Outbound' : lead.isOutbound === false ? 'Inbound' : 'Unavailable'}
-                              </span>
-                              {lead.source && <span className="text-[10px] text-[var(--ink-muted)] font-mono">({lead.source})</span>}
-                            </div>
+                          {/* Source */}
+                          <td>
+                            <span className="text-[11px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
+                              {lead.source || (lead.isOutbound === true ? 'Outbound' : lead.isOutbound === false ? 'Inbound' : '—')}
+                            </span>
                           </td>
 
-                          {/* Assigned Owner */}
-                          <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-full bg-[var(--primary)] text-white text-[10px] font-extrabold flex items-center justify-center">
-                                {lead.ownerName ? lead.ownerName.charAt(0) : 'U'}
-                              </div>
-                              <span className="text-[var(--ink)] font-semibold">{lead.ownerName || 'Unassigned'}</span>
-                            </div>
+                          {/* Owner */}
+                          <td>
+                            <span className="text-[11px] font-medium text-[var(--ink)] whitespace-nowrap">
+                              {lead.ownerName || 'Unassigned'}
+                            </span>
                           </td>
 
                           {/* Last Activity */}
-                          <td className="px-4 py-3.5 text-[var(--ink-muted)] text-[11px] font-mono">
-                            {formatDate(lead.lastActivityDate)}
+                          <td className="text-[var(--ink-muted)] text-[11px] font-mono whitespace-nowrap">
+                            {formatDate(lead.lastActivityDate) || '—'}
                           </td>
 
-                          {/* Actions */}
-                          <td className="px-4 py-3.5 text-right">
-                            <div className="flex items-center justify-end gap-1.5 relative">
+                          {/* Sticky Actions */}
+                          <td className="crm-excel-sticky-actions text-right">
+                            <div className="flex items-center justify-end gap-1 relative">
                               {['Qualified', 'Contacted'].includes(lead.status) && !leadDeal && onConvertToDeal && (
                                 <button
                                   onClick={() => onConvertToDeal(lead)}
-                                  className="px-2.5 py-1 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-2xs transition-colors"
+                                  className="px-2 py-0.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
                                   title="Convert to Deal"
                                 >
                                   <ArrowRightLeft className="w-3 h-3" />
@@ -1038,31 +1018,28 @@ export const LeadsView = ({
                               )}
                               <button
                                 onClick={() => handleOpenEditModal(lead)}
-                                className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
+                                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded cursor-pointer"
                                 title="Edit Lead"
+                                aria-label={`Edit ${lead.title}`}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
-
-                              <div className="relative">
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    const anchor = e.currentTarget;
-                                    setOpenLeadMenu(current => current?.lead.id === lead.id ? null : { lead, anchor });
-                                  }}
-                                  className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
-                                  title="Lead Quick Actions"
-                                  aria-label={`Quick actions for ${lead.title}`}
-                                  aria-haspopup="menu"
-                                  aria-expanded={openLeadMenu?.lead.id === lead.id}
-                                >
-                                  <MoreVertical className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const anchor = e.currentTarget;
+                                  setOpenLeadMenu(current => current?.lead.id === lead.id ? null : { lead, anchor });
+                                }}
+                                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded cursor-pointer"
+                                title="Lead Quick Actions"
+                                aria-label={`Quick actions for ${lead.title}`}
+                                aria-haspopup="menu"
+                                aria-expanded={openLeadMenu?.lead.id === lead.id}
+                              >
+                                <MoreVertical className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </td>
-
                         </tr>
                       );
                     })}
@@ -1073,7 +1050,7 @@ export const LeadsView = ({
           )}
           </>}
           </div>
-          <div className="shrink-0 px-3">
+          <div className={filteredLeads.length > 0 && leadsView === 'list' ? 'crm-excel-footer' : 'shrink-0 px-3'}>
             <RecordPagination page={page} label="leads" />
           </div>
         </section>)}
@@ -1091,7 +1068,7 @@ export const LeadsView = ({
       </section>}
 
       {leadSection === 'archived' && isAdmin && (
-        <div key="archived" style={{ '--dir': sectionDir }} className="crm-tab-panel">
+        <div key="archived" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
           <ArchivedLeadsPanel page={archivedPage} search={archivedSearch} onSearch={setArchivedSearch} onDeleteLead={onDeleteLead} />
         </div>
       )}

@@ -18,7 +18,7 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
-import { formatCurrency, isMockCompany } from '../utils/crmHelpers.js';
+import { formatCurrency } from '../utils/crmHelpers.js';
 import { UnifiedTimeline } from './UnifiedTimeline.jsx';
 import { MergeCustomerDialog } from './MergeCustomerDialog.jsx';
 import { AttachmentsPanel } from './AttachmentsPanel.jsx';
@@ -52,10 +52,7 @@ export const CompaniesView = ({
   });
 
   const page = useUrlRecordsPage('companies', { q: searchQuery }, revision);
-  const showMockData = typeof window !== 'undefined' && localStorage.getItem('crm.showMockData') === 'true';
-  const companies = useMemo(() => {
-    return showMockData ? page.items : page.items.filter(comp => !isMockCompany(comp));
-  }, [page.items, showMockData]);
+  const companies = page.items;
   const selectedCompany = companies.find(company => company.id === selectedCompanyId) || null;
   const contactPage = useRecordsPage('contacts', { companyId: selectedCompany?.id }, revision, Boolean(selectedCompany));
   const dealPage = useRecordsPage('deals', { companyId: selectedCompany?.id }, revision, Boolean(selectedCompany));
@@ -99,43 +96,39 @@ export const CompaniesView = ({
   if (page.loading) return <CompaniesSkeleton detail={Boolean(selectedCompany)} />;
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
-      <RecordPagination page={page} label="companies" />
-      
+    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl shadow-sm">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-            <span>Companies & Corporate Accounts</span>
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Directory of enterprise accounts and associated contact personas
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Companies</h1>
+          <span className="text-[11px] text-[var(--ink-muted)]">{companies.length.toLocaleString()} shown</span>
         </div>
 
         <button
           onClick={handleOpenAdd}
           aria-label="Add new company account"
-          className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
         >
-          <Plus className="w-4 h-4 text-white" aria-hidden="true" />
+          <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
           <span>Add Company</span>
         </button>
       </div>
 
       {/* Search */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] p-4 rounded-xl shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-2.5" aria-hidden="true" />
+          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-2.5" aria-hidden="true" />
           <input
             type="text"
             aria-label="Search companies by name or industry"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search company name or industry..."
-            className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl pl-10 pr-4 py-2 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
+            className="h-8 w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
           />
+        </div>
+        <div className="ml-auto">
+          <RecordPagination page={page} label="companies" />
         </div>
       </div>
 

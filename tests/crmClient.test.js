@@ -35,6 +35,18 @@ describe('API failure propagation', () => {
     }));
     await expect(resolveHistoricalLink('link-1', 'bad-target')).rejects.toThrow('The replacement record does not exist.');
   });
+  it('surfaces requestId on 500 server errors for support debugging', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: 'Internal server error', requestId: 'a1b2c3d4' }),
+    }));
+    await expect(updateLead('lead', { title: 'New' })).rejects.toMatchObject({
+      message: 'Internal server error (Ref: a1b2c3d4)',
+      status: 500,
+      requestId: 'a1b2c3d4',
+    });
+  });
   it('iterates through pages until cursor is empty in fetchAllRecords', async () => {
     const mockFetch = vi.fn()
       .mockResolvedValueOnce({

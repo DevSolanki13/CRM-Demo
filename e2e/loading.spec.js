@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 async function mockWorkspace(page, { delayPages = 0, delayBoot = 0 } = {}) {
   const user = { id: 'loading-user', name: 'Test Admin', role: 'Admin', active: true };
   const stage = { id: 'new', name: 'New Lead', pipelineId: 'pipeline-sales', order: 1, color: '#1D4E63' };
-  const state = { branding: { appName: 'Test CRM', customFields: { showMockData: true } }, users: [user],
+  const state = { branding: { appName: 'Test CRM' }, users: [user],
     pipelines: [{ id: 'pipeline-sales', name: 'Sales', active: true }, { id: 'pipeline-custom', name: 'Custom', active: true }],
     stages: [stage, { ...stage, id: 'custom-stage', name: 'Custom stage', pipelineId: 'pipeline-custom' }],
     leads: [], deals: [], tasks: [], activities: [], contacts: [], companies: [], notes: [], stageGateChecks: [] };

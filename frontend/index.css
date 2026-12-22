@@ -3,30 +3,75 @@
 @import "./dashboard.css";
 
 /* Reserve layout immediately, reveal placeholders only for requests over 150ms. */
-.crm-skeleton { background: var(--border); animation: crm-skeleton-pulse 1.5s ease-in-out infinite; }
-.crm-skeleton-content { min-width: 0; animation: crm-skeleton-reveal 150ms step-end; }
-@keyframes crm-skeleton-reveal { from { visibility: hidden; } to { visibility: visible; } }
-@keyframes crm-skeleton-pulse { 50% { opacity: .45; } }
-.crm-refresh-progress { height: 2px; background: var(--primary); opacity: .45; }
-.leads-board-viewport { scrollbar-width: none; }
-.leads-board-viewport::-webkit-scrollbar { display: none; }
+.crm-skeleton {
+  background: var(--border);
+  animation: crm-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+.crm-skeleton-content {
+  min-width: 0;
+  animation: crm-skeleton-reveal 150ms step-end;
+}
+
+@keyframes crm-skeleton-reveal {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes crm-skeleton-pulse {
+  50% {
+    opacity: .45;
+  }
+}
+
+.crm-refresh-progress {
+  height: 2px;
+  background: var(--primary);
+  opacity: .45;
+}
+
+.leads-board-viewport {
+  scrollbar-width: none;
+}
+
+.leads-board-viewport::-webkit-scrollbar {
+  display: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
+
 button:not(:disabled) {
   transition: transform 200ms var(--ease-out);
 }
+
 button:not(:disabled):active {
   transition-duration: 100ms;
   transform: scale(0.97);
 }
+
 @media (prefers-reduced-motion: reduce) {
-  button:not(:disabled):active { transform: none; }
-  .crm-skeleton { animation: none; }
-  [aria-busy="true"] .animate-pulse { animation: none; }
-  .crm-stagger > *,
+  button:not(:disabled):active {
+    transform: none;
+  }
+
+  .crm-skeleton {
+    animation: none;
+  }
+
+  [aria-busy="true"] .animate-pulse {
+    animation: none;
+  }
+
+  .crm-stagger>*,
   .crm-signature-bar,
   .crm-overdue-once,
   .crm-verified-sweep,
@@ -36,20 +81,24 @@ button:not(:disabled):active {
   .crm-step-back,
   .crm-tab-panel,
   .landing-faq-panel,
-  .crm-account-menu[open] > .crm-account-dropdown,
+  .crm-account-menu[open]>.crm-account-dropdown,
   .crm-screen-enter,
   .crm-view-enter {
     animation-duration: 120ms !important;
     transform: none !important;
   }
+
   .landing-word,
   .landing-reveal,
   .landing-step-reveal,
-  .landing-line-draw {
+  .landing-line-draw,
+  .landing-nav-enter {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+    animation: none !important;
   }
+
   ::view-transition-old(app-main),
   ::view-transition-new(app-main),
   ::view-transition-old(app-screen),
@@ -64,167 +113,423 @@ button:not(:disabled):active {
 ::view-transition-group(app-header) {
   animation: none;
 }
+
 ::view-transition-old(app-main) {
   animation: crm-vt-out var(--dur-fast) var(--ease-in) both;
 }
+
 ::view-transition-new(app-main) {
   animation: crm-vt-in 260ms var(--ease-out) both;
 }
+
 @keyframes crm-vt-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-2px); }
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
 }
+
 @keyframes crm-vt-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Full-screen route transitions (Landing <-> Login <-> Workspace) */
 ::view-transition-old(app-screen) {
   animation: crm-screen-out 200ms var(--ease-in) both;
 }
+
 ::view-transition-new(app-screen) {
   animation: crm-screen-in 340ms var(--ease-out) both;
 }
+
 @keyframes crm-screen-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-6px); }
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
+
 @keyframes crm-screen-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 .crm-screen-enter {
   animation: crm-screen-in 340ms var(--ease-out) both;
 }
 
 /* Guaranteed entrance for every workspace page & post-login Dashboard */
 @keyframes crm-view-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 .crm-view-enter {
   animation: crm-view-in var(--dur-base) var(--ease-out) both;
 }
 
 /* Staggered row/card reveal (30ms per row, capped at 8) */
 @keyframes crm-row-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-.crm-stagger > * { animation: crm-row-in var(--dur-base) var(--ease-out) both; }
-.crm-stagger > *:nth-child(1) { animation-delay: 0ms; }
-.crm-stagger > *:nth-child(2) { animation-delay: 30ms; }
-.crm-stagger > *:nth-child(3) { animation-delay: 60ms; }
-.crm-stagger > *:nth-child(4) { animation-delay: 90ms; }
-.crm-stagger > *:nth-child(5) { animation-delay: 120ms; }
-.crm-stagger > *:nth-child(6) { animation-delay: 150ms; }
-.crm-stagger > *:nth-child(7) { animation-delay: 180ms; }
-.crm-stagger > *:nth-child(n+8) { animation-delay: 210ms; }
+
+.crm-stagger>* {
+  animation: crm-row-in var(--dur-base) var(--ease-out) both;
+}
+
+.crm-stagger>*:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.crm-stagger>*:nth-child(2) {
+  animation-delay: 30ms;
+}
+
+.crm-stagger>*:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.crm-stagger>*:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.crm-stagger>*:nth-child(5) {
+  animation-delay: 120ms;
+}
+
+.crm-stagger>*:nth-child(6) {
+  animation-delay: 150ms;
+}
+
+.crm-stagger>*:nth-child(7) {
+  animation-delay: 180ms;
+}
+
+.crm-stagger>*:nth-child(n+8) {
+  animation-delay: 210ms;
+}
 
 /* Single overdue pulse, then static */
 @keyframes crm-overdue-pulse {
-  0% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.65; transform: scale(1.06); }
-  100% { opacity: 1; transform: scale(1); }
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.65;
+    transform: scale(1.06);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
+
 .crm-overdue-once {
   animation: crm-overdue-pulse 420ms var(--ease-out) 1;
 }
 
 /* Single teal verified sweep */
 @keyframes crm-verified-sweep-kf {
-  0% { box-shadow: inset 0 0 0 1px var(--primary-400); }
-  50% { box-shadow: inset 0 0 0 2px var(--primary-400); }
-  100% { box-shadow: inset 0 0 0 0 transparent; }
+  0% {
+    box-shadow: inset 0 0 0 1px var(--primary-400);
+  }
+
+  50% {
+    box-shadow: inset 0 0 0 2px var(--primary-400);
+  }
+
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
 }
+
 .crm-verified-sweep {
   animation: crm-verified-sweep-kf 280ms var(--ease-out) 1;
 }
 
 /* Signature loader sweep */
 @keyframes crm-sig-slide {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(200%);
+  }
 }
+
 .crm-signature-bar {
   animation: crm-sig-slide 1.1s var(--ease-out) infinite;
 }
 
 /* Empty-state & directional step transitions */
 @keyframes crm-empty-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 .crm-empty-enter {
   animation: crm-empty-in 200ms var(--ease-out) both;
 }
+
 @keyframes crm-step-in-right {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
+
 @keyframes crm-step-in-left {
-  from { opacity: 0; transform: translateX(-14px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
+
 .crm-step-enter {
   animation: crm-step-in-right 180ms var(--ease-out) both;
 }
+
 .crm-step-back {
   animation: crm-step-in-left 180ms var(--ease-out) both;
 }
+
 @keyframes crm-tab-in {
-  from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 8px)); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 8px));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
+
 .crm-tab-panel {
   animation: crm-tab-in var(--dur-base) var(--ease-out) both;
 }
 
 /* Landing page purposeful motion (transform + opacity only, reduced-motion safe) */
+@keyframes landing-nav-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.landing-nav-enter {
+  animation: landing-nav-drop 480ms var(--ease-emph) both;
+}
+
 .landing-word {
   display: inline-block;
   opacity: 0;
-  transform: translateY(28%);
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transform: translate3d(0, 108%, 0);
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 680ms cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: var(--stagger, 0ms);
 }
+
 .landing-word.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
+
+/* Creative, zero-glow architectural hero background: crisp drifting dot-grid + subtle primary dot shimmer */
+@keyframes landing-dot-drift {
+  0% { background-position: 0 0; }
+  100% { background-position: 32px 32px; }
+}
+@keyframes landing-dot-wave {
+  0% { -webkit-mask-position: -40% -40%; mask-position: -40% -40%; opacity: 0.45; }
+  50% { opacity: 0.85; }
+  100% { -webkit-mask-position: 140% 140%; mask-position: 140% 140%; opacity: 0.45; }
+}
+.landing-dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 18%, transparent) 1.1px, transparent 1.1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, #000 32%, transparent 95%);
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, #000 32%, transparent 95%);
+  animation: landing-dot-drift 22s linear infinite;
+}
+.landing-dot-shimmer {
+  background-image: radial-gradient(color-mix(in srgb, var(--primary) 55%, transparent) 1.35px, transparent 1.35px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(circle 220px at 50% 50%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle 220px at 50% 50%, #000 0%, transparent 72%);
+  -webkit-mask-size: 200% 200%;
+  mask-size: 200% 200%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: landing-dot-drift 22s linear infinite, landing-dot-wave 12s ease-in-out infinite;
+}
+:root[data-theme="dark"] .landing-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.1px, transparent 1.1px);
+}
+:root[data-theme="dark"] .landing-dot-shimmer {
+  background-image: radial-gradient(color-mix(in srgb, var(--primary-lighter) 62%, transparent) 1.35px, transparent 1.35px);
+}
+
+@keyframes landing-window-settle {
+  from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.landing-window-enter {
+  animation: landing-window-settle 640ms var(--ease-emph) 220ms both;
+}
+
+/* Funnel bar scaleX reveal */
+@keyframes landing-bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.landing-bar-grow {
+  transform-origin: left center;
+  animation: landing-bar-grow 520ms var(--ease-out) 380ms both;
+  animation-delay: calc(380ms + var(--stagger, 0ms));
+}
+
+/* Smooth grid-row FAQ accordion expand & collapse */
+.landing-faq-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms var(--ease-emph), opacity 180ms var(--ease-out);
+  opacity: 0;
+}
+.landing-faq-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.landing-faq-accordion > div {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-window-enter,
+  .landing-bar-grow,
+  .landing-dot-grid,
+  .landing-dot-shimmer,
+  .landing-nav-enter { animation: none !important; transform: none !important; }
+  .landing-dot-shimmer { display: none !important; }
+  .landing-dot-grid,
+  .landing-window-enter,
+  .landing-bar-grow,
+  .landing-nav-enter { opacity: 1 !important; }
+  .landing-faq-accordion { transition: none !important; }
+}
+
 .landing-reveal {
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 440ms var(--ease-emph), transform 480ms var(--ease-emph);
   transition-delay: var(--stagger, 0ms);
 }
+
 .landing-reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
+
 .landing-step-reveal {
   opacity: 0;
   transform: translateX(8px);
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
   transition-delay: var(--stagger, 0ms);
 }
+
 .landing-step-reveal.is-visible {
   opacity: 1;
   transform: translateX(0);
 }
+
 .landing-line-draw {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 280ms var(--ease-emph);
 }
+
 .landing-line-draw.is-visible {
   transform: scaleX(1);
 }
+
 @keyframes crm-faq-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 .landing-faq-panel {
   animation: crm-faq-in var(--dur-base) var(--ease-out) both;
 }
@@ -374,7 +679,8 @@ button:not(:disabled):active {
   --info-border: rgba(202, 216, 223, 0.18);
 }
 
-html, body {
+html,
+body {
   height: 100%;
   width: 100%;
   margin: 0;
@@ -513,6 +819,99 @@ html, body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Shared Excel-style data grid for Leads (New / Recurring / Archived) */
+.crm-excel-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px 8px 0 0;
+  background: var(--surface);
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.crm-excel-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink);
+}
+.crm-excel-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--chrome);
+  color: var(--ink-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
+}
+.crm-excel-table thead th:last-child {
+  border-right: 0;
+}
+.crm-excel-table tbody td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+}
+.crm-excel-table tbody td:last-child {
+  border-right: 0;
+}
+.crm-excel-table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--canvas) 55%, var(--surface));
+}
+.crm-excel-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--primary-subtle) 58%, var(--surface));
+}
+.crm-excel-table tbody tr.is-selected td {
+  background: var(--primary-subtle);
+}
+.crm-excel-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.crm-excel-num {
+  width: 38px;
+  min-width: 38px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  background: var(--chrome) !important;
+  user-select: none;
+}
+.crm-excel-check {
+  width: 36px;
+  min-width: 36px;
+  text-align: center;
+}
+.crm-excel-sticky-actions {
+  position: sticky;
+  right: 0;
+  z-index: 10;
+  border-left: 1px solid var(--border-subtle);
+}
+.crm-excel-table thead th.crm-excel-sticky-actions {
+  z-index: 25;
+  background: var(--chrome);
+}
+.crm-excel-footer {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--surface);
+  padding: 0 12px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

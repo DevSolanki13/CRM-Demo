@@ -107,7 +107,7 @@ export const getState = asyncHandler(async (req, res) => {
       requested.some(key => !systemService.STATE_COLLECTIONS.includes(key))) {
     return res.status(400).json({ error: 'Unknown state collection' });
   }
-  res.json(await systemService.getStateCollections(req.user, requested, { showMockData: req.query.showMockData }));
+  res.json(await systemService.getStateCollections(req.user, requested));
 });
 
 export const resetState = asyncHandler(async (_req, res) => {

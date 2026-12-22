@@ -477,7 +477,7 @@ export async function submitRecurringFollowUp(leadId, followUpId, input, actor, 
         followUp.cycle.expectedDate,
         lead.recurrenceDays || [],
       );
-      if (!nextDate) fail(400, 'The schedule cannot produce a next cycle. Ask a manager to correct it.');
+      if (!nextDate) fail(400, 'The schedule cannot produce a next cycle. Ask a coordinator to correct it.');
       statusTo = 'purchased';
       await tx.leadRecurrenceCycle.update({
         where: { id: followUp.cycleId },

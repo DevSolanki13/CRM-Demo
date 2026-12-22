@@ -84,34 +84,29 @@ export const ReportsView = ({
   const todayMonthPct = Math.round((nowDate.getDate() / Math.max(1, daysInMonth)) * 100);
 
   return (
-    <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
+    <div className="p-4 sm:p-5 md:p-6 space-y-4 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-6 rounded-xl shadow-2xs">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-[var(--primary)]" />
-            <span>Sales reports</span>
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Review revenue, renewals, lost deals and customer value.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Sales reports</h1>
+          <span className="hidden sm:inline text-xs text-[var(--ink-muted)]">Revenue, renewals, lost deals and value</span>
         </div>
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="report-pipeline" className="text-xs text-[var(--ink-muted)] font-semibold">Pipeline:</label>
+          <label htmlFor="report-pipeline" className="text-[11px] text-[var(--ink-muted)] font-medium">Pipeline</label>
           <select id="report-pipeline" value={selectedPipeline} onChange={event => setSelectedPipeline(event.target.value)}
-            className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+            className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 text-xs text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
             <option value="All">All pipelines</option>
             {pipelines.map(pipeline => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}</option>)}
           </select>
-          <span className="text-xs text-[var(--ink-muted)] font-semibold">Sales Rep:</span>
+          <span className="text-[11px] text-[var(--ink-muted)] font-medium">Rep</span>
           <select
             value={selectedRep}
             onChange={(e) => setSelectedRep(e.target.value)}
             disabled={currentUser?.role === 'Sales Rep'}
-            className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+            className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
           >
             {currentUser?.role !== 'Sales Rep' && <option value="All">All Team Members</option>}
             {users.filter(u => currentUser?.role !== 'Sales Rep' || u.id === currentUser.id).map(u => (

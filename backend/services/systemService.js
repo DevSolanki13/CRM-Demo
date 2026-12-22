@@ -33,10 +33,10 @@ async function allVisiblePages(resource, user) {
 export const STATE_COLLECTIONS = ['branding', 'users', 'stages', 'companies', 'contacts',
   'leads', 'deals', 'tasks', 'notes', 'activities', 'stageGateChecks', 'auditLogs', 'pipelines'];
 
-export async function getStateCollections(user, requested = STATE_COLLECTIONS, options = {}) {
+export async function getStateCollections(user, requested = STATE_COLLECTIONS) {
   const pages = {};
   const pageCollection = (resource, key = resource) => async () => {
-    const page = await listRecordsPage(resource, user, { limit: 50, showMockData: options.showMockData ?? 'false' });
+    const page = await listRecordsPage(resource, user, { limit: 50 });
     pages[key] = { total: page.total, nextCursor: page.nextCursor };
     return page.items;
   };

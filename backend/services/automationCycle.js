@@ -20,7 +20,9 @@ export async function runAutomationCycle() {
         try {
           details[name] = await execute();
           if (details[name]?.failed) failures.push({ job: name, failed: details[name].failed });
-        } catch { failures.push({ job: name, failed: true }); }
+        } catch (error) {
+          failures.push({ job: name, failed: true, error: String(error?.message || error).slice(0, 300) });
+        }
       }
       return { flippedCount: details.renewals?.flippedCount || 0, failures, details };
     },

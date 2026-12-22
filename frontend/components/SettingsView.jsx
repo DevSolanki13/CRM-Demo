@@ -74,38 +74,6 @@ export const SettingsView = ({
     ...DEFAULT_APPROVAL_POLICY, ...(branding.customFields?.approvalPolicy || {})
   }));
 
-  // Prefer branding (backend truth); fall back to localStorage for first-visit
-  const [showMockData, setShowMockData] = useState(() => {
-    if (branding?.customFields?.showMockData !== undefined) return Boolean(branding.customFields.showMockData);
-    const local = typeof window !== 'undefined' ? localStorage.getItem('crm.showMockData') : null;
-    return local === 'true';
-  });
-
-  // Keep in sync when branding prop updates after toggle/reload
-  useEffect(() => {
-    if (branding?.customFields?.showMockData !== undefined) {
-      const next = Boolean(branding.customFields.showMockData);
-      setShowMockData(next);
-      if (typeof window !== 'undefined') localStorage.setItem('crm.showMockData', String(next));
-    }
-  }, [branding?.customFields?.showMockData]);
-
-  const handleToggleMockData = async () => {
-    const nextVal = !showMockData;
-    setShowMockData(nextVal);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('crm.showMockData', String(nextVal));
-    }
-    try {
-      await onUpdateBranding({
-        customFields: { ...(branding?.customFields || {}), showMockData: nextVal }
-      });
-      toast.success(nextVal ? 'Mock data is now visible' : 'Mock data is now hidden (default)');
-    } catch (err) {
-      toast.success(nextVal ? 'Mock data visible (saved locally)' : 'Mock data hidden (saved locally)');
-    }
-  };
-
   useEffect(() => {
     async function loadRules() {
       setLoadingRules(true);
@@ -210,18 +178,13 @@ export const SettingsView = ({
   };
 
   return (
-    <div className="p-6 md:p-8 space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
+    <div className="p-4 sm:p-5 md:p-6 space-y-4 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl shadow-2xs">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--ink)] flex items-center gap-2">
-            <Settings className="w-5 h-5 text-[var(--primary)]" />
-            <span>Sales settings</span>
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-1 font-medium">
-            Manage branding, pipeline stages, follow-ups and sales targets.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Settings</h1>
+          <span className="hidden sm:inline text-xs text-[var(--ink-muted)]">Branding, stages, follow-ups and targets</span>
         </div>
       </div>
 
@@ -722,47 +685,6 @@ export const SettingsView = ({
 
       {activeTab === 'reset' && (
         <div className="space-y-6 max-w-2xl">
-          {/* Mock Data Visibility Toggle */}
-          <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl space-y-4 text-xs text-[var(--ink)] shadow-[0_1px_2px_rgba(18,22,28,0.06)]">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="font-display font-bold text-sm text-[var(--ink)] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[var(--primary)]" />
-                  <span>Show Mock Data</span>
-                </h3>
-                <p className="text-[var(--ink-muted)] mt-1 font-medium text-xs leading-relaxed">
-                  Controls whether sample demo leads (ld-1 to ld-9), companies (c-1 to c-9), and contacts (cnt-1 to cnt-9) are displayed.
-                  <br />
-                  <span className="text-[var(--ink)] font-semibold">By default, mock data is hidden.</span> All 194 recurring leads, real client records, and the 4 user accounts are always active and preserved.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={showMockData}
-                onClick={handleToggleMockData}
-                className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 ${
-                  showMockData ? 'bg-[var(--primary)]' : 'bg-[#CBD2D8]'
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    showMockData ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between">
-              <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
-                Status: {showMockData ? (
-                  <span className="text-[var(--success)] font-bold">Showing Mock Data</span>
-                ) : (
-                  <span className="text-[var(--ink-muted)] font-bold">Mock Data Hidden (Default)</span>
-                )}
-              </span>
-            </div>
-          </div>
-
           {/* Reset Demo Data */}
           <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-xl space-y-4 text-xs text-[var(--ink)] shadow-[0_1px_2px_rgba(18,22,28,0.06)]">
             <div className="border-b border-[var(--border)] pb-3">
