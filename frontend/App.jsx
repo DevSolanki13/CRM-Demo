@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getLocalDateInputValueAfterDays } from './utils/crmHelpers.js';
 import {
@@ -123,6 +123,7 @@ export default function App() {
   const [recurringTaskLead, setRecurringTaskLead] = useState(null);
   const [selectedPipelineId, setSelectedPipelineId] = useUrlParamState('pipeline', 'pipeline-sales');
   const [dashboardSource, setDashboardSource] = useState('all');
+  const overviewCacheRef = useRef({ revision: -1, bySource: {} });
 
   useEffect(() => {
     const brandName = state?.branding?.appName;
@@ -481,8 +482,17 @@ export default function App() {
 
   const handleDashboardSourceChange = async nextSource => {
     setDashboardSource(nextSource);
+    const cache = overviewCacheRef.current;
+    if (cache.revision !== revision) {
+      cache.revision = revision;
+      cache.bySource = {};
+    }
+    if (cache.bySource[nextSource]) {
+      setState(prev => prev ? { ...prev, overview: cache.bySource[nextSource] } : prev);
+    }
     try {
       const overview = await fetchWorkspaceSummary({ source: nextSource });
+      cache.bySource[nextSource] = overview;
       setState(prev => prev ? { ...prev, overview } : prev);
     } catch (err) {
       toast.error(err.message || 'Could not filter dashboard metrics.');

@@ -10,6 +10,7 @@ import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
 import { RecordPagination } from './RecordPagination.jsx';
 import { Avatar, DashboardEmptyState, DashboardPanel, MetricCard, StatusBadge } from './DashboardPrimitives.jsx';
+import { AnimatedCount } from './SeededMarks.jsx';
 import { useSlidingIndicator } from './SlidingTabs.jsx';
 import {
   formatCurrency, formatDate, getLocalDateInputValue,
@@ -19,15 +20,16 @@ import { isRecurringTask } from '../../shared/leadRecurrence.js';
 import { canManageTeam } from '../../shared/accessPolicy.js';
 
 const REP_QUEUE_FILTERS = [
-  ['all', 'All', 'all'], ['overdue', 'Overdue', 'overdue'],
-  ['closing', 'Closing', 'closing'], ['renewals', 'Renewals', 'renewal'],
+  ['all', 'All', 'all'], ['overdue', 'Overdue', 'overdue'], ['due_soon', 'Due Soon', 'due_soon'],
+  ['closing', 'Closing', 'closing'], ['renewals', 'Renewals', 'renewal'], ['stale', 'At Risk', 'stale'],
 ];
 const TEAM_QUEUE_FILTERS = [
   ['all', 'All', 'all'], ['approvals', 'Approvals', 'approval'],
-  ['overdue', 'Overdue', 'overdue'], ['renewals', 'Renewals', 'renewal'], ['stale', 'Stale', 'stale'],
+  ['overdue', 'Overdue', 'overdue'], ['due_soon', 'Due Soon', 'due_soon'],
+  ['renewals', 'Renewals', 'renewal'], ['stale', 'At Risk', 'stale'],
 ];
 const SOURCE_OPTIONS = [['all', 'All Sources'], ['inbound', 'Inbound'], ['outbound', 'Outbound']];
-const queueTone = { overdue: 'danger', approval: 'warning', closing: 'info', renewal: 'warning', stale: 'danger' };
+const queueTone = { overdue: 'danger', due_soon: 'info', approval: 'warning', closing: 'info', renewal: 'warning', stale: 'danger' };
 
 function taskDueLabel(value) {
   if (!value) return 'No due date';
@@ -72,14 +74,19 @@ export const DashboardView = ({
   const [activeViewMode, setActiveViewMode] = useUrlParamState('view', 'queue', { clearPagination: false });
   const [busyActions, setBusyActions] = useState(new Set());
   const [checkingRenewals, setCheckingRenewals] = useState(false);
+  const [rejectingItem, setRejectingItem] = useState(null);
+  const [rejectReason, setRejectReason] = useState('Requirements incomplete');
   const actionLocks = useRef(new Set());
   const sourceTabsRef = useRef(null);
   const sourceTabBox = useSlidingIndicator(sourceTabsRef, dashboardSource);
-  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, limit: 5 }, revision, true, 'queue');
+  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, source: dashboardSource, limit: 5 }, revision, true, 'queue');
   const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 5 }, revision, activeViewMode === 'activity', 'activity');
 
   const queueItems = queuePage.items;
   const activityItems = activityPage.items;
+  const hasLoadedQueueRef = useRef(false);
+  if (!queuePage.loading && !queuePage.error) hasLoadedQueueRef.current = true;
+  const isQueueSwitching = activeViewMode === 'queue' && (queuePage.loading || queuePage.refreshing) && hasLoadedQueueRef.current;
 
   const currency = branding.currency || 'INR';
   const money = value => formatCurrency(value || 0, currency);
@@ -171,7 +178,11 @@ export const DashboardView = ({
   const repPacingRows = useMemo(() => {
     const statsById = new Map((summary.ownerStats || []).map(row => [row.id, row]));
     return users
-      .filter(u => u.active !== false && u.role === 'Sales Rep')
+      .filter(u => {
+        if (u.active === false) return false;
+        const stat = statsById.get(u.id) || {};
+        return u.role === 'Sales Rep' || Number(stat.leads || 0) > 0 || Number(stat.deals || 0) > 0 || Number(stat.rebuysDueCount || 0) > 0;
+      })
       .map(rep => ({ rep, stat: statsById.get(rep.id) || {} }));
   }, [users, summary.ownerStats]);
 
@@ -180,7 +191,7 @@ export const DashboardView = ({
   const firstName = currentUser.name?.trim().split(/\s+/)[0] || 'there';
 
   const handleItemClick = item => {
-    if (item.type === 'overdue' || item.type === 'approval') {
+    if (['overdue', 'due_soon', 'approval'].includes(item.type)) {
       const linked = item.raw;
       const records = linked?.linkedType === 'Lead' ? leads : deals;
       const record = records.find(r => r.id === linked?.linkedId);
@@ -217,8 +228,17 @@ export const DashboardView = ({
   const rejectTask = item => {
     const checkId = item.raw?.stageGateCheckId;
     if (!checkId || !onRejectStageGateCheck) return;
-    const reason = window.prompt('Enter rejection reason for this stage change request:', 'Requirements incomplete');
-    if (reason === null) return;
+    setRejectReason('Requirements incomplete');
+    setRejectingItem(item);
+  };
+
+  const submitRejectTask = async (event) => {
+    event.preventDefault();
+    const item = rejectingItem;
+    const checkId = item?.raw?.stageGateCheckId;
+    if (!checkId || !onRejectStageGateCheck) return;
+    const reason = rejectReason.trim() || 'Requirements incomplete';
+    setRejectingItem(null);
     return runAction('approval-' + checkId,
       () => onRejectStageGateCheck(checkId, currentUser, reason, getLocalDateInputValueAfterDays(2)),
       null, 'Could not reject this request.');
@@ -247,7 +267,7 @@ export const DashboardView = ({
         </div>
         {activeViewMode === 'queue' && <div className="dashboard-filters" aria-label="Work queue filters">
           {filters.map(([id, label, countKey]) => <button type="button" key={id} aria-pressed={activeQueueFilter === id}
-            onClick={() => setActiveQueueFilter(id)}>{label} <span>{counts[countKey] || 0}</span></button>)}
+            onClick={() => setActiveQueueFilter(id)}>{label} <span><AnimatedCount value={counts[countKey] || 0} /></span></button>)}
         </div>}
       </div>
 
@@ -267,12 +287,12 @@ export const DashboardView = ({
         </div>
       )}
 
-      <div key={activeViewMode} style={{ '--dir': activeViewMode === 'activity' ? 1 : -1 }} className="crm-tab-panel">
-      {page.loading ? (activeViewMode === 'queue' ? <DashboardQueueSkeleton /> : <DashboardActivitySkeleton />)
+      <div key={activeViewMode} style={{ '--dir': activeViewMode === 'activity' ? 1 : -1 }} className="crm-tab-panel dashboard-queue-body">
+      {page.loading && !(activeViewMode === 'queue' && hasLoadedQueueRef.current) ? (activeViewMode === 'queue' ? <DashboardQueueSkeleton /> : <DashboardActivitySkeleton />)
         : page.error ? null : activeViewMode === 'queue' ? <>
           {queueItems.length > 0 ? <>
             <div className="dashboard-queue-labels" aria-hidden="true"><span>Item / customer</span><span>Status</span><span>Owner</span><span>Action</span></div>
-            <ul className="dashboard-queue-list">
+            <ul key={`${dashboardSource}:${activeQueueFilter}:${queueItems.map(i => i.key || i.id).join(',')}`} className={'dashboard-queue-list' + (isQueueSwitching ? ' is-exiting' : '')}>
               {queueItems.map(item => {
                 const owner = users.find(u => u.id === item.raw?.ownerId);
                 const ownerName = owner?.name || item.raw?.ownerName || 'Unassigned';
@@ -284,7 +304,7 @@ export const DashboardView = ({
                   <div className="dashboard-queue-status"><StatusBadge tone={queueTone[item.type]}>{item.categoryLabel}</StatusBadge><span>{item.meta}</span></div>
                   <div className="dashboard-queue-owner"><Avatar name={ownerName} src={owner?.avatarUrl} size="small" /></div>
                   <div className="dashboard-queue-actions">
-                    {item.type === 'overdue' && onUpdateTask ? <>
+                    {['overdue', 'due_soon'].includes(item.type) && onUpdateTask ? <>
                       <button type="button" className="dashboard-text-button" disabled={busy} onClick={() => completeTask(item)}>
                         {busy ? 'Saving…' : isRecurringTask(item.raw || item) ? 'Update cycle' : 'Done'}<CheckCircle2 size={15} aria-hidden="true" />
                       </button>
@@ -355,7 +375,10 @@ export const DashboardView = ({
             context={`${activeDealCount} ${activeDealCount === 1 ? 'active deal' : 'active deals'} · ${sourceLabel}`} icon={Wallet}
             onClick={() => onNavigateTab('pipeline', pipelineId)} />
           <MetricCard label="Won vs. monthly target" value={compactMoney(monthlyWonRevenue)} title={money(monthlyWonRevenue)}
-            context={`${monthlyWonCount} won · ${teamTargetProgress}% of target (${winRate}% win rate)`} icon={Trophy}
+            context={teamTargetProgress
+              ? `${monthlyWonCount} won · ${Math.round(teamTargetProgress.percent)}% of target (${winRate}% win rate)`
+              : `${monthlyWonCount} won · No monthly target set (${winRate}% win rate)`}
+            icon={Trophy}
             progress={teamTargetProgress} />
           <MetricCard label="Deals at risk" value={atRiskCount > 0 ? compactMoney(totalAtRiskValue) : '₹0'}
             title={money(totalAtRiskValue)}
@@ -388,7 +411,7 @@ export const DashboardView = ({
                       </button>
                     )}
                   </span>
-                  <span className="dashboard-stage-track" aria-hidden="true"><span style={{ width: pct + '%', backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
+                  <span className="dashboard-stage-track" aria-hidden="true"><span style={{ transform: `scaleX(${pct / 100})`, backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
                   <strong>{count} ({pct}%){avgDaysInStage > 0 ? ` · ${avgDaysInStage}d` : ''}</strong>
                 </li>;
               })}
@@ -423,7 +446,7 @@ export const DashboardView = ({
                     const slaPct = slaTotal > 0 ? Math.round((onTrackCount / slaTotal) * 100) : 100;
                     const rebuysDue = Number(stat.rebuysDueCount || 0);
                     return <tr key={rep.id}>
-                      <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}</strong><small>{rep.email}</small></div></div></td>
+                      <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}{rep.role !== 'Sales Rep' && <span className="ml-1.5 rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[9px] font-mono font-semibold text-[var(--ink-muted)]">{rep.role === 'Manager' ? 'Coordinator' : rep.role}</span>}</strong><small>{rep.email}</small></div></div></td>
                       <td className="is-num">{Number(stat.leads || 0).toLocaleString()}</td>
                       <td className="is-num">{Number(stat.deals || 0).toLocaleString()} ({compactMoney(stat.value || 0)})</td>
                       <td className="is-num">
@@ -477,7 +500,7 @@ export const DashboardView = ({
                       </button>
                     )}
                   </span>
-                  <span className="dashboard-stage-track" aria-hidden="true"><span style={{ width: pct + '%', backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
+                  <span className="dashboard-stage-track" aria-hidden="true"><span style={{ transform: `scaleX(${pct / 100})`, backgroundColor: stage.category === 'Won' ? 'var(--success)' : (stage.color && stage.color.toLowerCase() !== '#ffffff' ? stage.color : 'var(--primary)') }} /></span>
                   <strong>{count} ({pct}%)</strong>
                 </li>;
               })}
@@ -505,7 +528,7 @@ export const DashboardView = ({
                     const overdueCount = Number(stat.overdueCount || 0);
                     const rebuysDue = Number(stat.rebuysDueCount || 0);
                     return <tr key={rep.id}>
-                      <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}</strong><small>{rep.email}</small></div></div></td>
+                      <td><div className="dashboard-rep-cell"><Avatar name={rep.name} src={rep.avatarUrl} size="small" /><div><strong>{rep.name}{rep.role !== 'Sales Rep' && <span className="ml-1.5 rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[9px] font-mono font-semibold text-[var(--ink-muted)]">{rep.role === 'Manager' ? 'Coordinator' : rep.role}</span>}</strong><small>{rep.email}</small></div></div></td>
                       <td className="is-num">{Number(stat.leads || 0).toLocaleString()}</td>
                       <td className="is-num">{Number(stat.deals || 0).toLocaleString()} ({compactMoney(stat.value || 0)})</td>
                       <td className="is-num">{overdueCount > 0 ? <StatusBadge tone="danger">{overdueCount} overdue</StatusBadge> : <StatusBadge tone="success">On track</StatusBadge>}</td>
@@ -527,7 +550,7 @@ export const DashboardView = ({
             context={monthlyWonCount + ' closed won this month'} icon={Trophy} progress={repTargetProgress} />
           <MetricCard label="Due within 2 days" value={(summary.dueSoonCount || 0).toLocaleString()}
             context="Default 2-day follow-up SLA" icon={CalendarClock}
-            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('all'); }} />
+            onClick={() => { setActiveViewMode('queue'); setActiveQueueFilter('due_soon'); }} />
           <MetricCard label="Overdue follow-ups" value={(summary.myOverdueCount ?? counts.overdue ?? 0).toLocaleString()}
             context={(summary.myOverdueCount ?? counts.overdue) ? 'Needs your attention now' : 'Your follow-ups are on track'}
             icon={Clock} danger={(summary.myOverdueCount ?? counts.overdue ?? 0) > 0}
@@ -572,5 +595,49 @@ export const DashboardView = ({
       <span>{isManagerView ? 'Team Pulse · All pipelines' : 'My Desk · Assigned pipeline'}</span>
       <span>{(summary.totalLeads || 0).toLocaleString()} leads · {(summary.outboundLeadsCount || 0).toLocaleString()} outbound</span>
     </div>
+
+    {rejectingItem && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Reject stage change request"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+        onKeyDown={(e) => { if (e.key === 'Escape') setRejectingItem(null); }}
+      >
+        <form onSubmit={submitRejectTask} className="w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl space-y-3.5">
+          <div>
+            <h2 className="text-sm font-bold text-[var(--ink)]">Reject stage request</h2>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)] truncate">{rejectingItem.title}</p>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-[var(--ink)]">Reason</span>
+            <input
+              autoFocus
+              type="text"
+              maxLength={300}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Requirements incomplete"
+              className="w-full min-h-9 rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-3 py-1.5 text-xs text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setRejectingItem(null)}
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[var(--danger)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+            >
+              Reject
+            </button>
+          </div>
+        </form>
+      </div>
+    )}
   </div>;
 };

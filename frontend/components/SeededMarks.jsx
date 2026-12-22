@@ -98,7 +98,7 @@ export function CountUpValue({ value, format = (n) => String(Math.round(n)), cac
     const start = performance.now();
 
     const step = (now) => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
       setDisplay(target * eased);
       if (t < 1) {
@@ -115,4 +115,52 @@ export function CountUpValue({ value, format = (n) => String(Math.round(n)), cac
   }, [target, cacheKey]);
 
   return <span className="tabular-nums">{format(display)}</span>;
+}
+
+/**
+ * Smoothly rolls a number from its previous value to its new value on change (N -> M, 0 -> N, N -> 0).
+ * Does not animate when the value has not changed.
+ */
+export function AnimatedCount({ value, duration = 320 }) {
+  const target = Number(value) || 0;
+  const [display, setDisplay] = useState(target);
+  const currentRef = useRef(target);
+
+  useEffect(() => {
+    const from = currentRef.current;
+    if (from === target) return undefined;
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      currentRef.current = target;
+      setDisplay(target);
+      return undefined;
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+
+    const step = (now) => {
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = from + (target - from) * eased;
+      currentRef.current = next;
+      setDisplay(Math.round(next));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        currentRef.current = target;
+        setDisplay(target);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [target, duration]);
+
+  return <span className="tabular-nums">{display.toLocaleString()}</span>;
 }

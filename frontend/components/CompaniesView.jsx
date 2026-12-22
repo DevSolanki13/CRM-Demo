@@ -96,129 +96,128 @@ export const CompaniesView = ({
   if (page.loading) return <CompaniesSkeleton detail={Boolean(selectedCompany)} />;
 
   return (
-    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
-        <div className="flex items-baseline gap-2.5">
+    <div className="flex min-h-full lg:h-full lg:overflow-hidden flex-col p-4 sm:p-5 md:p-6 gap-3.5 bg-[var(--canvas)] text-[var(--ink)]">
+      {/* Single-line compact header & toolbar */}
+      <div className="flex flex-wrap items-center gap-2.5 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2 shrink-0 mr-1">
           <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Companies</h1>
-          <span className="text-[11px] text-[var(--ink-muted)]">{companies.length.toLocaleString()} shown</span>
+          <span className="text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">{companies.length.toLocaleString()}</span>
         </div>
 
-        <button
-          onClick={handleOpenAdd}
-          aria-label="Add new company account"
-          className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-        >
-          <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-          <span>Add Company</span>
-        </button>
-      </div>
-
-      {/* Search */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-2.5" aria-hidden="true" />
+        <div className="relative w-full sm:w-64 shrink-0">
+          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-2.5 top-2.5" aria-hidden="true" />
           <input
             type="text"
             aria-label="Search companies by name or industry"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search company name or industry..."
+            placeholder="Search company or industry…"
             className="h-8 w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
-        <div className="ml-auto">
+
+        <div className="ml-auto flex items-center gap-2.5">
           <RecordPagination page={page} label="companies" />
+          <button
+            onClick={handleOpenAdd}
+            aria-label="Add new company account"
+            className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          >
+            <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+            <span>Add Company</span>
+          </button>
         </div>
       </div>
 
       {/* Companies Table & Detail Pane */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1 min-h-0">
         
         {filteredCompanies.length === 0 ? (
           <div className={`${selectedCompany ? 'lg:col-span-2' : 'lg:col-span-3'} px-4 py-12 text-center text-[var(--ink-muted)] bg-transparent`}>
             <p className="font-semibold text-xs">No companies found matching your search.</p>
           </div>
         ) : (
-        <div className={`${selectedCompany ? 'lg:col-span-2' : 'lg:col-span-3'} bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm`}>
-          <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar">
+        <div className={`${selectedCompany ? 'lg:col-span-2' : 'lg:col-span-3'} flex flex-col min-h-0 bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden`}>
+          <div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto no-scrollbar">
             <table className="w-full text-left text-xs text-[var(--ink)]">
-              <thead className="sticky top-0 z-10 bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)] shadow-xs">
+              <thead className="sticky top-0 z-10 bg-[var(--chrome)] text-[var(--ink-muted)] uppercase font-mono font-semibold text-[10px] tracking-wider border-b border-[var(--border)]">
                 <tr>
-                  <th scope="col" className="px-4 py-3.5">Company Name</th>
-                  <th scope="col" className="px-4 py-3.5">Industry</th>
-                  <th scope="col" className="px-4 py-3.5">Website & Address</th>
-                  <th scope="col" className="px-4 py-3.5">Linked Contacts</th>
-                  <th scope="col" className="px-4 py-3.5">Total Deal Value</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
+                  <th scope="col" className="px-4 py-2.5">Company</th>
+                  <th scope="col" className="px-4 py-2.5">Industry</th>
+                  <th scope="col" className="px-4 py-2.5">Website &amp; Location</th>
+                  <th scope="col" className="px-4 py-2.5">Contacts</th>
+                  <th scope="col" className="px-4 py-2.5 text-right">Deal Value</th>
+                  <th scope="col" className="px-4 py-2.5 text-right w-[140px]"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {filteredCompanies.map(comp => {
                     const compContacts = contacts.filter(c => c.companyId === comp.id);
                     const compDeals = deals.filter(d => d.companyId === comp.id);
                     const totalVal = comp.dealValue || 0;
+                    const count = comp.contactCount || 0;
 
                     return (
                       <tr
                         key={comp.id}
                         onClick={() => setSelectedCompanyId(comp.id)}
-                        className={`cursor-pointer transition-colors ${
-                          selectedCompany?.id === comp.id ? 'bg-[var(--primary-subtle)] font-semibold border-l-2 border-[var(--primary)]' : 'hover:bg-[var(--canvas)]'
+                        className={`group cursor-pointer transition-colors ${
+                          selectedCompany?.id === comp.id ? 'bg-[var(--primary-subtle)]' : 'hover:bg-[var(--surface-muted)]/60'
                         }`}
                       >
-                        <td className="px-4 py-3.5">
-                          <div className="font-display font-bold text-[var(--ink)] flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-[var(--primary)] text-white font-mono font-extrabold flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] border border-[var(--primary-border)] font-mono font-bold flex items-center justify-center text-[11px] shrink-0">
                               {comp.name.charAt(0)}
                             </div>
-                            <span>{comp.name}</span>
+                            <span className="font-semibold text-[var(--ink)] truncate">{comp.name}</span>
                           </div>
                         </td>
 
-                        <td className="px-4 py-3.5">
-                          <span className="bg-[var(--primary-subtle)] text-[var(--primary)] px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border border-[var(--primary-border)]">
-                            {comp.industry}
-                          </span>
+                        <td className="px-4 py-2.5 text-[11px] text-[var(--ink-muted)]">
+                          {comp.industry || 'General'}
                         </td>
 
-                        <td className="px-4 py-3.5 text-[11px] font-mono">
-                          <div className="flex items-center gap-1 text-[var(--ink)] font-semibold">
-                            <Globe className="w-3 h-3 text-[var(--primary)]" aria-hidden="true" />
-                            <span>{comp.website || 'N/A'}</span>
-                          </div>
-                          <div className="flex items-center gap-1 text-[10px] text-[var(--ink-muted)] mt-0.5">
-                            <MapPin className="w-3 h-3 text-[var(--ink-muted)]" aria-hidden="true" />
-                            <span>{comp.address || 'N/A'}</span>
-                          </div>
+                        <td className="px-4 py-2.5 text-[11px]">
+                          {comp.website ? (
+                            <div className="flex items-center gap-1.5 text-[var(--ink)]">
+                              <Globe className="w-3 h-3 text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
+                              <span className="truncate max-w-[180px]">{comp.website}</span>
+                            </div>
+                          ) : comp.address ? (
+                            <div className="flex items-center gap-1.5 text-[var(--ink-muted)]">
+                              <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate max-w-[180px]">{comp.address}</span>
+                            </div>
+                          ) : (
+                            <span className="text-[var(--ink-muted)]">—</span>
+                          )}
                         </td>
 
-                        <td className="px-4 py-3.5 font-mono font-bold text-[var(--ink)]">
-                          <span className="bg-[var(--canvas)] px-2 py-0.5 rounded-md border border-[var(--border)]">
-                            {comp.contactCount || 0} contacts
-                          </span>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
+                          {count} {count === 1 ? 'contact' : 'contacts'}
                         </td>
 
-                        <td className="px-4 py-3.5 font-mono font-extrabold text-[var(--success)]">
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold text-[var(--ink)] tabular-nums">
                           {formatCurrency(totalVal)}
                         </td>
 
-                        <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1">
+                        <td className="px-4 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-[140ms]">
                             {['Admin', 'Coordinator', 'Manager'].includes(currentUser?.role) && companies.length > 1 && <button
                               onClick={() => setMergeTargetId(comp.id)} aria-label={`Merge ${comp.name} with another company`}
-                              className="px-2 py-1 text-[11px] font-semibold text-[var(--primary)] hover:underline">Merge</button>}
+                              className="px-2 py-1 text-[11px] font-semibold text-[var(--primary-ink,var(--primary))] hover:underline cursor-pointer">Merge</button>}
                             {canEditCompany(currentUser, comp) && <><button
                               onClick={() => handleOpenEdit(comp)}
                               aria-label={`Edit ${comp.name}`}
-                              className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
+                              className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-md transition-colors cursor-pointer"
                             >
                               <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => onDeleteCompany(comp.id)}
                               aria-label={`Delete ${comp.name}`}
-                              className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-lg transition-colors"
+                              className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-md transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button></>}

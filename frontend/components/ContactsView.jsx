@@ -172,34 +172,22 @@ export const ContactsView = ({
   if (page.loading) return <ContactsSkeleton detail={Boolean(selectedContact)} />;
 
   return (
-    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
-        <div className="flex items-baseline gap-2.5">
+    <div className="flex min-h-full lg:h-full lg:overflow-hidden flex-col p-4 sm:p-5 md:p-6 gap-3.5 bg-[var(--canvas)] text-[var(--ink)]">
+      {/* Single-line compact header & toolbar */}
+      <div className="flex flex-wrap items-center gap-2.5 pb-3 border-b border-[var(--border)]">
+        <div className="flex items-baseline gap-2 shrink-0 mr-1">
           <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">Contacts</h1>
-          <span className="text-[11px] text-[var(--ink-muted)]">{contacts.length.toLocaleString()} shown</span>
+          <span className="text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">{contacts.length.toLocaleString()}</span>
         </div>
 
-        <button
-          onClick={handleOpenAdd}
-          aria-label="Add new contact"
-          className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-        >
-          <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-          <span>Add Contact</span>
-        </button>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
         <div className="w-full sm:w-64 relative shrink-0">
-          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-2.5" aria-hidden="true" />
+          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-2.5 top-2.5" aria-hidden="true" />
           <input
             type="text"
             aria-label="Search contacts by name, email, or company"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search name, email, company..."
+            placeholder="Search name, email, company…"
             className="h-8 w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
@@ -215,13 +203,22 @@ export const ContactsView = ({
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
-        <div className="ml-auto">
+
+        <div className="ml-auto flex items-center gap-2.5">
           <RecordPagination page={page} label="contacts" />
+          <button
+            onClick={handleOpenAdd}
+            aria-label="Add new contact"
+            className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          >
+            <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+            <span>Add Contact</span>
+          </button>
         </div>
       </div>
 
       {/* Contacts Table & Drawer Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1 min-h-0">
         
         {/* Table Column with Sticky Header */}
         {filteredContacts.length === 0 ? (
@@ -229,77 +226,79 @@ export const ContactsView = ({
             <p className="font-semibold text-xs">No contacts found matching your search.</p>
           </div>
         ) : (
-        <div className={`${selectedContact ? 'lg:col-span-2' : 'lg:col-span-3'} bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm`}>
-          <div className="overflow-x-auto max-h-[640px] overflow-y-auto no-scrollbar">
+        <div className={`${selectedContact ? 'lg:col-span-2' : 'lg:col-span-3'} flex flex-col min-h-0 bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden`}>
+          <div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto no-scrollbar">
             <table className="w-full text-left text-xs text-[var(--ink)]">
-              <thead className="sticky top-0 z-10 bg-[var(--canvas)] text-[var(--ink-muted)] uppercase font-mono font-bold text-[10px] tracking-wider border-b border-[var(--border)] shadow-xs">
+              <thead className="sticky top-0 z-10 bg-[var(--chrome)] text-[var(--ink-muted)] uppercase font-mono font-semibold text-[10px] tracking-wider border-b border-[var(--border)]">
                 <tr>
-                  <th scope="col" className="px-4 py-3.5">Contact Name</th>
-                  <th scope="col" className="px-4 py-3.5">Job Title & Company</th>
-                  <th scope="col" className="px-4 py-3.5">Contact Info</th>
-                  <th scope="col" className="px-4 py-3.5">Owner</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
+                  <th scope="col" className="px-4 py-2.5">Contact</th>
+                  <th scope="col" className="px-4 py-2.5">Role &amp; Company</th>
+                  <th scope="col" className="px-4 py-2.5">Contact Info</th>
+                  <th scope="col" className="px-4 py-2.5">Owner</th>
+                  <th scope="col" className="px-4 py-2.5 text-right w-[140px]"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {filteredContacts.map(cnt => (
                     <tr 
                       key={cnt.id} 
                       onClick={() => setSelectedContactId(cnt.id)}
-                      className={`cursor-pointer transition-colors ${
-                        selectedContact?.id === cnt.id ? 'bg-[var(--primary-subtle)] font-semibold border-l-2 border-[var(--primary)]' : 'hover:bg-[var(--canvas)]'
+                      className={`group cursor-pointer transition-colors ${
+                        selectedContact?.id === cnt.id ? 'bg-[var(--primary-subtle)]' : 'hover:bg-[var(--surface-muted)]/60'
                       }`}
                     >
-                      <td className="px-4 py-3.5">
-                        <div className="font-display font-bold text-[var(--ink)] flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-[var(--primary)] text-white font-mono font-extrabold flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-7 h-7 rounded-full bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] border border-[var(--primary-border)] font-mono font-bold flex items-center justify-center text-[11px] shrink-0">
                             {cnt.name.charAt(0)}
                           </div>
-                          <span>{cnt.name}</span>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[var(--ink)] truncate">{cnt.name}</div>
+                            {cnt.email && <div className="text-[11px] text-[var(--ink-muted)] truncate">{cnt.email}</div>}
+                          </div>
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5">
-                        <div className="font-bold text-[var(--ink)]">{cnt.jobTitle || 'Representative'}</div>
+                      <td className="px-4 py-2.5">
+                        <div className="text-[var(--ink)] font-medium">{cnt.jobTitle || 'Representative'}</div>
                         <div className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
-                          <Building2 className="w-3 h-3 text-[var(--ink-muted)]" aria-hidden="true" />
-                          <span>{cnt.companyName || 'Unlinked'}</span>
+                          <Building2 className="w-3 h-3 shrink-0 opacity-70" aria-hidden="true" />
+                          <span className="truncate">{cnt.companyName || 'Unlinked'}</span>
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 font-mono">
-                        <div className="text-[11px] text-[var(--ink)] flex items-center gap-1">
-                          <Mail className="w-3 h-3 text-[var(--primary)]" aria-hidden="true" />
-                          <span>{cnt.email}</span>
-                        </div>
-                        <div className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
-                          <Phone className="w-3 h-3 text-[var(--ink-muted)]" aria-hidden="true" />
-                          <span>{cnt.phone}</span>
-                        </div>
+                      <td className="px-4 py-2.5 font-mono text-[11px]">
+                        {cnt.phone ? (
+                          <div className="text-[var(--ink)] flex items-center gap-1.5 tabular-nums">
+                            <Phone className="w-3 h-3 text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
+                            <span>{cnt.phone}</span>
+                          </div>
+                        ) : (
+                          <span className="text-[var(--ink-muted)]">—</span>
+                        )}
+                        {!cnt.email && !cnt.phone && <Mail className="hidden" aria-hidden="true" />}
                       </td>
 
-                      <td className="px-4 py-3.5 text-[var(--ink)] font-semibold">
-                        <span className="bg-[var(--canvas)] px-2 py-0.5 rounded-md border border-[var(--border)]">
-                          {cnt.ownerName || 'Unassigned'}
-                        </span>
+                      <td className="px-4 py-2.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                        {cnt.ownerName || 'Unassigned'}
                       </td>
 
-                      <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
+                      <td className="px-4 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-[140ms]">
                           {['Admin', 'Coordinator', 'Manager'].includes(currentUser?.role) && contacts.length > 1 && <button
                             onClick={() => setMergeTargetId(cnt.id)} aria-label={`Merge ${cnt.name} with another contact`}
-                            className="px-2 py-1 text-[11px] font-semibold text-[var(--primary)] hover:underline">Merge</button>}
+                            className="px-2 py-1 text-[11px] font-semibold text-[var(--primary-ink,var(--primary))] hover:underline cursor-pointer">Merge</button>}
                           <button
                             onClick={() => handleOpenEdit(cnt)}
                             aria-label={`Edit ${cnt.name}`}
-                            className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-lg transition-colors"
+                            className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--canvas)] rounded-md transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             onClick={() => onDeleteContact(cnt.id)}
                             aria-label={`Delete ${cnt.name}`}
-                            className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-lg transition-colors"
+                            className="p-1.5 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-md transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>

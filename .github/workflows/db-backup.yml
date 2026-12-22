@@ -1,0 +1,47 @@
+name: Database Backup
+
+on:
+  schedule:
+    # Runs daily at 02:00 UTC (07:30 IST)
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check DIRECT_URL secret
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::Missing DIRECT_URL repository secret. Add your Supabase port 5432 direct connection URL in GitHub Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client gzip
+
+      - name: Create compressed SQL backup
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          STAMP=$(date -u +%Y-%m-%d_%H%M)
+          FILE="clientdesk-backup-${STAMP}.sql.gz"
+          echo "BACKUP_FILE=$FILE" >> "$GITHUB_ENV"
+          pg_dump "$DIRECT_URL" --no-owner --no-acl --format=plain | gzip -9 > "$FILE"
+          ls -lh "$FILE"
+          test -s "$FILE"
+
+      - name: Upload backup artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error

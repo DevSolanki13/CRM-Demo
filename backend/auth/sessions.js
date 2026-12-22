@@ -133,9 +133,9 @@ authRouter.post('/forgot-password', validateBody(forgotPasswordSchema), asyncHan
     return res.status(429).json({ error: 'Too many reset requests. Try again later.' });
   }
   const reset = await requestPasswordReset(normalizedEmail);
-  // shortcut: outbound email delivery arrives in B4; never expose reset token in HTTP responses.
+  // shortcut: outbound email delivery deferred until a custom domain is configured.
   if (reset && process.env.NODE_ENV !== 'production') {
     console.info(`[auth] Password reset link for ${reset.email}: /?invite=${reset.token}`);
   }
-  res.json({ message: 'If an active account matches that email, a reset link has been prepared. If email delivery is not yet configured, ask your Admin to share a setup link from Team & workload.' });
+  res.json({ message: 'If an active account matches that email, a reset link has been prepared. Ask your Admin to share a setup link from Team & workload.' });
 }));

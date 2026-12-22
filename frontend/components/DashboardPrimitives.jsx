@@ -37,7 +37,7 @@ export function MetricCard({ label, value, context, icon: Icon, danger = false, 
     <span className="dashboard-metric-context">{context}</span>
     {progress && <div className="dashboard-metric-progress">
       <div className="dashboard-metric-progress-track relative" aria-hidden="true">
-        <span className="dashboard-metric-progress-fill" style={{ width: pct + '%' }} />
+        <span className="dashboard-metric-progress-fill" style={{ transform: `scaleX(${pct / 100})` }} />
         {Number.isFinite(progress.todayPct) && (
           <span
             title={`Today pace: ${Math.round(progress.todayPct)}%`}

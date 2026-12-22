@@ -16,9 +16,15 @@ if (!connectionString) {
 }
 const adapter = new PrismaPg({
   connectionString: connectionString || '',
-  max: Number(process.env.PG_POOL_MAX || 5),
-  idleTimeoutMillis: 10_000,
-  connectionTimeoutMillis: 5_000,
+  max: Number(process.env.PG_POOL_MAX || 10),
+  idleTimeoutMillis: 20_000,
+  connectionTimeoutMillis: 15_000,
 });
 
-export const prisma = new PrismaClient({ adapter });
+export const prisma = new PrismaClient({
+  adapter,
+  transactionOptions: {
+    maxWait: 10_000,
+    timeout: 15_000,
+  },
+});

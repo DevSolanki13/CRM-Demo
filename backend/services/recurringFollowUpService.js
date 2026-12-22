@@ -234,7 +234,7 @@ export async function createFollowUpForCycle(cycleId, now = new Date(), database
       `Complete ${title} by ${dueDate}.`, followUpUrl(cycle.leadId, followUp.id),
       `follow-up-created:${cycle.id}`);
     return true;
-  }, { isolationLevel: 'Serializable', timeout: 15000 });
+  }, { isolationLevel: 'Serializable', maxWait: 10000, timeout: 15000 });
 }
 
 async function createDueFollowUps(now, database) {
@@ -246,13 +246,29 @@ async function createDueFollowUps(now, database) {
         followUp: null,
         lead: { isRecurring: true, recurrencePaused: false, archivedAt: null },
       },
-      select: { id: true },
+      select: {
+        id: true,
+        status: true,
+        expectedDate: true,
+        lead: {
+          select: {
+            ownerId: true,
+            owner: { select: { active: true, timeZone: true } },
+          },
+        },
+      },
       orderBy: [{ leadId: 'asc' }, { cycleNumber: 'asc' }],
       take: 100,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
     if (!cycles.length) break;
     for (const cycle of cycles) {
+      // Skip cycles that aren't due yet or have no active owner before opening a Serializable transaction.
+      const owner = cycle.lead?.owner;
+      if (!cycle.lead?.ownerId || !owner?.active) continue;
+      const timeZone = owner.timeZone || 'UTC';
+      const localToday = timeZone !== 'UTC' ? resolveLocalDateInTimeZone(now, timeZone) : getLocalDateString(now);
+      if (!CLOSED_CYCLE_STATUSES.includes(cycle.status) && cycle.expectedDate > localToday) continue;
       if (await createFollowUpForCycle(cycle.id, now, database)) created++;
     }
     cursor = cycles.at(-1).id;
