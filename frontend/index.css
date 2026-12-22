@@ -90,7 +90,9 @@ button:not(:disabled):active {
 
   .landing-word,
   .landing-reveal,
-  .landing-step-reveal,
+  .landing-stage-pop,
+  .landing-stage-line,
+  .landing-stage-arrow,
   .landing-line-draw,
   .landing-nav-enter {
     opacity: 1 !important;
@@ -402,59 +404,6 @@ button:not(:disabled):active {
 }
 
 /* Creative, zero-glow architectural hero background: crisp drifting dot-grid + subtle primary dot shimmer */
-@keyframes landing-dot-drift {
-  0% { background-position: 0 0; }
-  100% { background-position: 32px 32px; }
-}
-@keyframes landing-dot-wave {
-  0% { -webkit-mask-position: -40% -40%; mask-position: -40% -40%; opacity: 0.45; }
-  50% { opacity: 0.85; }
-  100% { -webkit-mask-position: 140% 140%; mask-position: 140% 140%; opacity: 0.45; }
-}
-.landing-dot-grid {
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 18%, transparent) 1.1px, transparent 1.1px);
-  background-size: 32px 32px;
-  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, #000 32%, transparent 95%);
-  mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, #000 32%, transparent 95%);
-  animation: landing-dot-drift 22s linear infinite;
-}
-.landing-dot-shimmer {
-  background-image: radial-gradient(color-mix(in srgb, var(--primary) 55%, transparent) 1.35px, transparent 1.35px);
-  background-size: 32px 32px;
-  -webkit-mask-image: radial-gradient(circle 220px at 50% 50%, #000 0%, transparent 72%);
-  mask-image: radial-gradient(circle 220px at 50% 50%, #000 0%, transparent 72%);
-  -webkit-mask-size: 200% 200%;
-  mask-size: 200% 200%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  animation: landing-dot-drift 22s linear infinite, landing-dot-wave 12s ease-in-out infinite;
-}
-:root[data-theme="dark"] .landing-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.1px, transparent 1.1px);
-}
-:root[data-theme="dark"] .landing-dot-shimmer {
-  background-image: radial-gradient(color-mix(in srgb, var(--primary-lighter) 62%, transparent) 1.35px, transparent 1.35px);
-}
-
-@keyframes landing-window-settle {
-  from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.975); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-.landing-window-enter {
-  animation: landing-window-settle 640ms var(--ease-emph) 220ms both;
-}
-
-/* Funnel bar scaleX reveal */
-@keyframes landing-bar-grow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.landing-bar-grow {
-  transform-origin: left center;
-  animation: landing-bar-grow 520ms var(--ease-out) 380ms both;
-  animation-delay: calc(380ms + var(--stagger, 0ms));
-}
-
 /* Smooth grid-row FAQ accordion expand & collapse */
 .landing-faq-accordion {
   display: grid;
@@ -471,16 +420,7 @@ button:not(:disabled):active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-window-enter,
-  .landing-bar-grow,
-  .landing-dot-grid,
-  .landing-dot-shimmer,
-  .landing-nav-enter { animation: none !important; transform: none !important; }
-  .landing-dot-shimmer { display: none !important; }
-  .landing-dot-grid,
-  .landing-window-enter,
-  .landing-bar-grow,
-  .landing-nav-enter { opacity: 1 !important; }
+  .landing-nav-enter { animation: none !important; transform: none !important; opacity: 1 !important; }
   .landing-faq-accordion { transition: none !important; }
 }
 
@@ -496,22 +436,81 @@ button:not(:disabled):active {
   transform: translate3d(0, 0, 0);
 }
 
-.landing-step-reveal {
-  opacity: 0;
-  transform: translateX(8px);
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
-  transition-delay: var(--stagger, 0ms);
-}
-
-.landing-step-reveal.is-visible {
-  opacity: 1;
-  transform: translateX(0);
-}
-
 .landing-line-draw {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 280ms var(--ease-emph);
+}
+
+.landing-line-draw.is-visible {
+  transform: scaleX(1);
+}
+
+.landing-stage-pop {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.95);
+  transition: opacity 380ms cubic-bezier(.22, 1, .36, 1), transform 420ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--stagger, 0ms);
+}
+
+.landing-stage-pop.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.landing-stage-line {
+  transform: scaleX(0);
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--stagger, 0ms);
+}
+
+.landing-stage-line.is-visible {
+  transform: scaleX(1);
+}
+
+.landing-stage-arrow {
+  opacity: 0;
+  transform: translateX(-3px) rotate(45deg);
+  transition: opacity 160ms var(--ease-out), transform 200ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--stagger, 0ms);
+}
+
+.landing-stage-arrow.is-visible {
+  opacity: 1;
+  transform: translateX(0) rotate(45deg);
+}
+
+/* Tactile card lift & interactive pipeline path (fine pointer only) */
+@media (hover: hover) and (pointer: fine) {
+  .landing-card-hover {
+    transition: opacity 440ms var(--ease-emph), transform 220ms cubic-bezier(.22, 1, .36, 1), border-color 180ms ease, box-shadow 220ms ease;
+  }
+  .landing-card-hover.is-visible:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: var(--primary-border);
+    box-shadow: 0 10px 26px -16px rgba(17, 24, 39, 0.22);
+    transition-delay: 0ms;
+  }
+  :root[data-theme="dark"] .landing-card-hover.is-visible:hover {
+    box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.landing-stage-interactive {
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.22, 1, .36, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+.landing-stage-interactive.is-visible.is-dimmed {
+  opacity: 0.38;
+  transition-delay: 0ms;
+}
+.landing-stage-interactive.is-visible.is-in-path {
+  transition-delay: 0ms;
+}
+.landing-stage-interactive.is-visible.is-hovered {
+  transform: translate3d(0, -3px, 0) scale(1.02);
+  border-color: var(--primary);
+  box-shadow: 0 8px 20px -14px rgba(29, 78, 99, 0.35);
+  transition-delay: 0ms;
 }
 
 .landing-line-draw.is-visible {

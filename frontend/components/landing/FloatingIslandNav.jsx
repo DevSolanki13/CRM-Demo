@@ -3,9 +3,10 @@ import { Menu, Moon, Sun, X } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo.jsx';
 import { useSlidingIndicator } from '../SlidingTabs.jsx';
 import { usePresence } from '../../hooks/usePresence.js';
+import { MagneticButton } from './MagneticButton.jsx';
 
 const NAV_LINKS = [
-  { id: 'features', label: 'Features' },
+  { id: 'features', label: 'Overview' },
   { id: 'how-it-works', label: 'How it works' },
   { id: 'why-clientdesk', label: 'Why ClientDesk' },
   { id: 'faq', label: 'FAQ' },
@@ -16,6 +17,7 @@ export function FloatingIslandNav({
   onToggleTheme,
   onSignIn,
   activeSection = '',
+  scrolled = false,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const containerRef = useRef(null);
@@ -46,7 +48,10 @@ export function FloatingIslandNav({
       <nav
         aria-label="Primary"
         data-testid="floating-island-nav"
-        className="landing-nav-enter pointer-events-auto flex h-14 w-full max-w-[760px] items-center justify-between gap-3 rounded-full border border-[var(--border)] bg-[var(--surface)]/96 px-3.5 backdrop-blur-lg elevation-1"
+        className={`landing-nav-enter pointer-events-auto flex h-14 w-full max-w-[760px] items-center justify-between gap-3 rounded-full border px-3.5 backdrop-blur-lg transition-[background-color,border-color,box-shadow] duration-[220ms] ease-[var(--ease-out)] ${scrolled
+          ? 'border-[var(--border)] bg-[var(--surface)]/98 elevation-2'
+          : 'border-[var(--border)]/80 bg-[var(--surface)]/90 elevation-1'
+          }`}
       >
         {/* Logo + wordmark */}
         <a href="#top" className="flex items-center gap-2 pl-1 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]">
@@ -104,13 +109,14 @@ export function FloatingIslandNav({
             {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
 
-          <button
+          <MagneticButton
             type="button"
             onClick={onSignIn}
+            maxOffset={4}
             className="inline-flex h-9 items-center rounded-full bg-[var(--primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] transition-[background-color,transform] duration-[140ms] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]"
           >
             Sign in
-          </button>
+          </MagneticButton>
 
           <button
             type="button"
@@ -127,7 +133,7 @@ export function FloatingIslandNav({
       {/* Mobile compact dropdown (interruptible presence) */}
       {mobilePresence.mounted && (
         <div
-          inert={!mobileOpen ? '' : undefined}
+          inert={!mobileOpen ? true : undefined}
           className={`pointer-events-auto mt-2 w-full max-w-[360px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 elevation-2 min-[820px]:hidden transition-[opacity,transform] motion-reduce:transition-none ${
             mobilePresence.entered
               ? 'opacity-100 translate-y-0 duration-[160ms] ease-[cubic-bezier(.2,0,0,1)]'
