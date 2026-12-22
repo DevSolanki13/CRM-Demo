@@ -96,8 +96,8 @@ const normalizeRecurrenceDate = value => {
 
 const columnDefinitions = {
   recurring: {
-    companyName: ['companyname', 'businessname', 'customername', 'name'],
-    contactName: ['contactname', 'personname'],
+    companyName: ['companyname', 'company', 'businessname', 'customername', 'name'],
+    contactName: ['contactname', 'contact', 'personname'],
     firstName: ['firstname'],
     lastName: ['lastname'],
     contactEmail: ['email', 'emailaddress', 'emailid', 'contactemail'],
@@ -110,8 +110,8 @@ const columnDefinitions = {
     recurrenceInterval: ['recurrenceinterval', 'repeatinterval', 'interval', 'repeatevery'],
   },
   nonRecurring: {
-    companyName: ['companyname', 'customername', 'businessname', 'name'],
-    contactName: ['contactname', 'name'],
+    companyName: ['companyname', 'company', 'customername', 'businessname', 'name'],
+    contactName: ['contactname', 'contact', 'name'],
     firstName: ['firstname'],
     lastName: ['lastname'],
     contactEmail: ['email', 'emailid', 'emailaddress', 'contactemail'],
@@ -182,12 +182,23 @@ export async function parseLeadWorkbook(file, type) {
       defval: null,
       blankrows: true,
     });
-    const headers = rows[0];
-    const columns = getColumns(headers, type);
-    if (!columns) continue;
+    let headerIndex = -1;
+    let headers = null;
+    let columns = null;
+    for (let index = 0; index < rows.length; index += 1) {
+      const candidateHeaders = rows[index];
+      const candidateColumns = getColumns(candidateHeaders, type);
+      if (candidateColumns) {
+        headerIndex = index;
+        headers = candidateHeaders;
+        columns = candidateColumns;
+        break;
+      }
+    }
+    if (headerIndex === -1 || !headers || !columns) continue;
 
     const usedColumns = new Set(Object.values(columns).filter(index => index !== -1));
-    const dataRows = rows.slice(1);
+    const dataRows = rows.slice(headerIndex + 1);
     while (dataRows.length && dataRows.at(-1).every(value => value == null || !String(value).trim())) {
       dataRows.pop();
     }
@@ -196,7 +207,8 @@ export async function parseLeadWorkbook(file, type) {
       const firstName = columns.firstName === -1 ? null : cleanCell(row[columns.firstName]);
       const lastName = columns.lastName === -1 ? null : cleanCell(row[columns.lastName]);
       const directContactName = columns.contactName === -1 ? null : cleanCell(row[columns.contactName]);
-      const customFields = customFieldsForRow(headers, row, usedColumns, index + 2);
+      const rowNumber = index + 1;
+      const customFields = customFieldsForRow(headers, row, usedColumns, rowNumber);
       const recurrenceDate = type === 'recurring' && columns.recurrenceDate !== -1
         ? normalizeRecurrenceDate(row[columns.recurrenceDate])
         : null;
@@ -212,6 +224,7 @@ export async function parseLeadWorkbook(file, type) {
         columns.recurrenceInterval,
       ].some(index => index !== -1);
       return {
+        rowNumber,
         companyName: cleanCell(row[columns.companyName]),
         contactName: directContactName || [firstName, lastName].filter(Boolean).join(' ') || null,
         contactEmail: columns.contactEmail === -1 ? null : cleanCell(row[columns.contactEmail]),
@@ -261,8 +274,8 @@ export async function downloadLeadImportTemplate(type) {
     ] : [
       ['Stage', 'Enter a stage name from the Sales pipeline. Blank Stage defaults to New Lead. Unknown stage names are rejected.'],
     ]),
-    ['Recurring owner', 'Blank assignees default to Apruv. Listed assignees must match an active CRM account.'],
-    ['Non-recurring owner', 'Provide Assigned To, Owner Name, Person Name, or Sales Rep for every row. The name must match an active CRM account.'],
+    ['Recurring owner', 'Blank assignees default to Apruv. Use the active CRM account full name or a unique first name; unmatched or ambiguous names are rejected.'],
+    ['Non-recurring owner', 'Provide Assigned To, Owner Name, Person Name, or Sales Rep for every row. Use the active CRM account full name or a unique first name.'],
   ];
   const instructionsSheet = XLSX.utils.aoa_to_sheet(instructions);
   instructionsSheet['!cols'] = [{ wch: 22 }, { wch: 90 }];

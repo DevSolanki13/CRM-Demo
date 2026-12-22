@@ -64,6 +64,7 @@ describe('recurring lead workbook import', () => {
     ]);
 
     await expect(parseRecurringLeadWorkbook(file)).resolves.toEqual([{
+      rowNumber: 1,
       companyName: 'Acme Ltd',
       contactName: null,
       contactEmail: null,
@@ -87,20 +88,23 @@ describe('recurring lead workbook import', () => {
   it('assigns every recurring row to an active owner and rejects unmatched names', () => {
     const defaultOwner = { id: 'admin-apruv', name: 'Apruv', role: 'Admin', active: true };
     const workbookOwner = { id: 'rep-vijay', name: 'Vijay', role: 'Sales Rep', active: true };
+    const firstNameOwner = { id: 'rep-ashutosh', name: 'Ashutosh Kumar', role: 'Sales Rep', active: true };
     const preview = classifyRecurringLeadImport([
       { companyName: 'Default Owner Ltd' },
       { companyName: 'Named Owner Ltd', ownerName: 'Vijay sir' },
+      { companyName: 'First Name Owner Ltd', ownerName: 'Ashutosh' },
       { companyName: 'Unmatched Owner Ltd', ownerName: 'Workbook Owner' },
-    ], [], [defaultOwner, workbookOwner], defaultOwner);
+    ], [], [defaultOwner, workbookOwner, firstNameOwner], defaultOwner);
 
     expect(preview.rows.map(row => ({ ownerId: row.ownerId, ownerName: row.ownerName }))).toEqual([
       { ownerId: 'admin-apruv', ownerName: 'Apruv' },
       { ownerId: 'rep-vijay', ownerName: 'Vijay' },
+      { ownerId: 'rep-ashutosh', ownerName: 'Ashutosh Kumar' },
       { ownerId: null, ownerName: 'Workbook Owner' },
     ]);
-    expect(preview.rows.map(row => row.status)).toEqual(['ready', 'ready', 'invalid']);
-    expect(preview.rows[2]).toMatchObject({ validationIssue: 'owner-unmatched' });
-    expect(preview.stats).toMatchObject({ readyToImport: 2, invalidRows: 1, unmatchedOwnerRows: 1 });
+    expect(preview.rows.map(row => row.status)).toEqual(['ready', 'ready', 'ready', 'invalid']);
+    expect(preview.rows[3]).toMatchObject({ validationIssue: 'owner-unmatched' });
+    expect(preview.stats).toMatchObject({ readyToImport: 3, invalidRows: 1, unmatchedOwnerRows: 1 });
 
     const missingDefaultOwner = classifyRecurringLeadImport(
       [{ companyName: 'No Apruv Ltd' }],
@@ -126,6 +130,7 @@ describe('recurring lead workbook import', () => {
 
     await expect(parseRecurringLeadWorkbook(file)).resolves.toEqual([
       {
+        rowNumber: 1,
         companyName: 'Acme Ltd',
         contactName: 'Ada Lovelace',
         contactEmail: 'ada@example.com',
@@ -136,6 +141,7 @@ describe('recurring lead workbook import', () => {
         customFields: { Source: 'Website', Industry: 'Technology' },
       },
       {
+        rowNumber: 2,
         companyName: null,
         contactName: null,
         contactEmail: null,
@@ -146,6 +152,7 @@ describe('recurring lead workbook import', () => {
         customFields: {},
       },
       {
+        rowNumber: 3,
         companyName: 'Beta Ltd',
         contactName: 'Grace Hopper',
         contactEmail: 'grace@example.com',
@@ -191,6 +198,7 @@ describe('recurring lead workbook import', () => {
     );
 
     await expect(parseRecurringLeadWorkbook(file)).resolves.toEqual([{
+      rowNumber: 1,
       companyName: 'Acme Ltd',
       contactName: null,
       contactEmail: 'ada@example.com',
@@ -209,6 +217,7 @@ describe('recurring lead workbook import', () => {
     ]);
 
     await expect(parseRecurringLeadWorkbook(file)).resolves.toEqual([{
+      rowNumber: 1,
       companyName: 'Acme Ltd',
       contactName: 'Ada Lovelace',
       contactEmail: 'ada@example.com',
@@ -418,7 +427,7 @@ describe('recurring lead workbook import', () => {
         location: null,
         notes: null,
         lastContactedDate: null,
-        nextFollowUpDate: shiftDate(getDefaultLeadRecurrenceDate(), -10),
+        nextFollowUpDate: shiftDate(getDefaultLeadRecurrenceDate(), -5),
         ownerId: expect.any(String),
         ownerName: 'Apruv',
         customFields: { 'Product Name': 'Product A', Region: 'South' },

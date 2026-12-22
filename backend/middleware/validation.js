@@ -139,6 +139,7 @@ const importCustomFieldsSchema = z.record(
 ).refine(fields => Object.keys(fields).length <= 50, 'A row can contain at most 50 additional fields.');
 
 const recurringLeadImportRowSchema = z.object({
+  rowNumber: z.number().int().positive().optional(),
   companyName: z.string().max(300).nullable(),
   contactName: z.string().max(400).nullable().optional().default(null),
   contactEmail: z.string().max(320).nullable().optional().default(null),
@@ -163,6 +164,7 @@ export const recurringLeadImportSchema = z.object({
 }).strict();
 
 const nonRecurringLeadImportRowSchema = z.object({
+  rowNumber: z.number().int().positive().optional(),
   companyName: z.string().max(300).nullable(),
   contactName: z.string().max(400).nullable().optional().default(null),
   contactEmail: z.string().max(320).nullable().optional().default(null),
@@ -462,7 +464,7 @@ export const userSchema = z.object({
     if (!value || value.startsWith('/')) return true;
     try { return new URL(value).protocol === 'https:'; }
     catch { return false; }
-  }, 'Avatar URL must be an https:// URL or relative path').optional(),
+  }, 'Avatar URL must be an https:// URL or relative path').nullable().optional(),
   timeZone: z.string().trim().min(1).max(64).refine(value => {
     try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
     catch { return false; }

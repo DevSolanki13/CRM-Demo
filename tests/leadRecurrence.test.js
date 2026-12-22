@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { leadSchema } from '../backend/middleware/validation.js';
 import {
+  getFirstPurchaseFollowUpDate,
   getDefaultLeadRecurrenceDate,
   getNextLeadRecurrenceDate,
 } from '../shared/leadRecurrence.js';
@@ -19,6 +20,10 @@ describe('recurring lead configuration', () => {
   it('clamps short months and calculates custom intervals from the start date', () => {
     expect(getNextLeadRecurrenceDate('2027-01-31', 'monthly', null)).toBe('2027-02-28');
     expect(getNextLeadRecurrenceDate('2026-12-01', 'custom', 14)).toBe('2026-12-15');
+  });
+
+  it('sets the first follow-up five days before the first expected purchase', () => {
+    expect(getFirstPurchaseFollowUpDate('2026-12-22')).toBe('2026-12-17');
   });
 
   it('accepts a recurring lead with only its name', () => {

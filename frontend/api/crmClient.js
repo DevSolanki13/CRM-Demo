@@ -100,30 +100,34 @@ export async function fetchRecordsPage(resource, filters = {}, signal) {
 }
 
 export async function previewRecurringLeadImport(rows) {
+  const importRows = rows.map(({ rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/recurring-import/preview`, {
     method: 'POST',
-    body: JSON.stringify({ rows }),
+    body: JSON.stringify({ rows: importRows }),
   })).json();
 }
 
 export async function importRecurringLeads(rows, schedule) {
+  const importRows = rows.map(({ rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/recurring-import/import`, {
     method: 'POST',
-    body: JSON.stringify({ rows, schedule }),
+    body: JSON.stringify({ rows: importRows, schedule }),
   })).json();
 }
 
 export async function previewNonRecurringLeadImport(rows) {
+  const importRows = rows.map(({ rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/non-recurring-import/preview`, {
     method: 'POST',
-    body: JSON.stringify({ rows }),
+    body: JSON.stringify({ rows: importRows }),
   })).json();
 }
 
 export async function importNonRecurringLeads(rows) {
+  const importRows = rows.map(({ rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/non-recurring-import/import`, {
     method: 'POST',
-    body: JSON.stringify({ rows }),
+    body: JSON.stringify({ rows: importRows }),
   })).json();
 }
 

@@ -15,6 +15,23 @@ import {
 } from '../backend/middleware/validation.js';
 
 describe('Zod Request Body Validation', () => {
+  describe('updateUserSchema', () => {
+    it('accepts a user profile update containing the nullable avatar field from the user list', () => {
+      const parsed = updateUserSchema.safeParse({
+        id: 'user-1',
+        name: 'Updated Name',
+        email: 'user@example.com',
+        role: 'Sales Rep',
+        active: true,
+        avatarUrl: null,
+        timeZone: 'UTC',
+        monthlyTarget: null,
+      });
+
+      expect(parsed.success).toBe(true);
+    });
+  });
+
   describe('companySchema', () => {
     it('accepts valid company payload and applies defaults', () => {
       const parsed = companySchema.safeParse({ name: 'Acme Logistics' });

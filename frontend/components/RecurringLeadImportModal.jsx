@@ -139,7 +139,14 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
     try {
       const importedRows = await parseRecurringLeadWorkbook(file);
       setRows(importedRows);
-      setPreview(await previewRecurringLeadImport(importedRows));
+      const previewResult = await previewRecurringLeadImport(importedRows);
+      setPreview({
+        ...previewResult,
+        rows: previewResult.rows.map((row, index) => ({
+          ...row,
+          rowNumber: importedRows[index]?.rowNumber || row.rowNumber,
+        })),
+      });
     } catch (readError) {
       setError(formatLeadImportError(readError, 'Could not read this workbook.'));
     } finally {
@@ -217,7 +224,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
                 {apruvOwner ? `${apruvOwner.name} (Admin)` : 'Apruv account unavailable'}
               </p>
               <p className="mt-1 text-[11px] font-normal text-[var(--ink-muted)]">
-                Apruv is assigned when no workbook assignee is provided. A listed name overrides the default only when it matches an active CRM account; unmatched names cannot be imported.
+                Apruv is assigned when no workbook assignee is provided. A listed full name or unique first name overrides the default; unmatched or ambiguous names cannot be imported.
               </p>
             </div>
             {!apruvOwner && rowsNeedDefaultOwner && <p role="alert" className="text-xs font-medium text-[var(--danger)]">
@@ -273,7 +280,7 @@ export function RecurringLeadImportModal({ isOpen, onClose, onImport, onImported
               )}
               {stats.unmatchedOwnerRows > 0 && (
                 <p role="status" className="text-[11px] text-[var(--danger)]">
-                  Owner names must match an active CRM account. Add or activate that account, or correct the workbook name before importing.
+                  Owner names must match one active CRM account. Use a full name or unique first name, then correct the workbook before importing.
                 </p>
               )}
               {stats.defaultOwnerUnavailableRows > 0 && (

@@ -95,7 +95,14 @@ export function NonRecurringLeadImportModal({ isOpen, onClose, onImport, onImpor
     try {
       const importedRows = await parseNonRecurringLeadWorkbook(file);
       setRows(importedRows);
-      setPreview(await previewNonRecurringLeadImport(importedRows));
+      const previewResult = await previewNonRecurringLeadImport(importedRows);
+      setPreview({
+        ...previewResult,
+        rows: previewResult.rows.map((row, index) => ({
+          ...row,
+          rowNumber: importedRows[index]?.rowNumber || row.rowNumber,
+        })),
+      });
     } catch (readError) {
       setError(formatLeadImportError(readError, 'Could not read this workbook.'));
     } finally {
@@ -171,7 +178,7 @@ export function NonRecurringLeadImportModal({ isOpen, onClose, onImport, onImpor
             <div className="min-w-0">
               <p className="text-xs font-semibold">Workbook</p>
               <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                Use Company Name and provide an owner name that matches an active CRM account on every row. Extra columns are saved as custom lead fields.
+                Use Company Name and provide a full name or unique first name for an active CRM account on every row. Extra columns are saved as custom lead fields.
               </p>
               {fileName && <p className="mt-1 truncate text-[11px] font-medium text-[var(--primary)]">{fileName}</p>}
             </div>
@@ -210,7 +217,7 @@ export function NonRecurringLeadImportModal({ isOpen, onClose, onImport, onImpor
               )}
               {stats.unmatchedOwnerRows > 0 && (
                 <p role="status" className="text-[11px] text-[var(--danger)]">
-                  Owner names must match an active CRM account. Add or activate that account, or correct the workbook name before importing.
+                  Owner names must match one active CRM account. Use a full name or unique first name, then correct the workbook before importing.
                 </p>
               )}
               {stats.followUpFailures > 0 && (

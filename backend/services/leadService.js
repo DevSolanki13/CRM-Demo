@@ -16,10 +16,10 @@ import { resolveLeadFollowUpDate, syncAssignedLeadFollowUp } from './leadFollowU
 import {
   DEFAULT_LEAD_RECURRENCE_FREQUENCY,
   DEFAULT_LEAD_RECURRENCE_INTERVAL,
+  getFirstPurchaseFollowUpDate,
   getDefaultLeadRecurrenceDate,
   getNextLeadRecurrenceDate,
   shiftDate,
-  reminderOffsets,
 } from '../../shared/leadRecurrence.js';
 
 const LEAD_FIELDS = new Set([
@@ -74,6 +74,16 @@ const normalizeAssignedOwner = value => optionalValue(value)
   .replace(/\s+/g, ' ')
   .toLocaleLowerCase('en');
 
+const addOwnerAliases = (ownersByName, user) => {
+  if (user.active === false) return;
+  const fullName = normalizeAssignedOwner(user.name);
+  if (!fullName) return;
+  for (const alias of new Set([fullName, fullName.split(' ')[0]])) {
+    if (!alias) continue;
+    ownersByName.set(alias, [...(ownersByName.get(alias) || []), user]);
+  }
+};
+
 const normalizeImportCustomFields = value => {
   if (value == null) return {};
   if (typeof value !== 'object' || Array.isArray(value)) return null;
@@ -105,10 +115,7 @@ export function classifyRecurringLeadImport(rows, existingLeads = [], users = []
 
   const ownersByName = new Map();
   for (const user of users) {
-    if (user.active === false) continue;
-    const key = normalizeAssignedOwner(user.name);
-    if (!key) continue;
-    ownersByName.set(key, [...(ownersByName.get(key) || []), user]);
+    addOwnerAliases(ownersByName, user);
   }
 
   const seen = new Set();
@@ -128,7 +135,7 @@ export function classifyRecurringLeadImport(rows, existingLeads = [], users = []
     const owner = ownerMatches.length === 1 ? ownerMatches[0] : null;
     const rowDefaultOwner = sourceOwnerName ? null : defaultOwner;
     const row = {
-      rowNumber: index + 2,
+      rowNumber: index + 1,
       companyName,
       contactName,
       contactEmail,
@@ -304,7 +311,7 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
               recurrenceDays: scheduleForRow.days,
               nextRecurrenceDate: scheduleForRow.nextRecurrenceDate,
               lastContactedDate: null,
-              nextFollowUpDate: shiftDate(scheduleForRow.nextRecurrenceDate, -reminderOffsets({ recurrenceFrequency: scheduleForRow.frequency, recurrenceInterval: scheduleForRow.interval, recurrenceDays: scheduleForRow.days })[0]),
+              nextFollowUpDate: getFirstPurchaseFollowUpDate(scheduleForRow.nextRecurrenceDate),
               ownerId: row.ownerId,
               ownerName: row.ownerName,
               createdAt: now,
@@ -406,10 +413,7 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
   const initialStage = [...stages].sort((a, b) => (a.order || 0) - (b.order || 0))[0] || null;
   const ownersByName = new Map();
   for (const user of users) {
-    if (user.active === false) continue;
-    const key = normalizeAssignedOwner(user.name);
-    if (!key) continue;
-    ownersByName.set(key, [...(ownersByName.get(key) || []), user]);
+    addOwnerAliases(ownersByName, user);
   }
 
   const classifiedRows = rows.map((value, index) => {
@@ -430,7 +434,7 @@ export function classifyNonRecurringLeadImport(rows, existingLeads = [], users =
       : initialStage;
     const stageName = stage?.name || sourceStageName || initialStage?.name || 'New Lead';
     const row = {
-      rowNumber: index + 2,
+      rowNumber: index + 1,
       companyName,
       contactName,
       contactEmail,
@@ -546,8 +550,8 @@ export const previewNonRecurringLeadImport = async rows =>
   getNonRecurringLeadImportPreview(rows);
 
 export const importNonRecurringLeads = async (rows, actor) => {
-  if (!['Admin', 'Coordinator', 'Manager'].includes(actor?.role)) {
-    throw Object.assign(new Error('Coordinator permission required.'), { statusCode: 403 });
+  if (!['Admin', 'Coordinator', 'Manager', 'Sales Rep'].includes(actor?.role)) {
+    throw Object.assign(new Error('Non-recurring lead import permission required.'), { statusCode: 403 });
   }
   if (!Array.isArray(rows) || rows.length > maxRecurringLeadImportRows) {
     throw Object.assign(new Error(`Provide at most ${maxRecurringLeadImportRows} lead rows.`), { statusCode: 400 });
@@ -559,6 +563,12 @@ export const importNonRecurringLeads = async (rows, actor) => {
       const { result } = await prisma.$transaction(async tx => {
         const currentPreview = await getNonRecurringLeadImportPreview(rows, tx);
         const rowsToImport = currentPreview.rows.filter(row => row.status === 'ready');
+        if (actor?.role === 'Sales Rep' && rowsToImport.some(row => row.ownerId !== actor.id)) {
+          throw Object.assign(
+            new Error('Sales representatives can only import leads assigned to their own account.'),
+            { statusCode: 403 }
+          );
+        }
         if (rowsToImport.some(row => !row.ownerId || !row.ownerName)) {
           throw Object.assign(new Error('Every non-recurring lead must have an active CRM owner.'), { statusCode: 400 });
         }
@@ -905,6 +915,11 @@ export const createLead = async (lead) => {
   const recurrenceInterval = isRecurring
     ? lead.recurrenceInterval ?? DEFAULT_LEAD_RECURRENCE_INTERVAL
     : null;
+  const nextRecurrenceDate = isRecurring
+    ? recurrenceFrequency === 'monthly_dates'
+      ? getNextLeadRecurrenceDate(recurrenceDate, recurrenceFrequency, recurrenceInterval, shiftDate(recurrenceDate, -1), lead.recurrenceDays)
+      : recurrenceDate
+    : null;
 
   if (isRecurring) {
     if (recurrenceFrequency === 'custom' && lead.recurrenceInterval == null) {
@@ -957,15 +972,11 @@ export const createLead = async (lead) => {
     recurrenceInterval,
     recurrenceDays: isRecurring ? lead.recurrenceDays || [] : [],
 
-    nextRecurrenceDate: isRecurring
-      ? recurrenceFrequency === 'monthly_dates'
-        ? getNextLeadRecurrenceDate(recurrenceDate, recurrenceFrequency, recurrenceInterval, shiftDate(recurrenceDate, -1), lead.recurrenceDays)
-        : recurrenceDate
-      : null,
+    nextRecurrenceDate,
 
     lastContactedDate: optionalValue(lead.lastContactedDate),
     nextFollowUpDate: isRecurring
-      ? optionalValue(lead.nextFollowUpDate)
+      ? getFirstPurchaseFollowUpDate(nextRecurrenceDate)
       : resolveLeadFollowUpDate(lead.nextFollowUpDate),
 
     ownerId: isRecurring
@@ -1099,11 +1110,15 @@ export const updateLead = async (id, lead) => {
     data.recurrenceDays = lead.recurrenceDays || existing.recurrenceDays || [];
 
     const currentCycle = await tx.leadRecurrenceCycle.findFirst({ where: { leadId: id, status: { notIn: ['purchased', 'not_buying'] } } });
+    const hasCycles = Boolean(currentCycle) || (await tx.leadRecurrenceCycle.count({ where: { leadId: id } })) > 0;
     data.nextRecurrenceDate = currentCycle ? currentCycle.expectedDate
       : existing.isRecurring && existing.nextRecurrenceDate ? existing.nextRecurrenceDate
       : recurrenceFrequency === 'monthly_dates'
         ? getNextLeadRecurrenceDate(recurrenceDate, recurrenceFrequency, recurrenceInterval, shiftDate(recurrenceDate, -1), data.recurrenceDays)
         : recurrenceDate;
+    if (!hasCycles) {
+      data.nextFollowUpDate = getFirstPurchaseFollowUpDate(data.nextRecurrenceDate);
+    }
   } else {
     if (existing.isRecurring && await tx.leadRecurrenceCycle.count({ where: { leadId: id, status: { notIn: ['purchased', 'not_buying'] } } })) {
       throw Object.assign(new Error('This lead has an unresolved purchase cycle. Pause the schedule or record its outcome first.'), { statusCode: 409 });

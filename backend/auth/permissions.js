@@ -74,7 +74,9 @@ export const authorizeCRM = asyncHandler(async (req, _res, next) => {
     (resource === 'stages' && write) || (resource === 'pipelines' && write) ||
     (resource === 'users' && write) || (recurringLeadImport && write);
   if (adminOnly && req.user.role !== 'Admin') fail(403, 'Administrator permission required');
-  if (nonRecurringLeadImport && write && !managed(req.user)) fail(403, 'Coordinator permission required');
+  if (nonRecurringLeadImport && write && !['Admin', 'Coordinator', 'Manager', 'Sales Rep'].includes(req.user.role)) {
+    fail(403, 'Lead import permission required');
+  }
   if (((resource === 'stage-gate-checks' && ['approve', 'reject'].includes(action)) || (resource === 'deals' && id === 'check-renewals')) && !managed(req.user)) fail(403, 'Coordinator permission required');
 
   // Collection reads query only the requested collection. The timeline still

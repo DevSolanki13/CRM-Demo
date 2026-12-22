@@ -1,6 +1,7 @@
 
 export const DEFAULT_LEAD_RECURRENCE_FREQUENCY = 'monthly';
 export const DEFAULT_LEAD_RECURRENCE_INTERVAL = 1;
+export const FIRST_PURCHASE_FOLLOW_UP_DAYS = 5;
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -135,6 +136,10 @@ export const isRecurringTask = task => /^recurrence(?:-review|-action)?:/.test(t
 export function shiftDate(value, days) {
   const date = parseDate(value);
   return date ? dateString(new Date(date.getTime() + days * 86_400_000)) : null;
+}
+
+export function getFirstPurchaseFollowUpDate(expectedPurchaseDate) {
+  return shiftDate(expectedPurchaseDate, -FIRST_PURCHASE_FOLLOW_UP_DAYS);
 }
 
 export function recurrenceLabel(lead) {

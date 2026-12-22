@@ -20,6 +20,40 @@ function workbookFile(rows) {
 }
 
 describe('non-recurring lead workbook import', () => {
+  it('resolves a single-name account without duplicating its alias', () => {
+    const preview = classifyNonRecurringLeadImport([
+      { companyName: 'Acme Ltd', ownerName: 'Vijay' },
+    ], [], [{ id: 'rep-vijay', name: 'Vijay', active: true }], [
+      { id: 'stage', name: 'New Lead', order: 1, category: 'Open' },
+    ]);
+
+    expect(preview.rows[0]).toMatchObject({
+      status: 'ready',
+      ownerId: 'rep-vijay',
+      ownerName: 'Vijay',
+    });
+  });
+
+  it('recognizes short Company and Contact headers', async () => {
+    const file = workbookFile([
+      ['Contact', 'Company', 'Assigned To'],
+      ['Ada Lovelace', 'Acme Ltd', 'Vijay'],
+    ]);
+
+    await expect(parseNonRecurringLeadWorkbook(file)).resolves.toEqual([{
+      rowNumber: 1,
+      companyName: 'Acme Ltd',
+      contactName: 'Ada Lovelace',
+      contactEmail: null,
+      contactPhone: null,
+      alternatePhone: null,
+      productName: null,
+      ownerName: 'Vijay',
+      stageName: null,
+      customFields: {},
+    }]);
+  });
+
   it('maps the pipeline Stage column separately from custom fields', async () => {
     const file = workbookFile([
       ['Company Name', 'Assigned To', 'Stage', 'Region'],
@@ -27,6 +61,7 @@ describe('non-recurring lead workbook import', () => {
     ]);
 
     await expect(parseNonRecurringLeadWorkbook(file)).resolves.toEqual([{
+      rowNumber: 1,
       companyName: 'Acme Ltd',
       contactName: null,
       contactEmail: null,
@@ -97,6 +132,7 @@ describe('non-recurring lead workbook import', () => {
 
     await expect(parseNonRecurringLeadWorkbook(file)).resolves.toEqual([
       {
+        rowNumber: 1,
         companyName: 'Acme Ltd',
         contactName: 'Ada Lovelace',
         contactEmail: 'ada@example.test',
@@ -107,6 +143,7 @@ describe('non-recurring lead workbook import', () => {
         customFields: { REGION: 'South' },
       },
       {
+        rowNumber: 2,
         companyName: 'Beta Ltd',
         contactName: null,
         contactEmail: null,
@@ -126,6 +163,7 @@ describe('non-recurring lead workbook import', () => {
     ]);
 
     await expect(parseNonRecurringLeadWorkbook(file)).resolves.toEqual([{
+      rowNumber: 1,
       companyName: 'Acme Ltd',
       contactName: 'Ada Lovelace',
       contactEmail: null,
@@ -176,7 +214,7 @@ describe('non-recurring lead workbook import', () => {
     });
   });
 
-  it('requires an active manager and valid rows for the import endpoint', async () => {
+  it('allows supported roles to preview and import valid non-recurring rows', async () => {
     expect(nonRecurringLeadImportSchema.safeParse({ rows: [{
       companyName: 'Acme Ltd',
       contactName: 'Ada',
@@ -188,9 +226,6 @@ describe('non-recurring lead workbook import', () => {
       customFields: {},
     }] }).success).toBe(true);
 
-    await expect(importNonRecurringLeads([], { role: 'Sales Rep' }))
-      .rejects.toMatchObject({ statusCode: 403 });
-
     const permission = role => new Promise(resolve => authorizeCRM({
       path: '/leads/non-recurring-import/preview',
       method: 'POST',
@@ -200,7 +235,7 @@ describe('non-recurring lead workbook import', () => {
 
     await expect(permission('Manager')).resolves.toBeUndefined();
     await expect(permission('Admin')).resolves.toBeUndefined();
-    await expect(permission('Sales Rep')).resolves.toMatchObject({ statusCode: 403 });
+    await expect(permission('Sales Rep')).resolves.toBeUndefined();
   });
 
   it('imports only non-recurring leads with a matched active owner', async () => {
