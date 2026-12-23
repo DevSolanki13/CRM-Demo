@@ -362,22 +362,7 @@ export default function App() {
     return () => { cancelled = true; cancel(); };
   }, [loading, currentUser?.id]);
 
-  // Auto-refresh dashboard summary and records on tab switch or window focus
-  useEffect(() => {
-    if (!loading && currentUser && activeTab === 'dashboard') {
-      reloadState();
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    const handleFocus = () => {
-      if (activeTab === 'dashboard' && !loading && currentUser) {
-        reloadState();
-      }
-    };
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
-  }, [activeTab, loading, currentUser]);
+  // Dashboard stays constant unless an explicit mutation updates revision.
 
   // Memoized Pending Tasks and Renewals Count for badges (placed before any early return)
   const pendingTasksCount = state?.overview?.pendingTasksCount || 0;

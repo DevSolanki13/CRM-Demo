@@ -79,8 +79,9 @@ export const DashboardView = ({
   const actionLocks = useRef(new Set());
   const sourceTabsRef = useRef(null);
   const sourceTabBox = useSlidingIndicator(sourceTabsRef, dashboardSource);
-  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, source: dashboardSource, limit: 5 }, revision, true, 'queue');
-  const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: 5 }, revision, activeViewMode === 'activity', 'activity');
+  const queueLimit = isManagerView ? 5 : 8;
+  const queuePage = useUrlRecordsPage('dashboard-queue', { type: activeQueueFilter, source: dashboardSource, limit: queueLimit }, revision, true, 'queue');
+  const activityPage = useUrlRecordsPage('activities', { sort: 'recent', limit: queueLimit }, revision, activeViewMode === 'activity', 'activity');
 
   const queueItems = queuePage.items;
   const activityItems = activityPage.items;
