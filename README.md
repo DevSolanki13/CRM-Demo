@@ -112,6 +112,7 @@ CRON_SECRET="your-32-plus-character-random-secret"
 # GOOGLE_CLIENT_SECRET=
 # INTEGRATION_ENCRYPTION_KEY=
 ```
+`PG_POOL_MAX` is the maximum connections per running backend instance. On Vercel, use a pooled PostgreSQL URL and keep this value within the database provider's connection limits.
 
 ### 4. Initialize Database & Admin Account
 ```bash

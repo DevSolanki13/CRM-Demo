@@ -1,7 +1,10 @@
 import { canAccessPage } from '../shared/accessPolicy.js';
 import { fetchRecordsPage, fetchReportSummary, fetchReportAuditPage, fetchIntegrationStatus } from './api/crmClient.js';
 
+const WARM_REQUEST_CONCURRENCY = 3;
+
 export const viewImports = {
+  dashboard: () => import('./components/DashboardView.jsx'),
   leads: () => import('./components/LeadsView.jsx'),
   journey: () => import('./components/LeadJourneyView.jsx'),
   pipeline: () => import('./components/PipelineView.jsx'),
@@ -28,8 +31,8 @@ export function whenIdle(callback) {
   return () => clearTimeout(id);
 }
 
-export function warmDefaultPages(user, state, signal) {
-  const jobs = [
+export function warmDefaultPages(user, state, signal, activeTab) {
+  const pageJobs = [
     ['leads', 'leads', { q: '', source: 'All', owner: 'All', stage: 'All', quick: 'All', recurring: 'false' }],
     ['leads', 'leads', { q: '', owner: 'All', status: 'All', recurrenceDate: 'All', recurring: 'true', sort: 'recurrence-asc', recurrenceView: 'All' }],
     ['pipeline', 'deals', { pipeline: state.stages?.find(stage => stage.pipelineId === 'pipeline-sales')?.pipelineId || state.stages?.[0]?.pipelineId, q: '', status: 'All', quick: 'All' }],
@@ -40,13 +43,23 @@ export function warmDefaultPages(user, state, signal) {
     ['dashboard', 'tasks', { owner: user.id, queue: 'followups', showCompleted: 'false', limit: 4 }],
     ['dashboard', 'activities', { sort: 'recent', limit: 4 }],
   ];
-  const extras = [];
-  if (canAccessPage(user, 'reports')) {
+  const requests = [];
+  if (activeTab !== 'reports' && canAccessPage(user, 'reports')) {
     const rep = user.role === 'Sales Rep' ? user.id : 'All';
     const month = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 7);
-    extras.push(fetchReportSummary(rep, month), fetchReportAuditPage(rep, 'All'));
+    requests.push(() => fetchReportSummary(rep, month), () => fetchReportAuditPage(rep, 'All'));
   }
-  if (canAccessPage(user, 'connections')) extras.push(fetchIntegrationStatus());
-  return Promise.allSettled([...extras, ...jobs.filter(([tab]) => canAccessPage(user, tab))
-    .map(([, resource, filters]) => fetchRecordsPage(resource, filters, signal))]);
+  if (activeTab !== 'connections' && canAccessPage(user, 'connections')) requests.push(() => fetchIntegrationStatus());
+  requests.push(...pageJobs.filter(([tab]) => tab !== activeTab && canAccessPage(user, tab))
+    .map(([, resource, filters]) => () => fetchRecordsPage(resource, filters, signal)));
+
+  let nextRequest = 0;
+  const results = new Array(requests.length);
+  const workers = Array.from({ length: Math.min(WARM_REQUEST_CONCURRENCY, requests.length) }, async () => {
+    while (nextRequest < requests.length) {
+      const index = nextRequest++;
+      [results[index]] = await Promise.allSettled([Promise.resolve().then(requests[index])]);
+    }
+  });
+  return Promise.all(workers).then(() => results);
 }

@@ -61,7 +61,7 @@ import { LandingView } from './components/LandingView.jsx';
 import { LoginView, AcceptInvitationView } from './components/LoginView.jsx';
 import { ChangePasswordDialog } from './components/ChangePasswordDialog.jsx';
 import { Sidebar } from './components/Sidebar.jsx';
-import { DashboardView } from './components/DashboardView.jsx';
+const DashboardView = lazy(() => viewImports.dashboard().then(module => ({ default: module.DashboardView })));
 const LeadsView = lazy(() => viewImports.leads().then(module => ({ default: module.LeadsView })));
 const LeadJourneyView = lazy(() => viewImports.journey().then(module => ({ default: module.LeadJourneyView })));
 const PipelineView = lazy(() => viewImports.pipeline().then(module => ({ default: module.PipelineView })));
@@ -73,7 +73,7 @@ const ReportsView = lazy(() => viewImports.reports().then(module => ({ default: 
 const SettingsView = lazy(() => viewImports.settings().then(module => ({ default: module.SettingsView })));
 const ConnectionsView = lazy(() => viewImports.connections().then(module => ({ default: module.ConnectionsView })));
 const ProfileView = lazy(() => viewImports.profile().then(module => ({ default: module.ProfileView })));
-import { ImportExportModal } from './components/ImportExportModal.jsx';
+const ImportExportModal = lazy(() => import('./components/ImportExportModal.jsx').then(module => ({ default: module.ImportExportModal })));
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { NotFoundView } from './components/NotFoundView.jsx';
 import { DetailDrawer } from './components/DetailDrawer.jsx';
@@ -140,6 +140,7 @@ export default function App() {
 
   // Modals & Drawer
   const [isImportExportOpen, setIsImportExportOpen] = useState(false);
+  const [hasOpenedImportExport, setHasOpenedImportExport] = useState(false);
   const [drawerState, setDrawerState] = useState({
     isOpen: false,
     type: 'deal',
@@ -343,7 +344,7 @@ export default function App() {
     const controller = new AbortController();
     const cancel = whenIdle(() => {
       Object.keys(viewImports).forEach(tab => prefetchView(tab, currentUser));
-      warmDefaultPages(currentUser, state, controller.signal);
+      warmDefaultPages(currentUser, state, controller.signal, activeTab);
     });
     return () => { cancel(); controller.abort(); };
   }, [loading, currentUser?.id, revision, state?.stages?.[0]?.pipelineId]);
@@ -904,6 +905,7 @@ export default function App() {
   const handleOpenImportExport = async () => {
     try {
       if (!state.contacts) await reloadState('contacts');
+      setHasOpenedImportExport(true);
       setIsImportExportOpen(true);
     } catch (error) { toast.error(error.message || 'Could not load records for export'); }
   };
@@ -1382,11 +1384,13 @@ export default function App() {
           <RecurringCycleDialog lead={recurringTaskLead} currentUser={currentUser} onClose={() => setRecurringTaskLead(null)}
             onChanged={async () => { await reloadState('leads', 'tasks', 'activities'); toast.success('Cycle update recorded'); }} />
         </Suspense>}
-        <ImportExportModal
-          isOpen={isImportExportOpen}
-          onClose={() => setIsImportExportOpen(false)}
-          state={state}
-        />
+        {hasOpenedImportExport && <Suspense fallback={null}>
+          <ImportExportModal
+            isOpen={isImportExportOpen}
+            onClose={() => setIsImportExportOpen(false)}
+            state={state}
+          />
+        </Suspense>}
         <ChangePasswordDialog
           isOpen={isChangePasswordOpen}
           onClose={() => setIsChangePasswordOpen(false)}

@@ -17,7 +17,8 @@ async function mockWorkspace(page, { delayPages = 0, delayBoot = 0 } = {}) {
     if (path === '/api/me') return send({ user, authMode: 'session' });
     if (path === '/api/state') {
       if (delayBoot) await new Promise(resolve => setTimeout(resolve, delayBoot));
-      return send(state);
+      const collections = url.searchParams.get('collections')?.split(',') || Object.keys(state);
+      return send(Object.fromEntries(collections.filter(key => key in state).map(key => [key, state[key]])));
     }
     if (path === '/api/workspace-summary') return send({ queueCounts: {}, stageTotals: [] });
     if (path.startsWith('/api/pages/')) {
@@ -52,11 +53,11 @@ test('boot uses the URL page skeleton and cold record loads share their warming 
 
 test('warm tabs render immediately and retain their content during search and revisits', async ({ page }) => {
   const requests = await mockWorkspace(page, { delayPages: 400 });
+  const companiesResponse = page.waitForResponse(response => response.url().includes('/api/pages/companies'));
   await page.goto('/');
+  await companiesResponse;
   await expect.poll(() => requests.some(url => url.pathname === '/api/pages/companies')).toBe(true);
   await expect.poll(() => requests.some(url => url.pathname === '/api/pages/contacts')).toBe(true);
-  // Wait for warming responses, then make subsequent revalidations slow.
-  await page.waitForResponse(response => response.url().includes('/api/pages/companies'));
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();
   await expect(page.getByText('Cached contact', { exact: true })).toBeVisible();
   await expect(page.getByRole('status', { name: 'Loading Contacts', exact: true })).toHaveCount(0);
@@ -69,6 +70,13 @@ test('warm tabs render immediately and retain their content during search and re
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();
   await expect(page.getByText('Cached contact', { exact: true })).toBeVisible();
   await expect(page.getByRole('status', { name: 'Loading Contacts', exact: true })).toHaveCount(0);
+});
+
+test('CSV export dialog loads when opened', async ({ page }) => {
+  await mockWorkspace(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Export CRM data as CSV spreadsheet' }).click();
+  await expect(page.getByRole('heading', { name: 'CSV Data Export Center' })).toBeVisible();
 });
 
 test('mobile cold leads use cards and reduced motion disables skeleton pulses', async ({ page }) => {
