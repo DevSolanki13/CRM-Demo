@@ -34,9 +34,12 @@ async function ensureUniqueEmail(email, id) {
   }
 }
 
+const DEFAULT_NEW_USER_PASSWORD = '123456';
+
 export const createUser = async user => {
   const data = await userData({ role: 'Sales Rep', active: true, ...user }, false);
   await ensureUniqueEmail(data.email);
+  if (!data.passwordHash) data.passwordHash = await hashPassword(DEFAULT_NEW_USER_PASSWORD);
   return prisma.user.create({ data: { id: randomUUID(), ...data }, select: PUBLIC_USER_SELECT });
 };
 

@@ -9,8 +9,6 @@ import {
   X 
 } from 'lucide-react';
 import { formatCurrency } from '../utils/crmHelpers.js';
-import { PasswordChecklist } from './PasswordChecklist.jsx';
-import { PASSWORD_MIN_LENGTH } from '../../shared/passwordPolicy.js';
 
 const avatarColors = ['#DDEBF2', '#F6E3C5', '#E4DDF4', '#DDEEDB', '#F3D8DE', '#DCE5F7', '#F1E6D2'];
 
@@ -67,7 +65,8 @@ export const EmployeesView = ({
     const empDeals = deals.filter(d => d.ownerId === u.id);
     const workload = ownerStats.find(row => row.id === u.id);
     return {
-      leadsCount: workload?.leads ?? empLeads.length,
+      leadsCount: workload?.leads ?? empLeads.filter(l => !l.isRecurring && !empDeals.some(d => d.leadId === l.id)).length,
+      recurringCount: workload?.recurring ?? empLeads.filter(l => l.isRecurring && !empDeals.some(d => d.leadId === l.id && !['Won', 'Lost'].includes(d.status))).length,
       dealsCount: workload?.deals ?? empDeals.length,
       pipelineValue: workload?.value ?? empDeals.reduce((sum, d) => sum + d.value, 0),
     };
@@ -90,7 +89,7 @@ export const EmployeesView = ({
 
   const handleOpenEdit = (user) => {
     setEditingUser(user);
-    setFormData({ ...user, role: displayRole(user.role), password: '', monthlyTarget: user.monthlyTarget ?? '' });
+    setFormData({ ...user, role: displayRole(user.role), monthlyTarget: user.monthlyTarget ?? '' });
     setIsModalOpen(true);
   };
 
@@ -102,7 +101,6 @@ export const EmployeesView = ({
     const payload = {
       ...formData,
       monthlyTarget: Number.isFinite(monthlyTarget) ? monthlyTarget : null,
-      password: formData.password || undefined,
     };
     try {
       if (editingUser) {
@@ -217,7 +215,7 @@ export const EmployeesView = ({
       {viewMode === 'cards' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {visibleUsers.map(u => {
-            const { leadsCount, dealsCount, pipelineValue } = getMemberMetrics(u);
+            const { leadsCount, recurringCount, dealsCount, pipelineValue } = getMemberMetrics(u);
 
             return (
               <div 
@@ -273,6 +271,10 @@ export const EmployeesView = ({
                     <span className="font-bold text-[var(--ink)] tabular-nums">{leadsCount}</span>
                   </div>
                   <div className="flex items-center justify-between text-[var(--ink-muted)]">
+                    <span>Recurring:</span>
+                    <span className="font-bold text-[var(--ink)] tabular-nums">{recurringCount}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[var(--ink-muted)]">
                     <span>Active Deals:</span>
                     <span className="font-bold text-[var(--ink)] tabular-nums">{dealsCount}</span>
                   </div>
@@ -299,6 +301,7 @@ export const EmployeesView = ({
                 <th className="py-3 px-4 font-semibold">Member</th>
                 <th className="py-3 px-4 font-semibold">Role</th>
                 <th className="py-3 px-4 font-semibold text-right">Assigned Leads</th>
+                <th className="py-3 px-4 font-semibold text-right">Recurring</th>
                 <th className="py-3 px-4 font-semibold text-right">Active Deals</th>
                 <th className="py-3 px-4 font-semibold text-right">Pipeline Value</th>
                 {currentUser.role === 'Admin' && <th className="py-3 px-4 font-semibold text-right">Action</th>}
@@ -306,7 +309,7 @@ export const EmployeesView = ({
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
               {visibleUsers.map(u => {
-                const { leadsCount, dealsCount, pipelineValue } = getMemberMetrics(u);
+                const { leadsCount, recurringCount, dealsCount, pipelineValue } = getMemberMetrics(u);
                 return (
                   <tr key={u.id} className="hover:bg-[var(--surface-tint)] transition-colors">
                     <td className="py-3 px-4">
@@ -343,6 +346,9 @@ export const EmployeesView = ({
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-[var(--ink)] tabular-nums">
                       {leadsCount}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-[var(--ink)] tabular-nums">
+                      {recurringCount}
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-[var(--ink)] tabular-nums">
                       {dealsCount}
@@ -414,15 +420,11 @@ export const EmployeesView = ({
                 )}
               </div>
 
-              <div>
-                <label className="block text-[var(--ink-muted)] font-semibold mb-1" htmlFor="member-password">Password (optional)</label>
-                <input id="member-password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]" />
-                {(formData.password || '').length > 0 ? (
-                  <PasswordChecklist password={formData.password || ''} />
-                ) : (
-                  <p className="mt-1 text-[var(--ink-muted)]">Optional. Leave blank to send a setup link later.</p>
-                )}
-              </div>
+              {!editingUser && (
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--canvas)] px-3 py-2.5 text-xs text-[var(--ink-muted)]">
+                  Default password is <strong className="font-mono text-[var(--ink)]">123456</strong>. The user can change it anytime from their Profile.
+                </div>
+              )}
 
               <div>
                 <label className="block text-[var(--ink-muted)] font-semibold mb-1">Role</label>
