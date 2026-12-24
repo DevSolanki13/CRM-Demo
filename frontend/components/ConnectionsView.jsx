@@ -30,7 +30,7 @@ export function ConnectionsView() {
   }
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(() => { if (!document.hidden) refresh(); }, 15000);
     return () => clearInterval(timer);
   }, []);
   async function act(callback) {

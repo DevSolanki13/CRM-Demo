@@ -22,7 +22,7 @@ export function Avatar({ name = 'Unassigned', src, size = 'normal' }) {
   const [failedSource, setFailedSource] = useState(null);
   const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
   return <span className={'crm-avatar crm-avatar--' + size} title={name} aria-label={name}>
-    {src && failedSource !== src ? <img src={src} alt="" onError={() => setFailedSource(src)} /> : <span aria-hidden="true">{initials}</span>}
+    {src && failedSource !== src ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailedSource(src)} /> : <span aria-hidden="true">{initials}</span>}
   </span>;
 }
 

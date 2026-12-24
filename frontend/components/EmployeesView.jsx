@@ -98,8 +98,9 @@ export const EmployeesView = ({
     if (!formData.name || !formData.email) return;
     const rawTarget = String(formData.monthlyTarget ?? '').trim();
     const monthlyTarget = rawTarget === '' ? null : Number(rawTarget);
+    const { avatarUrl: _ignoredAvatar, ...safeForm } = formData;
     const payload = {
-      ...formData,
+      ...safeForm,
       monthlyTarget: Number.isFinite(monthlyTarget) ? monthlyTarget : null,
     };
     try {
@@ -232,7 +233,7 @@ export const EmployeesView = ({
                         style={{ backgroundColor: getAvatarColor(u) }}
                       >
                         {u.avatarUrl ? (
-                          <img src={u.avatarUrl} alt="" className="h-full w-full object-cover" />
+                          <img src={u.avatarUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         ) : (
                           getInitials(u.name)
                         )}
@@ -321,7 +322,7 @@ export const EmployeesView = ({
                           style={{ backgroundColor: getAvatarColor(u) }}
                         >
                           {u.avatarUrl ? (
-                            <img src={u.avatarUrl} alt="" className="h-full w-full object-cover" />
+                            <img src={u.avatarUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                           ) : (
                             getInitials(u.name)
                           )}

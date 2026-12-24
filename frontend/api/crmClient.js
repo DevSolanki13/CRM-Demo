@@ -120,7 +120,7 @@ export async function fetchRecordsPage(resource, filters = {}, signal) {
 }
 
 export async function previewRecurringLeadImport(rows) {
-  const importRows = rows.map(({ rowNumber, ...row }) => row);
+  const importRows = rows.map(({ rowNumber: _rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/recurring-import/preview`, {
     method: 'POST',
     body: JSON.stringify({ rows: importRows }),
@@ -128,7 +128,7 @@ export async function previewRecurringLeadImport(rows) {
 }
 
 export async function importRecurringLeads(rows, schedule) {
-  const importRows = rows.map(({ rowNumber, ...row }) => row);
+  const importRows = rows.map(({ rowNumber: _rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/recurring-import/import`, {
     method: 'POST',
     body: JSON.stringify({ rows: importRows, schedule }),
@@ -136,7 +136,7 @@ export async function importRecurringLeads(rows, schedule) {
 }
 
 export async function previewNonRecurringLeadImport(rows) {
-  const importRows = rows.map(({ rowNumber, ...row }) => row);
+  const importRows = rows.map(({ rowNumber: _rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/non-recurring-import/preview`, {
     method: 'POST',
     body: JSON.stringify({ rows: importRows }),
@@ -144,7 +144,7 @@ export async function previewNonRecurringLeadImport(rows) {
 }
 
 export async function importNonRecurringLeads(rows) {
-  const importRows = rows.map(({ rowNumber, ...row }) => row);
+  const importRows = rows.map(({ rowNumber: _rowNumber, ...row }) => row);
   return (await apiFetch(`${BASE_URL}/leads/non-recurring-import/import`, {
     method: 'POST',
     body: JSON.stringify({ rows: importRows }),

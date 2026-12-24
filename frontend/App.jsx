@@ -57,10 +57,12 @@ import { clearRecordsCache } from './api/recordsCache.js';
 import { viewImports, prefetchView, whenIdle, warmDefaultPages } from './viewPrefetch.js';
 import { PageSkeleton } from './components/skeletons/PageSkeleton.jsx';
 import { Header } from './components/Header.jsx';
-import { LandingView } from './components/LandingView.jsx';
-import { LoginView, AcceptInvitationView } from './components/LoginView.jsx';
 import { ChangePasswordDialog } from './components/ChangePasswordDialog.jsx';
 import { Sidebar } from './components/Sidebar.jsx';
+const LandingView = lazy(() => import('./components/LandingView.jsx').then(module => ({ default: module.LandingView })));
+const LoginView = lazy(() => import('./components/LoginView.jsx').then(module => ({ default: module.LoginView })));
+const AcceptInvitationView = lazy(() => import('./components/LoginView.jsx').then(module => ({ default: module.AcceptInvitationView })));
+const DetailDrawer = lazy(() => import('./components/DetailDrawer.jsx').then(module => ({ default: module.DetailDrawer })));
 const DashboardView = lazy(() => viewImports.dashboard().then(module => ({ default: module.DashboardView })));
 const LeadsView = lazy(() => viewImports.leads().then(module => ({ default: module.LeadsView })));
 const LeadJourneyView = lazy(() => viewImports.journey().then(module => ({ default: module.LeadJourneyView })));
@@ -76,7 +78,6 @@ const ProfileView = lazy(() => viewImports.profile().then(module => ({ default: 
 const ImportExportModal = lazy(() => import('./components/ImportExportModal.jsx').then(module => ({ default: module.ImportExportModal })));
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { NotFoundView } from './components/NotFoundView.jsx';
-import { DetailDrawer } from './components/DetailDrawer.jsx';
 import { ConfirmDialog } from './components/ConfirmDialog.jsx';
 import { Toaster, toast } from 'sonner';
 import { 
@@ -411,11 +412,53 @@ export default function App() {
     toast.success('Password set. Sign in to continue.');
   };
 
-  if (inviteToken) return <AcceptInvitationView onAccept={handleAcceptInvitation} />;
+  if (inviteToken) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" />}>
+        <AcceptInvitationView onAccept={handleAcceptInvitation} />
+      </Suspense>
+    );
+  }
   if (authRequired) {
-    return location.pathname === '/login'
-      ? <LoginView onLogin={handleLogin} onRequestReset={requestPasswordReset} onBack={() => navigate('/', { viewTransition: true })} />
-      : <LandingView onSignIn={() => navigate('/login', { viewTransition: true })} />;
+    if (location.pathname === '/login') {
+      return (
+        <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" />}>
+          <LoginView onLogin={handleLogin} onRequestReset={requestPasswordReset} onBack={() => navigate('/', { viewTransition: true })} />
+        </Suspense>
+      );
+    }
+    if (location.pathname !== '/') {
+      return (
+        <main className="min-h-screen flex items-center justify-center bg-[var(--canvas)] p-6 text-center text-[var(--ink)]">
+          <div className="max-w-md space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8">
+            <div className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">404 · Page not found</div>
+            <h1 className="font-display text-2xl font-bold tracking-[-0.02em]">We couldn&apos;t find that page.</h1>
+            <p className="text-sm text-[var(--ink-muted)]">Check the URL or head back to the home page.</p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate('/', { viewTransition: true })}
+                className="inline-flex min-h-[40px] items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] cursor-pointer"
+              >
+                Back to home
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/login', { viewTransition: true })}
+                className="inline-flex min-h-[40px] items-center rounded-full border border-[var(--border)] bg-[var(--canvas)] px-5 py-2 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-muted)] cursor-pointer"
+              >
+                Sign in
+              </button>
+            </div>
+          </div>
+        </main>
+      );
+    }
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[var(--canvas)]" />}>
+        <LandingView onSignIn={() => navigate('/login', { viewTransition: true })} />
+      </Suspense>
+    );
   }
   if (!loading && loadError) return <main className="p-8"><p role="alert">{loadError}</p><button onClick={() => window.location.reload()}>Retry</button></main>;
   if (loading || !state || !currentUser) {
@@ -781,14 +824,28 @@ export default function App() {
   };
 
   const handleUpdateTask = async (id, task) => {
+    if (isRecurringTask(id)) {
+      await handleOpenRecurringTask({ id });
+      return;
+    }
+    // Optimistically reflect task updates in UI; roll back on failure
+    const previousTask = state?.tasks?.find(t => t.id === id) || null;
+    if (previousTask) {
+      setState(prev => prev ? {
+        ...prev,
+        tasks: prev.tasks.map(t => (t.id === id ? { ...t, ...task } : t)),
+      } : prev);
+    }
     try {
-      if (isRecurringTask(id)) {
-        await handleOpenRecurringTask({ id });
-        return;
-      }
       await updateTask(id, task);
       await reloadState('tasks');
     } catch (err) {
+      if (previousTask) {
+        setState(prev => prev ? {
+          ...prev,
+          tasks: prev.tasks.map(t => (t.id === id ? previousTask : t)),
+        } : prev);
+      }
       if (err.status === 404) {
         try { await reloadState('tasks'); }
         catch { setRevision(value => value + 1); }
@@ -1339,7 +1396,9 @@ export default function App() {
         </div>
 
         {/* 360° Slide-Over Detail Drawer */}
-        <DetailDrawer
+        {drawerState.isOpen && (
+          <Suspense fallback={null}>
+            <DetailDrawer
           isOpen={drawerState.isOpen}
           onClose={handleCloseDrawer}
           deal={drawerState.type === 'deal' ? (state.deals.find(d => d.id === drawerState.item?.id) || drawerState.item) : null}
@@ -1365,6 +1424,8 @@ export default function App() {
           onCloseLostDeal={handleCloseLostDeal}
           onCreateRebuyDeal={handleCreateRebuyDeal}
         />
+          </Suspense>
+        )}
 
         {/* Sign-out Confirmation Popover */}
         <ConfirmDialog

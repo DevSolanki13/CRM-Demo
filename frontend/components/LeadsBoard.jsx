@@ -146,7 +146,7 @@ export function LeadsBoard({
                     </div>
                     <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
                       <div className="flex min-w-0 items-center gap-2" title={ownerName}>
-                        {owner?.avatarUrl ? <img src={owner.avatarUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                        {owner?.avatarUrl ? <img src={owner.avatarUrl} alt="" loading="lazy" decoding="async" className="h-7 w-7 shrink-0 rounded-full object-cover" />
                           : <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-[10px] font-bold text-white">{initials(ownerName)}</span>}
                         <span className="truncate text-[11px] font-medium text-[var(--ink-muted)]">{ownerName}</span>
                       </div>

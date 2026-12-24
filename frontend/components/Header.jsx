@@ -156,6 +156,7 @@ function NotificationMenu({ onNavigate }) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      if (document.hidden) return;
       try {
         const rows = await fetchNotifications();
         if (!cancelled) {
@@ -175,10 +176,14 @@ function NotificationMenu({ onNavigate }) {
   const openNotification = async (event, notification) => {
     event.currentTarget.closest('details')?.removeAttribute('open');
     if (!notification.readAt) {
+      const prevReadAt = notification.readAt;
+      const optimisticReadAt = new Date().toISOString();
+      setError('');
+      setNotifications(rows => rows.map(row => row.id === notification.id ? { ...row, readAt: optimisticReadAt } : row));
       try {
         await markNotificationRead(notification.id);
-        setNotifications(rows => rows.map(row => row.id === notification.id ? { ...row, readAt: new Date().toISOString() } : row));
       } catch (requestError) {
+        setNotifications(rows => rows.map(row => row.id === notification.id ? { ...row, readAt: prevReadAt } : row));
         setError(requestError.message || 'Could not mark notification as read.');
       }
     }
