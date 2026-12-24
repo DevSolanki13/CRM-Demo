@@ -99,6 +99,7 @@ model Company {
   deals     Deal[]
 
   @@index([ownerId])
+  @@index([createdAt])
 }
 
 // 5. Contacts
@@ -120,6 +121,7 @@ model Contact {
 
   @@index([ownerId])
   @@index([companyId])
+  @@index([createdAt])
 }
 
 // 6. Leads
@@ -168,6 +170,8 @@ model Lead {
   @@index([ownerId, id])
   @@index([isRecurring, nextRecurrenceDate])
   @@index([archivedAt])
+  @@index([archivedAt, createdAt])
+  @@index([archivedAt, isRecurring, ownerId])
 }
 
 model LeadRecurrenceCycle {
@@ -332,6 +336,8 @@ model Deal {
   @@index([contactId])
   @@index([companyId])
   @@index([parentDealId])
+  @@index([ownerId, status, lastActivityDate])
+  @@index([status, actualCloseDate])
 }
 
 // 8. Follow-up Tasks & Manager Approval Ledgers
@@ -364,6 +370,8 @@ model Task {
   @@index([stageGateCheckId])
   @@index([ownerId, id])
   @@index([linkedType, linkedId, id])
+  @@index([ownerId, status, dueDate])
+  @@index([status, dueDate])
 }
 
 // 9. Notes
@@ -378,6 +386,7 @@ model Note {
   createdAt  String?
 
   @@index([linkedType, linkedId])
+  @@index([linkedType, linkedId, timestamp])
 }
 
 // 10. Activity Timeline Logs
