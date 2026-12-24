@@ -1,9 +1,10 @@
 import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useUrlRecordsPage } from '../hooks/useUrlRecordsPage.js';
 import { useUrlParamState } from '../hooks/useUrlParamState.js';
+import { useFlipRows } from '../hooks/useFlipRows.js';
 import { RecordPagination } from './RecordPagination.jsx';
 import { useSlidingIndicator } from './SlidingTabs.jsx';
-import React, { useState, useMemo, useLayoutEffect, useRef } from 'react';
+import React, { useState, useMemo, useLayoutEffect, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Users,
@@ -227,15 +228,142 @@ export const LeadsView = ({
   const deals = [...leads.map(lead => lead.primaryDeal).filter(Boolean), ...contextualDeals];
   const filteredLeads = leads;
 
+  // Smooth exit, FLIP row-glide & 5-second Undo state for deletes
+  const [exitingLeadIds, setExitingLeadIds] = useState(() => new Set());
+  const [pendingDeleteIds, setPendingDeleteIds] = useState(() => new Set());
+  const pendingDeleteBatchesRef = useRef(new Map());
+  const onDeleteLeadRef = useRef(onDeleteLead);
+  onDeleteLeadRef.current = onDeleteLead;
+
+  const visibleLeads = useMemo(
+    () => (pendingDeleteIds.size === 0 ? filteredLeads : filteredLeads.filter(l => !pendingDeleteIds.has(l.id))),
+    [filteredLeads, pendingDeleteIds]
+  );
+  const orderedLeadIds = useMemo(() => visibleLeads.map(l => l.id), [visibleLeads]);
+  const getLeadRowRef = useFlipRows(orderedLeadIds);
+
+  const commitLeadDeletion = useCallback(async (ids) => {
+    try {
+      for (const id of ids) {
+        await onDeleteLeadRef.current?.(id);
+      }
+    } catch (error) {
+      setPendingDeleteIds(prev => {
+        const next = new Set(prev);
+        ids.forEach(id => next.delete(id));
+        return next;
+      });
+      toast.error(error?.message || 'Could not archive the selected leads. Try again.');
+    }
+  }, []);
+
+  useEffect(() => () => {
+    for (const batch of pendingDeleteBatchesRef.current.values()) {
+      clearTimeout(batch.exitTimer);
+      clearTimeout(batch.commitTimer);
+      void commitLeadDeletion(batch.ids);
+    }
+    pendingDeleteBatchesRef.current.clear();
+  }, [commitLeadDeletion]);
+
+  const scheduleAnimatedDelete = useCallback((idsToDelete) => {
+    const ids = [...new Set(idsToDelete)].filter(Boolean);
+    if (ids.length === 0) return;
+
+    const batchId = `${Date.now()}-${Math.random()}`;
+    setSelectedLeadIds(prev => prev.filter(id => !ids.includes(id)));
+    setExitingLeadIds(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => next.add(id));
+      return next;
+    });
+
+    const exitTimer = setTimeout(() => {
+      setExitingLeadIds(prev => {
+        const next = new Set(prev);
+        ids.forEach(id => next.delete(id));
+        return next;
+      });
+      setPendingDeleteIds(prev => {
+        const next = new Set(prev);
+        ids.forEach(id => next.add(id));
+        return next;
+      });
+    }, 190);
+
+    const commitTimer = setTimeout(() => {
+      pendingDeleteBatchesRef.current.delete(batchId);
+      void commitLeadDeletion(ids);
+    }, 5200);
+
+    pendingDeleteBatchesRef.current.set(batchId, { ids, exitTimer, commitTimer });
+
+    const count = ids.length;
+    toast(`${count} ${count === 1 ? 'lead' : 'leads'} removed`, {
+      duration: 5000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          const batch = pendingDeleteBatchesRef.current.get(batchId);
+          if (!batch) return;
+          clearTimeout(batch.exitTimer);
+          clearTimeout(batch.commitTimer);
+          pendingDeleteBatchesRef.current.delete(batchId);
+          setExitingLeadIds(prev => {
+            const next = new Set(prev);
+            ids.forEach(id => next.delete(id));
+            return next;
+          });
+          setPendingDeleteIds(prev => {
+            const next = new Set(prev);
+            ids.forEach(id => next.delete(id));
+            return next;
+          });
+        },
+      },
+    });
+  }, [commitLeadDeletion]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (searchQuery.trim()) {
+      chips.push({ key: 'search', label: `Search: "${searchQuery.trim()}"`, clear: () => setSearchQuery('') });
+    }
+    if (selectedSource !== 'All') {
+      chips.push({ key: 'source', label: `Source: ${selectedSource}`, clear: () => setSelectedSource('All') });
+    }
+    if (selectedOwner !== 'All') {
+      const ownerLabel = users.find(u => u.id === selectedOwner)?.name || selectedOwner;
+      chips.push({ key: 'owner', label: `Owner: ${ownerLabel}`, clear: () => setSelectedOwner('All') });
+    }
+    if (selectedStage !== 'All') {
+      const stageLabel = stages.find(s => s.id === selectedStage)?.name || selectedStage;
+      chips.push({ key: 'stage', label: `Stage: ${stageLabel}`, clear: () => setSelectedStage('All') });
+    }
+    if (quickLeadFilter !== 'All') {
+      const quickLabels = { Outbound: 'Outbound leads', Inbound: 'Inbound inquiries', New: 'New, not contacted' };
+      chips.push({ key: 'quick', label: quickLabels[quickLeadFilter] || quickLeadFilter, clear: () => setQuickLeadFilter('All') });
+    }
+    return chips;
+  }, [searchQuery, selectedSource, selectedOwner, selectedStage, quickLeadFilter, users, stages, setSearchQuery, setSelectedSource, setSelectedOwner, setSelectedStage, setQuickLeadFilter]);
+
+  const clearAllFilters = useCallback(() => {
+    setSearchQuery('');
+    setSelectedSource('All');
+    setSelectedOwner('All');
+    setSelectedStage('All');
+    setQuickLeadFilter('All');
+  }, [setSearchQuery, setSelectedSource, setSelectedOwner, setSelectedStage, setQuickLeadFilter]);
+
   React.useEffect(() => {
     if (quickLeadFilter === 'MyLeads') setQuickLeadFilter('All');
   }, [quickLeadFilter, setQuickLeadFilter]);
 
   const handleToggleSelectAll = () => {
-    if (selectedLeadIds.length === filteredLeads.length && filteredLeads.length > 0) {
+    if (selectedLeadIds.length === visibleLeads.length && visibleLeads.length > 0) {
       setSelectedLeadIds([]);
     } else {
-      setSelectedLeadIds(filteredLeads.map(l => l.id));
+      setSelectedLeadIds(visibleLeads.map(l => l.id));
     }
   };
 
@@ -250,21 +378,15 @@ export const LeadsView = ({
 
   const handleBulkDelete = () => {
     if (selectedLeadIds.length === 0) return;
-    const count = selectedLeadIds.length;
+    const idsToDelete = [...selectedLeadIds];
+    const count = idsToDelete.length;
     setConfirmState({
       title: `Delete ${count} selected ${count === 1 ? 'lead' : 'leads'}?`,
-      description: 'Selected leads will be removed from your active list.',
+      description: 'Selected leads will be removed from your active list. You can undo within 5 seconds.',
       confirmLabel: 'Delete',
       tone: 'danger',
-      onConfirm: async () => {
-        try {
-          for (const id of selectedLeadIds) {
-            await onDeleteLead(id);
-          }
-          setSelectedLeadIds([]);
-        } catch (error) {
-          toast.error(error?.message || 'Could not archive the selected leads. Try again.');
-        }
+      onConfirm: () => {
+        scheduleAnimatedDelete(idsToDelete);
       },
     });
   };
@@ -633,7 +755,7 @@ export const LeadsView = ({
           {leadSection === 'regular' && selectedLeadIds.length > 0 && (
             <button
               onClick={handleBulkDelete}
-              className="px-4 py-2 bg-[#B5423A] hover:bg-[#96342E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
+              className="crm-chip-enter px-4 py-2 bg-[#B5423A] hover:bg-[#96342E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               <span>Delete Selected ({selectedLeadIds.length})</span>
@@ -758,7 +880,35 @@ export const LeadsView = ({
           </div>
 
           <div key={leadsView} style={{ '--dir': leadsView === 'board' ? 1 : -1 }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
-          {leadsView === 'board' && <LeadsBoard leads={filteredLeads} stages={stages} deals={deals} users={users}
+          {activeFilterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] py-2" aria-label="Active filters">
+              {activeFilterChips.map(chip => (
+                <span
+                  key={chip.key}
+                  className="crm-chip-enter inline-flex items-center gap-1.5 rounded-full border border-[var(--primary-border)] bg-[var(--primary-subtle)] pl-2.5 pr-1.5 py-0.5 text-[11px] font-semibold text-[var(--primary)]"
+                >
+                  <span>{chip.label}</span>
+                  <button
+                    type="button"
+                    onClick={chip.clear}
+                    aria-label={`Remove ${chip.label} filter`}
+                    className="inline-flex h-4 w-4 items-center justify-center rounded-full hover:bg-[var(--primary)]/15 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="crm-chip-enter ml-1 px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] underline-offset-2 hover:underline cursor-pointer"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {leadsView === 'board' && <LeadsBoard leads={visibleLeads} stages={stages} deals={deals} users={users}
             currentUser={currentUser} onOpenLeadJourney={onOpenLeadJourney} onOpenDrawer={onOpenDrawer}
             onTransitionDealStage={onTransitionDealStage} onSubmitStageGateCheck={onSubmitStageGateCheck}
             onApproveStageGateCheck={onApproveStageGateCheck} onRejectStageGateCheck={onRejectStageGateCheck} />}
@@ -766,12 +916,12 @@ export const LeadsView = ({
           {leadsView === 'list' && <>
           {/* Responsive Mobile Cards View (< md) */}
           <div className="space-y-3 md:hidden">
-            {filteredLeads.length === 0 ? (
+            {visibleLeads.length === 0 ? (
               <div className="bg-transparent p-6 text-center text-xs text-[var(--ink-muted)]">
                 No leads found matching criteria.
               </div>
             ) : (
-              filteredLeads.map(lead => {
+              visibleLeads.map(lead => {
                 const isSelected = selectedLeadIds.includes(lead.id);
                 const leadDeal = deals.find(d => d.leadId === lead.id && !d.isRebuy) || deals.find(d => d.leadId === lead.id);
                 const currentStageName = leadDeal ? leadDeal.stageName : 'New Lead';
@@ -872,7 +1022,7 @@ export const LeadsView = ({
           </div>
 
           {/* Desktop Leads Table (>= md) */}
-          {filteredLeads.length === 0 ? (
+          {visibleLeads.length === 0 ? (
             <div className="hidden md:flex items-center justify-center px-4 py-12 text-center text-[var(--ink-muted)] bg-transparent">
               <div className="max-w-xs mx-auto space-y-2.5">
                 <div className="w-10 h-10 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center mx-auto border border-[var(--primary-border)]">
@@ -899,7 +1049,7 @@ export const LeadsView = ({
                     <th scope="col" className="crm-excel-check">
                       <input
                         type="checkbox"
-                        checked={filteredLeads.length > 0 && selectedLeadIds.length === filteredLeads.length}
+                        checked={visibleLeads.length > 0 && selectedLeadIds.length === visibleLeads.length}
                         onChange={handleToggleSelectAll}
                         aria-label="Select all leads"
                         className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary-700)] focus:ring-0 cursor-pointer"
@@ -915,23 +1065,25 @@ export const LeadsView = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredLeads.map((lead, idx) => {
+                  {visibleLeads.map((lead, idx) => {
                       const isSelected = selectedLeadIds.includes(lead.id);
+                      const isExiting = exitingLeadIds.has(lead.id);
                       const leadDeal = deals.find(d => d.leadId === lead.id && !d.isRebuy) || deals.find(d => d.leadId === lead.id);
                       const currentStageName = leadDeal ? leadDeal.stageName : lead.isRecurring ? 'Buy Again (Renewal)' : 'New Lead';
                       const currentStageObj = stages.find(s => s.id === leadDeal?.stageId) || (lead.isRecurring ? stages.find(s => s.category === 'Buy Again' || s.name === 'Buy Again (Renewal)' || s.id === 'stg-7') : null);
-                      const rowNum = ((page.page || 1) - 1) * (page.limit || filteredLeads.length) + idx + 1;
+                      const rowNum = ((page.page || 1) - 1) * (page.limit || visibleLeads.length) + idx + 1;
 
                       return (
                         <tr
                           key={lead.id}
+                          ref={getLeadRowRef(lead.id)}
                           onClick={(e) => {
                             if (e.target.closest('button') || e.target.closest('input') || e.target.closest('a')) return;
                             if (onOpenLeadJourney) onOpenLeadJourney(lead);
                             else if (onOpenDrawer) onOpenDrawer('lead', lead);
                             else handleOpenEditModal(lead);
                           }}
-                          className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}
+                          className={`cursor-pointer ${isSelected ? 'is-selected' : ''} ${isExiting ? 'crm-row-exiting' : ''}`}
                         >
                           <td className="crm-excel-num">{rowNum}</td>
 
@@ -1050,7 +1202,7 @@ export const LeadsView = ({
           )}
           </>}
           </div>
-          <div className={filteredLeads.length > 0 && leadsView === 'list' ? 'crm-excel-footer' : 'shrink-0 px-3'}>
+          <div className={visibleLeads.length > 0 && leadsView === 'list' ? 'crm-excel-footer' : 'shrink-0 px-3'}>
             <RecordPagination page={page} label="leads" />
           </div>
         </section>)}
