@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { BrandLogo } from './BrandLogo.jsx';
 import { PasswordChecklist } from './PasswordChecklist.jsx';
+import loginDay from '../assets/login-day.webp';
+import loginNight from '../assets/login-night.webp';
 import { PASSWORD_MIN_LENGTH, PASSWORD_POLICY_MESSAGE, isValidPassword } from '../../shared/passwordPolicy.js';
-import { toggleThemeWithTransition } from '../utils/themeTransition.js';
-
-const ACCESS_TIERS = [
-  ['Admin', 'Full workspace configuration, team targets, and audit logs'],
-  ['Coordinator', 'Team Pulse conversion, rep pacing, and stage approvals'],
-  ['Sales Rep', 'Personal My Desk follow-ups, deals, and rebuy cycles'],
-];
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'light';
@@ -22,6 +17,107 @@ function getInitialTheme() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+const SURFACE_TRANSITION =
+  'transition-[background-color,border-color,color] duration-[900ms] ease-in-out motion-reduce:transition-none';
+
+function BrandMark({ isDark, onClick, className = '', overlay = false }) {
+  const iconTone = overlay
+    ? isDark
+      ? 'bg-[#F6F4EE] border-white/20 text-[#111417]'
+      : 'bg-[#111417] border-black/10 text-white'
+    : isDark
+      ? 'bg-[#F6F4EE] border-white/20 text-[#111417]'
+      : 'bg-[#111417] border-black/10 text-white';
+
+  const textTone = overlay
+    ? isDark
+      ? 'text-[#F6F4EE]'
+      : 'text-[#111417]'
+    : 'text-[var(--ink)]';
+
+  const content = (
+    <>
+      <span
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border shrink-0 ${iconTone} ${SURFACE_TRANSITION}`}
+      >
+        <BrandLogo size={17} />
+      </span>
+      <span className={`font-display text-[16px] font-bold tracking-[-0.02em] ${textTone} ${SURFACE_TRANSITION}`}>
+        ClientDesk
+      </span>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label="ClientDesk — back to home"
+        className={`inline-flex items-center gap-2.5 rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--primary-light)] ${className}`}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={`inline-flex items-center gap-2.5 ${className}`}>{content}</div>;
+}
+
+function DeskScenePanel({ isDark, onBack }) {
+  return (
+    <div className="login-scene-enter hidden lg:block absolute inset-0 w-full overflow-hidden bg-[#131C22]">
+      {/* Pure full-viewport 16:9 stacked day/night pair — zero CSS overlays, zero blur, zero blank gap */}
+      <div className="login-scene">
+        <img
+          src={loginDay}
+          alt="Person working at a desk beside a sunlit window"
+          loading="eager"
+          decoding="async"
+          style={{ objectPosition: 'left center' }}
+        />
+        <img
+          src={loginNight}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          decoding="async"
+          className="login-scene-night"
+          style={{ objectPosition: 'left center' }}
+        />
+      </div>
+
+      {/* Top-left brand mark anchored cleanly over the desk scene */}
+      <div className="relative z-10 p-7 xl:p-8">
+        <BrandMark isDark={isDark} onClick={onBack} overlay />
+      </div>
+    </div>
+  );
+}
+
+function ThemeToggleButton({ isDark, onToggle }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? 'Light mode (turn lamp off)' : 'Dark mode (turn lamp on)'}
+      className={`relative inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)] ${SURFACE_TRANSITION}`}
+    >
+      <Sun
+        size={15}
+        aria-hidden="true"
+        className={`absolute transition-[opacity,transform] duration-[520ms] ease-in-out motion-reduce:transition-none ${isDark ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-90 scale-75'}`}
+      />
+      <Moon
+        size={15}
+        aria-hidden="true"
+        className={`absolute transition-[opacity,transform] duration-[520ms] ease-in-out motion-reduce:transition-none ${isDark ? 'opacity-0 rotate-90 scale-75' : 'opacity-100 rotate-0 scale-100'}`}
+      />
+    </button>
+  );
+}
+
 export function LoginView({ onLogin, onRequestReset, onBack }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,24 +128,24 @@ export function LoginView({ onLogin, onRequestReset, onBack }) {
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
 
+  const isDark = theme === 'dark';
+
   useEffect(() => {
-    if (theme === 'dark') {
+    if (isDark) {
       document.documentElement.dataset.theme = 'dark';
     } else {
       delete document.documentElement.dataset.theme;
     }
-  }, [theme]);
+  }, [isDark]);
 
-  const toggleTheme = (event) => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    toggleThemeWithTransition(event, next, (nextTheme) => {
-      setTheme(nextTheme);
-      try {
-        localStorage.setItem('crm.theme', nextTheme);
-      } catch {
-        // Ignore storage errors
-      }
-    });
+  const toggleTheme = () => {
+    const next = isDark ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('crm.theme', next);
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   async function submit(event) {
@@ -62,142 +158,106 @@ export function LoginView({ onLogin, onRequestReset, onBack }) {
     try {
       if (mode === 'forgot') {
         const result = await onRequestReset?.(trimmedEmail);
-        setNotice(result?.message || 'If an active account matches that email, a reset link has been prepared.');
+        setNotice(result?.message || 'If an active account matches that email, contact your workspace Admin to reset your password.');
       } else {
         if (!password) return;
         await onLogin(trimmedEmail, password);
       }
     } catch (err) {
       if (mode === 'login') setPassword('');
-      setError(err.message || (mode === 'forgot' ? 'Could not request a reset link.' : 'Unable to sign in. Try again.'));
+      setError(err.message || (mode === 'forgot' ? 'Could not submit request.' : 'Unable to sign in. Try again.'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main
-      style={{ viewTransitionName: 'app-screen' }}
-      className="crm-screen-enter h-full overflow-y-auto flex justify-center bg-[var(--canvas)] p-6"
-    >
-      <div className="my-auto w-full max-w-4xl space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          {onBack ? (
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-[color,transform] duration-[140ms] ease-[var(--ease-out)] cursor-pointer"
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              Back to home
-            </button>
-          ) : (
-            <span />
-          )}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] transition-[color,transform] duration-[140ms] ease-[var(--ease-out)] cursor-pointer"
-          >
-            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          </button>
-        </div>
+    <main className="relative flex min-h-[100svh] w-full overflow-hidden bg-[var(--canvas)] text-[var(--ink)]">
+      {/* Left desk photo running underneath the rounded edge of the login sheet */}
+      <DeskScenePanel isDark={isDark} onBack={onBack} />
 
-        <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
-          {/* Left Context Panel */}
-          <div className="flex flex-col justify-between bg-[var(--primary-900)] p-8 text-white lg:col-span-5">
-            <div>
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white shrink-0">
-                  <BrandLogo size={22} />
-                </span>
-                <span className="font-display text-lg font-bold tracking-[-0.02em]">ClientDesk</span>
-              </div>
-              <p className="mt-6 font-display text-xl font-semibold leading-snug text-white">
-                Role-scoped access for your sales organization.
-              </p>
-              <p className="mt-2 text-xs leading-relaxed text-[var(--primary-200)]">
-                Sign in with the credentials issued by your administrator to load your workspace view.
-              </p>
-            </div>
-
-            <div className="mt-8 space-y-3 border-t border-white/15 pt-6">
-              {ACCESS_TIERS.map(([role, summary]) => (
-                <div key={role} className="text-xs">
-                  <div className="font-semibold text-white">{role}</div>
-                  <div className="text-[var(--primary-200)]">{summary}</div>
-                </div>
-              ))}
-            </div>
+      {/* Overlapping right login sheet — rounded left corners only, no nested card box */}
+      <section
+        className={`login-sheet login-sheet-enter relative z-10 ml-auto flex min-h-[100svh] w-full lg:w-[46%] xl:w-[44%] flex-col overflow-hidden bg-[var(--surface)] lg:rounded-l-[28px] lg:border-l border-[var(--border)] px-6 py-6 sm:px-10 lg:px-12 xl:px-16 ${SURFACE_TRANSITION}`}
+      >
+        <div aria-hidden="true" className="login-sheet-dots pointer-events-none absolute inset-0" />
+        <header className="relative z-10 flex items-center justify-between">
+          <div className="lg:hidden">
+            <BrandMark isDark={isDark} onClick={onBack} />
           </div>
+          <span className="hidden lg:block" />
+          <ThemeToggleButton isDark={isDark} onToggle={toggleTheme} />
+        </header>
 
-          {/* Right Form Panel */}
-          <form onSubmit={submit} className="p-8 sm:p-10 space-y-5 lg:col-span-7 flex flex-col justify-center">
+        <div className="relative z-10 flex flex-1 items-center justify-center py-10">
+          <form onSubmit={submit} className="w-full max-w-[360px] space-y-6">
             <div>
-              <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--ink)]">
-                {mode === 'forgot' ? 'Reset your password' : 'Sign in to ClientDesk'}
+              <h1 className={`font-display text-[26px] font-bold tracking-[-0.025em] leading-tight text-[var(--ink)] ${SURFACE_TRANSITION}`}>
+                {mode === 'forgot' ? 'Password help' : 'Sign in to ClientDesk'}
               </h1>
-              <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+              <p className={`mt-1.5 text-[13.5px] leading-relaxed text-[var(--ink-muted)] ${SURFACE_TRANSITION}`}>
                 {mode === 'forgot'
-                  ? 'Enter your work email to request a one-time reset link.'
-                  : 'Enter your work email and password to continue.'}
+                  ? 'Enter your work email and contact your Admin to reset access.'
+                  : 'Pipeline, follow-ups, and renewals for your team.'}
               </p>
             </div>
 
-            <label className="block text-xs font-semibold text-[var(--ink)]">
-              Email
-              <input
-                autoComplete="username"
-                type="email"
-                required
-                placeholder="name@company.com"
-                value={email}
-                onChange={event => setEmail(event.target.value)}
-                className="mt-1.5 w-full min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-              />
-            </label>
-
-            {mode === 'login' && (
+            <div className="space-y-4">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="login-password" className="block text-xs font-semibold text-[var(--ink)]">
-                    Password
-                  </label>
-                  {onRequestReset && (
+                <label htmlFor="login-email" className={`block text-[12px] font-semibold text-[var(--ink)] ${SURFACE_TRANSITION}`}>
+                  Work email
+                </label>
+                <input
+                  id="login-email"
+                  autoComplete="username"
+                  type="email"
+                  required
+                  placeholder="you@company.com"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  className={`mt-1.5 w-full h-[42px] rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15 ${SURFACE_TRANSITION}`}
+                />
+              </div>
+
+              {mode === 'login' && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="login-password" className={`block text-[12px] font-semibold text-[var(--ink)] ${SURFACE_TRANSITION}`}>
+                      Password
+                    </label>
+                    {onRequestReset && (
+                      <button
+                        type="button"
+                        onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}
+                        className={`text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--primary-ink,var(--primary))] cursor-pointer ${SURFACE_TRANSITION}`}
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="login-password"
+                      autoComplete="current-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={event => setPassword(event.target.value)}
+                      className={`w-full h-[42px] rounded-lg border border-[var(--border)] bg-[var(--canvas)] pl-3.5 pr-11 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15 ${SURFACE_TRANSITION}`}
+                    />
                     <button
                       type="button"
-                      onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}
-                      className="text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+                      onClick={() => setShowPassword(v => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className={`absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer ${SURFACE_TRANSITION}`}
                     >
-                      Forgot password?
+                      {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                     </button>
-                  )}
+                  </div>
                 </div>
-                <div className="relative mt-1.5">
-                  <input
-                    id="login-password"
-                    autoComplete="current-password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    maxLength={128}
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={event => setPassword(event.target.value)}
-                    className="w-full min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--surface)] pl-3.5 pr-11 py-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(value => !value)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-                  </button>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {error && (
               <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]">
@@ -211,32 +271,35 @@ export function LoginView({ onLogin, onRequestReset, onBack }) {
               </p>
             )}
 
-            <button
-              disabled={busy}
-              className="w-full min-h-[44px] rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60 transition-[color,background-color,transform] duration-[140ms] ease-[var(--ease-out)] cursor-pointer"
-            >
-              {busy
-                ? (mode === 'forgot' ? 'Sending request…' : 'Signing in…')
-                : (mode === 'forgot' ? 'Request reset link' : 'Sign in')}
-            </button>
-
-            {mode === 'forgot' ? (
+            <div className="space-y-3 pt-1">
               <button
-                type="button"
-                onClick={() => { setMode('login'); setError(''); setNotice(''); }}
-                className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                disabled={busy}
+                className={`w-full h-[42px] rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-5 text-sm font-semibold text-white disabled:opacity-60 active:scale-[0.985] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)] ${SURFACE_TRANSITION}`}
               >
-                Back to sign in
+                {busy
+                  ? (mode === 'forgot' ? 'Submitting…' : 'Signing in…')
+                  : (mode === 'forgot' ? 'Send request' : 'Sign in')}
               </button>
-            ) : (
-              <p className="flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] pt-1">
-                <Lock size={12} aria-hidden="true" />
-                Protected by session cookies.
-              </p>
-            )}
+
+              {mode === 'forgot' && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setError(''); setNotice(''); }}
+                  className={`w-full py-1 text-center text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer ${SURFACE_TRANSITION}`}
+                >
+                  Back to sign in
+                </button>
+              )}
+            </div>
           </form>
         </div>
-      </div>
+
+        <footer className="relative z-10 text-center lg:text-left">
+          <p className={`text-[12px] text-[var(--ink-muted)] ${SURFACE_TRANSITION}`}>
+            Need access or a reset? Contact your workspace Admin.
+          </p>
+        </footer>
+      </section>
     </main>
   );
 }
@@ -246,6 +309,27 @@ export function AcceptInvitationView({ onAccept }) {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  const isDark = theme === 'dark';
+
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.dataset.theme = 'dark';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+  }, [isDark]);
+
+  const toggleTheme = () => {
+    const next = isDark ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('crm.theme', next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   async function submit(event) {
     event.preventDefault();
@@ -259,25 +343,84 @@ export function AcceptInvitationView({ onAccept }) {
   }
 
   return (
-    <main
-      style={{ viewTransitionName: 'app-screen' }}
-      className="crm-screen-enter h-full overflow-y-auto flex justify-center bg-[var(--canvas)] p-6"
-    >
-      <form onSubmit={submit} className="my-auto w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-5">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--ink)]">Set your password</h1>
-          <p className="mt-2 text-xs text-[var(--ink-muted)]">Use this one-time link to activate or recover your account.</p>
+    <main className="relative flex min-h-[100svh] w-full overflow-hidden bg-[var(--canvas)] text-[var(--ink)]">
+      <DeskScenePanel isDark={isDark} />
+
+      <section
+        className={`login-sheet login-sheet-enter relative z-10 ml-auto flex min-h-[100svh] w-full lg:w-[46%] xl:w-[44%] flex-col overflow-hidden bg-[var(--surface)] lg:rounded-l-[28px] lg:border-l border-[var(--border)] px-6 py-6 sm:px-10 lg:px-12 xl:px-16 ${SURFACE_TRANSITION}`}
+      >
+        <div aria-hidden="true" className="login-sheet-dots pointer-events-none absolute inset-0" />
+        <header className="relative z-10 flex items-center justify-between">
+          <div className="lg:hidden">
+            <BrandMark isDark={isDark} />
+          </div>
+          <span className="hidden lg:block" />
+          <ThemeToggleButton isDark={isDark} onToggle={toggleTheme} />
+        </header>
+
+        <div className="relative z-10 flex flex-1 items-center justify-center py-10">
+          <form onSubmit={submit} className="w-full max-w-[360px] space-y-6">
+            <div>
+              <h1 className={`font-display text-[26px] font-bold tracking-[-0.025em] leading-tight text-[var(--ink)] ${SURFACE_TRANSITION}`}>
+                Set your password
+              </h1>
+              <p className={`mt-1.5 text-[13.5px] leading-relaxed text-[var(--ink-muted)] ${SURFACE_TRANSITION}`}>
+                Use this one-time link to activate or recover your account.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <label className="block text-[12px] font-semibold text-[var(--ink)]">
+                New password
+                <input
+                  autoComplete="new-password"
+                  type="password"
+                  required
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={128}
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  className={`mt-1.5 w-full h-[42px] rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-3.5 text-sm font-normal text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15 ${SURFACE_TRANSITION}`}
+                />
+                <PasswordChecklist password={password} />
+              </label>
+
+              <label className="block text-[12px] font-semibold text-[var(--ink)]">
+                Confirm password
+                <input
+                  autoComplete="new-password"
+                  type="password"
+                  required
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={128}
+                  value={confirm}
+                  onChange={event => setConfirm(event.target.value)}
+                  className={`mt-1.5 w-full h-[42px] rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-3.5 text-sm font-normal text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15 ${SURFACE_TRANSITION}`}
+                />
+              </label>
+            </div>
+
+            {error && (
+              <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+
+            <button
+              disabled={busy}
+              className={`w-full h-[42px] rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-5 text-sm font-semibold text-white disabled:opacity-60 active:scale-[0.985] cursor-pointer ${SURFACE_TRANSITION}`}
+            >
+              {busy ? 'Saving…' : 'Set password'}
+            </button>
+          </form>
         </div>
-        <label className="block text-xs font-semibold text-[var(--ink)]">New password
-          <input autoComplete="new-password" type="password" required minLength={PASSWORD_MIN_LENGTH} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} className="mt-1.5 w-full min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-3 py-2.5 text-sm text-[var(--ink)]" />
-          <PasswordChecklist password={password} />
-        </label>
-        <label className="block text-xs font-semibold text-[var(--ink)]">Confirm password
-          <input autoComplete="new-password" type="password" required minLength={PASSWORD_MIN_LENGTH} maxLength={128} value={confirm} onChange={event => setConfirm(event.target.value)} className="mt-1.5 w-full min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--canvas)] px-3 py-2.5 text-sm text-[var(--ink)]" />
-        </label>
-        {error && <p role="alert" className="text-xs font-medium text-[var(--danger)]">{error}</p>}
-        <button disabled={busy} className="w-full min-h-[44px] rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] p-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving…' : 'Set password'}</button>
-      </form>
+
+        <footer className="relative z-10 text-center lg:text-left">
+          <p className={`text-[12px] text-[var(--ink-muted)] ${SURFACE_TRANSITION}`}>
+            Need a new link? Contact your workspace Admin.
+          </p>
+        </footer>
+      </section>
     </main>
   );
 }

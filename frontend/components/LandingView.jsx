@@ -13,6 +13,21 @@ import { FloatingIslandNav } from './landing/FloatingIslandNav.jsx';
 import { HeroInteractiveCanvas } from './landing/HeroInteractiveCanvas.jsx';
 import { MagneticButton } from './landing/MagneticButton.jsx';
 import { toggleThemeWithTransition } from '../utils/themeTransition.js';
+import loginDayUrl from '../assets/login-day.webp';
+import loginNightUrl from '../assets/login-night.webp';
+
+// Warm the LoginView chunk + matching day/night room images so clicking "Sign in" glides straight in with zero flash
+let loginPreloaded = false;
+function preloadLoginExperience() {
+  if (loginPreloaded || typeof window === 'undefined') return;
+  loginPreloaded = true;
+  void import('./LoginView.jsx');
+  for (const src of [loginDayUrl, loginNightUrl]) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+}
 
 const WORKFLOW_CARDS = [
   {
@@ -265,6 +280,17 @@ export function LandingView({ onSignIn }) {
       scroller.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
+  }, []);
+
+  // Quietly preload LoginView + room WebPs while user reads the landing page
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(preloadLoginExperience, { timeout: 1800 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(preloadLoginExperience, 900);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const toggleTheme = (event) => {
@@ -626,9 +652,10 @@ export function LandingView({ onSignIn }) {
           </div>
         </section>
 
-        {/* Closing CTA & Footer */}
-        <section className="bg-[#14171A] text-white">
-          <div className="mx-auto max-w-[1200px] px-5 sm:px-6 pt-16 pb-10 text-center">
+        {/* Closing CTA & Footer — harmonized with the login room's deep slate-blue twilight & warm lamp undertone */}
+        <section className="landing-cta-band relative overflow-hidden text-white">
+          <div aria-hidden="true" className="landing-cta-ambient pointer-events-none absolute inset-0" />
+          <div className="relative mx-auto max-w-[1200px] px-5 sm:px-6 pt-16 pb-10 text-center">
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-white">
               Ready to run your pipeline on proof?
             </h2>
@@ -639,6 +666,8 @@ export function LandingView({ onSignIn }) {
               <MagneticButton
                 type="button"
                 onClick={onSignIn}
+                onMouseEnter={preloadLoginExperience}
+                onFocus={preloadLoginExperience}
                 className="group inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#2D6F8A] hover:bg-[#3884A3] px-6 py-2 text-sm font-semibold text-white transition-[background-color,transform] duration-[140ms] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Sign in to workspace

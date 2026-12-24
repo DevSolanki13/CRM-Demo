@@ -48,13 +48,13 @@ export function FloatingIslandNav({
       <nav
         aria-label="Primary"
         data-testid="floating-island-nav"
-        className={`landing-nav-enter pointer-events-auto flex h-14 w-full max-w-[760px] items-center justify-between gap-3 rounded-full border px-3.5 backdrop-blur-lg transition-[background-color,border-color,box-shadow] duration-[220ms] ease-[var(--ease-out)] ${scrolled
+        className={`landing-nav-enter pointer-events-auto flex h-[60px] w-full max-w-[940px] items-center justify-between gap-6 rounded-full border px-5 backdrop-blur-lg transition-[background-color,border-color,box-shadow] duration-[220ms] ease-[var(--ease-out)] ${scrolled
           ? 'border-[var(--border)] bg-[var(--surface)]/98 elevation-2'
           : 'border-[var(--border)]/80 bg-[var(--surface)]/90 elevation-1'
           }`}
       >
         {/* Logo + wordmark */}
-        <a href="#top" className="flex items-center gap-2 pl-1 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]">
+        <a href="#top" className="flex items-center gap-2.5 pl-0.5 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] border border-white/15 text-white">
             <BrandLogo size={17} />
           </span>
@@ -66,7 +66,7 @@ export function FloatingIslandNav({
         {/* Desktop links with sliding pill indicator */}
         <div
           ref={navLinksRef}
-          className="hidden min-[820px]:flex relative items-center gap-1 text-sm font-medium px-1"
+          className="hidden min-[820px]:flex relative items-center gap-2 text-sm font-medium px-1"
         >
           {navIndicator.ready && activeSection && (
             <span
@@ -85,7 +85,7 @@ export function FloatingIslandNav({
                 key={link.id}
                 href={`#${link.id}`}
                 aria-current={active ? 'true' : undefined}
-                className={`relative z-10 rounded-full px-3 py-1.5 transition-colors duration-[140ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)] ${
+                className={`relative z-10 rounded-full px-4 py-1.5 transition-colors duration-[140ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)] ${
                   active
                     ? 'is-active font-semibold text-[var(--primary-ink)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -98,7 +98,7 @@ export function FloatingIslandNav({
         </div>
 
         {/* Right controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onToggleTheme}
@@ -113,7 +113,7 @@ export function FloatingIslandNav({
             type="button"
             onClick={onSignIn}
             maxOffset={4}
-            className="inline-flex h-9 items-center rounded-full bg-[var(--primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] transition-[background-color,transform] duration-[140ms] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]"
+            className="inline-flex h-9 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] transition-[background-color,transform] duration-[140ms] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-light)]"
           >
             Sign in
           </MagneticButton>
