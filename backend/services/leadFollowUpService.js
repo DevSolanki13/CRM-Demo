@@ -19,21 +19,19 @@ async function notifyManagement(tx, { eventType, title, body, href, dedupePrefix
     where: { active: true, role: { in: ['Admin', 'Coordinator', 'Manager'] } },
     select: { id: true },
   });
-  for (const recipient of recipients) {
-    await tx.userNotification.upsert({
-      where: { dedupeKey: `${dedupePrefix}:${recipient.id}` },
-      create: {
-        id: `ntf-${randomUUID()}`,
-        userId: recipient.id,
-        eventType,
-        title,
-        body,
-        href,
-        dedupeKey: `${dedupePrefix}:${recipient.id}`,
-      },
-      update: {},
-    });
-  }
+  if (recipients.length === 0) return;
+  await tx.userNotification.createMany({
+    data: recipients.map((recipient) => ({
+      id: `ntf-${randomUUID()}`,
+      userId: recipient.id,
+      eventType,
+      title,
+      body,
+      href,
+      dedupeKey: `${dedupePrefix}:${recipient.id}`,
+    })),
+    skipDuplicates: true,
+  });
 }
 
 export async function syncAssignedLeadFollowUp(tx, lead, { dueDate, now = new Date() } = {}) {

@@ -252,6 +252,7 @@ export const deleteLead = asyncHandler(async (req, res) => {
 
 // Stages
 export const getStages = asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'private, max-age=30, stale-while-revalidate=60');
   res.json(req.crmState.stages);
 });
 

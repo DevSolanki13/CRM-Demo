@@ -71,16 +71,19 @@ export const ensureRebuyDeal = async (parentDealId, actor = { id: 'system', name
         customFields: parent.customFields ?? {},
       } });
       const rules = branding?.customFields?.followUpRules || DEFAULT_FOLLOW_UP_RULES;
-      for (const rule of rules.filter(item => item.isActive && item.triggerEvent === 'RENEWAL_APPROACHING')) {
-        const taskDueDate = addCalendarDays(today, followUpOffsetDays(rule.offsetDays));
-        await tx.task.create({ data: {
-          id: `tsk-renewal-${id}-${rule.id}`,
-          title: render(rule.taskTitleTemplate, deal), dueDate: taskDueDate,
-          type: rule.taskType || 'Call', linkedType: 'Deal', linkedId: id,
-          linkedTitle: deal.title, ownerId: deal.ownerId, ownerName: deal.ownerName,
-          status: 'pending', createdAt: today,
-          note: `[Automated Task: ${rule.name}] ${render(rule.noteTemplate, deal)}`,
-        } });
+      const renewalRules = rules.filter(item => item.isActive && item.triggerEvent === 'RENEWAL_APPROACHING');
+      if (renewalRules.length > 0) {
+        await tx.task.createMany({
+          data: renewalRules.map((rule) => ({
+            id: `tsk-renewal-${id}-${rule.id}`,
+            title: render(rule.taskTitleTemplate, deal),
+            dueDate: addCalendarDays(today, followUpOffsetDays(rule.offsetDays)),
+            type: rule.taskType || 'Call', linkedType: 'Deal', linkedId: id,
+            linkedTitle: deal.title, ownerId: deal.ownerId, ownerName: deal.ownerName,
+            status: 'pending', createdAt: today,
+            note: `[Automated Task: ${rule.name}] ${render(rule.noteTemplate, deal)}`,
+          })),
+        });
       }
       await tx.auditLog.create({ data: {
         id: `aud-renewal-${id}`, timestamp: new Date().toISOString(),

@@ -137,5 +137,5 @@ authRouter.post('/forgot-password', validateBody(forgotPasswordSchema), asyncHan
   if (reset && process.env.NODE_ENV !== 'production') {
     console.info(`[auth] Password reset link for ${reset.email}: /?invite=${reset.token}`);
   }
-  res.json({ message: 'If an active account matches that email, a reset link has been prepared. Ask your Admin to share a setup link from Team & workload.' });
+  res.json({ message: 'If an active account matches that email, contact your workspace Admin to reset your password.' });
 }));

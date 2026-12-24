@@ -40,7 +40,10 @@ function sourceFilters(source) {
 }
 
 function atRiskDealCond(stale, today) {
-  return Prisma.sql`r.status NOT IN ('Won', 'Lost') AND (r."lastActivityDate" <= ${stale} OR r."daysInStage" >= 15 OR r."expectedCloseDate" < ${today})`;
+  return Prisma.sql`r.status NOT IN ('Won', 'Lost')
+    AND r."stageId" NOT IN ('stg-1', 'stg-2')
+    AND COALESCE(r."stageName", '') NOT IN ('New Lead', 'Contacted')
+    AND (r."lastActivityDate" <= ${stale} OR r."daysInStage" >= 15 OR r."expectedCloseDate" < ${today})`;
 }
 
 function queueQuery(actor, source = 'all') {

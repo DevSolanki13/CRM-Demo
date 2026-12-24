@@ -365,11 +365,18 @@ async function processOpenFollowUp(id, now, database) {
     if (status === 'overdue' && daysBetween(followUp.dueDate, today) >= escalationDays && !followUp.managerNotifiedAt) {
       const managers = await tx.user.findMany({ where: { active: true, role: { in: MANAGERS } }, select: { id: true } });
       if (managers.length) {
-        for (const manager of managers) {
-          await notify(tx, manager.id, 'follow_up_escalation', 'Recurring lead follow-up is overdue',
-            `${owner.name} has an overdue follow-up for ${lead.title}.`, followUpUrl(lead.id, id),
-            `follow-up-escalation:${id}:${manager.id}`);
-        }
+        await tx.userNotification.createMany({
+          data: managers.map((manager) => ({
+            id: `ntf-${randomUUID()}`,
+            userId: manager.id,
+            eventType: 'follow_up_escalation',
+            title: 'Recurring lead follow-up is overdue',
+            body: `${owner.name} has an overdue follow-up for ${lead.title}.`,
+            href: followUpUrl(lead.id, id),
+            dedupeKey: `follow-up-escalation:${id}:${manager.id}`,
+          })),
+          skipDuplicates: true,
+        });
         await appendHistory(tx, lead, {
           cycleId: followUp.cycleId,
           followUpId: id,

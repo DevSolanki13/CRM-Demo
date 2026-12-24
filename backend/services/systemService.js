@@ -2,6 +2,7 @@ import { validatedInput, brandingSchema } from '../middleware/validation.js';
 import { PUBLIC_USER_SELECT } from '../auth/identity.js';
 import { canManageTeam } from '../../shared/accessPolicy.js';
 import { prisma } from '../prisma.js';
+import { getCachedReference, invalidateReferenceCache } from '../utils/referenceCache.js';
 import {
   initialBranding,
   initialUsers,
@@ -41,11 +42,11 @@ export async function getStateCollections(user, requested = STATE_COLLECTIONS) {
     return page.items;
   };
   const queries = {
-    branding: () => prisma.branding.findUnique({ where: { id: 'default' } }),
+    branding: () => getCachedReference('branding', () => prisma.branding.findUnique({ where: { id: 'default' } })),
     users: () => prisma.user.findMany({ where: canManageTeam(user) ? {} : { id: user.id },
       orderBy: { name: 'asc' }, select: PUBLIC_USER_SELECT }),
-    stages: () => prisma.stage.findMany({ orderBy: { order: 'asc' } }),
-    pipelines: () => prisma.pipeline.findMany({ where: { OR: [{ id: 'pipeline-sales' }, { name: 'Sales' }] }, orderBy: { name: 'asc' } }),
+    stages: () => getCachedReference('stages', () => prisma.stage.findMany({ orderBy: { order: 'asc' } })),
+    pipelines: () => getCachedReference('pipelines:sales', () => prisma.pipeline.findMany({ where: { OR: [{ id: 'pipeline-sales' }, { name: 'Sales' }] }, orderBy: { name: 'asc' } })),
     companies: pageCollection('companies'), contacts: pageCollection('contacts'),
     leads: pageCollection('leads'), deals: pageCollection('deals'), tasks: pageCollection('tasks'),
     notes: pageCollection('notes'), activities: pageCollection('activities'),
@@ -60,22 +61,25 @@ export async function getStateCollections(user, requested = STATE_COLLECTIONS) {
 }
 
 export const getScopedState = async (user) => {
-  const [branding, users, stages, companies, contacts, leads, deals,
+  const [branding, users, stages, pipelines, companies, contacts, leads, deals,
     tasks, notes, activities, auditLogs] = await Promise.all([
-    prisma.branding.findUnique({ where: { id: 'default' } }),
+    getCachedReference('branding', () => prisma.branding.findUnique({ where: { id: 'default' } })),
     prisma.user.findMany({ where: canManageTeam(user) ? {} : { id: user.id },
       orderBy: { name: 'asc' }, select: PUBLIC_USER_SELECT }),
-    prisma.stage.findMany({ orderBy: { order: 'asc' } }),
+    getCachedReference('stages', () => prisma.stage.findMany({ orderBy: { order: 'asc' } })),
+    getCachedReference('pipelines:all', () => prisma.pipeline.findMany({ orderBy: { name: 'asc' } })),
     ...['companies', 'contacts', 'leads', 'deals', 'tasks', 'notes', 'activities', 'audit-logs']
       .map(resource => allVisiblePages(resource, user)),
   ]);
   const visibleIds = [...deals, ...leads].map(row => row.id);
-  const stageGateChecks = await prisma.stageGateCheck.findMany({
-    where: { dealId: { in: visibleIds } }, orderBy: { timestamp: 'desc' }
-  });
+  const stageGateChecks = visibleIds.length > 0
+    ? await prisma.stageGateCheck.findMany({
+        where: { dealId: { in: visibleIds } }, orderBy: { timestamp: 'desc' }
+      })
+    : [];
   return {
     branding: branding || initialBranding, users,
-    pipelines: await prisma.pipeline.findMany({ orderBy: { name: 'asc' } }),
+    pipelines,
     stages: stages.map(stage => ({ ...stage, code: stageCode(stage),
       color: normalizeStageColor(stage.color, stage.name) })),
     companies, contacts, leads, deals, tasks, notes, activities, stageGateChecks, auditLogs,
@@ -179,9 +183,11 @@ export const updateBranding = async (partialBranding) => {
     id: 'default',
   };
 
-  return await prisma.branding.upsert({
+  const saved = await prisma.branding.upsert({
     where: { id: 'default' },
     update: updated,
     create: updated,
   });
+  invalidateReferenceCache('branding');
+  return saved;
 };

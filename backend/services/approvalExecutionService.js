@@ -208,19 +208,22 @@ export async function createApprovalRequestInTransaction(tx, input) {
     const reviewers = await tx.user.findMany({ where: {
       active: true, role: { in: ['Coordinator', 'Admin', 'Manager'] }
     } });
-    for (const reviewer of reviewers) {
-      await tx.task.create({ data: {
-        id: `tsk-appr-${id}-${reviewer.id}`,
-        title: `[Stage Approval Required] ${deal.title}: ${source.name} → ${target.name}`,
-        dueDate: getLocalDateString(), type: 'Approval', linkedType: 'Deal',
-        linkedId: deal.id, linkedTitle: deal.title,
-        ownerId: reviewer.id, ownerName: reviewer.name, status: 'pending',
-        stageGateCheckId: id, answers: check.answers,
-        repObservations: check.note, submittedBy: check.submittedBy,
-        submittedByName: check.submittedByName, submittedAt: check.timestamp,
-        fromStageName: source.name, targetStageName: target.name,
-        createdAt: getLocalDateString(),
-      } });
+    if (reviewers.length > 0) {
+      const today = getLocalDateString();
+      await tx.task.createMany({
+        data: reviewers.map((reviewer) => ({
+          id: `tsk-appr-${id}-${reviewer.id}`,
+          title: `[Stage Approval Required] ${deal.title}: ${source.name} → ${target.name}`,
+          dueDate: today, type: 'Approval', linkedType: 'Deal',
+          linkedId: deal.id, linkedTitle: deal.title,
+          ownerId: reviewer.id, ownerName: reviewer.name, status: 'pending',
+          stageGateCheckId: id, answers: check.answers,
+          repObservations: check.note, submittedBy: check.submittedBy,
+          submittedByName: check.submittedByName, submittedAt: check.timestamp,
+          fromStageName: source.name, targetStageName: target.name,
+          createdAt: today,
+        })),
+      });
     }
     await tx.auditLog.create({ data: {
       id: `aud-request-${id}`, timestamp: new Date().toISOString(),

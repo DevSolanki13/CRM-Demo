@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../prisma.js';
 import { validatedInput, pipelineSchema, updatePipelineSchema } from '../middleware/validation.js';
+import { invalidateReferenceCache } from '../utils/referenceCache.js';
 
 const fail = (message, statusCode = 400) => { throw Object.assign(new Error(message), { statusCode }); };
 const code = name => name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
@@ -41,7 +42,7 @@ export async function createPipeline(input) {
   if (Object.keys(input.qualificationRules || {}).some(key => !codes.includes(key))) {
     fail('Qualification rules must reference stages in this pipeline.');
   }
-  return prisma.$transaction(async tx => {
+  const created = await prisma.$transaction(async tx => {
     await tx.pipeline.create({ data: { id, name, qualificationRules: input.qualificationRules || {} } });
     await tx.stage.createMany({ data: supplied.map((stage, index) => ({
       id: `stg-${randomUUID()}`, pipelineId: id, name: stage.name.trim(),
@@ -50,6 +51,8 @@ export async function createPipeline(input) {
     })) });
     return tx.pipeline.findUnique({ where: { id }, include: { stages: { orderBy: { order: 'asc' } } } });
   });
+  invalidateReferenceCache('stages', 'pipelines:sales', 'pipelines:all');
+  return created;
 }
 
 export async function updatePipeline(id, input) {
@@ -84,5 +87,7 @@ export async function updatePipeline(id, input) {
     }
     data.active = input.active;
   }
-  return prisma.pipeline.update({ where: { id }, data, include: { stages: { orderBy: { order: 'asc' } } } });
+  const updated = await prisma.pipeline.update({ where: { id }, data, include: { stages: { orderBy: { order: 'asc' } } } });
+  invalidateReferenceCache('stages', 'pipelines:sales', 'pipelines:all');
+  return updated;
 }

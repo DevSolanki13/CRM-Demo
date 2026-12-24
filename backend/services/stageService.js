@@ -2,6 +2,7 @@ import { prisma } from '../prisma.js';
 import { randomUUID } from 'node:crypto';
 import { normalizeStageColor, stageCode } from '../constants/stageConstants.js';
 import { validatedInput, stageSchema, updateStageSchema } from '../middleware/validation.js';
+import { invalidateReferenceCache } from '../utils/referenceCache.js';
 
 export const getStages = async () => {
   const stages = await prisma.stage.findMany({
@@ -16,7 +17,7 @@ export const getStages = async () => {
 
 export const createStage = async (stage) => {
   stage = validatedInput(stageSchema, stage);
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
   const pipelineId = stage.pipelineId || 'pipeline-sales';
   await tx.$queryRaw`SELECT id FROM "Pipeline" WHERE id = ${pipelineId} FOR UPDATE`;
   const pipeline = await tx.pipeline.findUnique({ where: { id: pipelineId } });
@@ -48,11 +49,13 @@ export const createStage = async (stage) => {
   })();
   return { ...saved, code: stageCode(saved) };
   });
+  invalidateReferenceCache('stages', 'pipelines:sales', 'pipelines:all');
+  return result;
 };
 
 export const updateStage = async (id, stage) => {
   stage = validatedInput(updateStageSchema, stage);
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Stage" WHERE id = ${id} FOR UPDATE`;
     const existing = await tx.stage.findUnique({ where: { id } });
     if (!existing) return null;
@@ -123,4 +126,6 @@ export const updateStage = async (id, stage) => {
     }
     return { ...saved, code: stageCode(saved) };
   }, { timeout: 15000 });
+  invalidateReferenceCache('stages', 'pipelines:sales', 'pipelines:all');
+  return result;
 };

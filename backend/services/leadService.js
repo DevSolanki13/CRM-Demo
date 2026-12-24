@@ -6,7 +6,6 @@ import { validatedInput, leadSchema, updateLeadSchema } from '../middleware/vali
 import { prisma } from '../prisma.js';
 import { getLocalDateString } from '../utils/dateUtils.js';
 import { logAudit } from './activityNoteService.js';
-import { triggerFollowUp } from './followUpEngine.js';
 import { deleteUnlinkedCustomerRecord } from './deletionPolicy.js';
 import { syncRecurringLead } from './leadRecurrenceService.js';
 import { createFollowUpForCycle } from './recurringFollowUpService.js';
@@ -578,6 +577,40 @@ export const importNonRecurringLeads = async (rows, actor) => {
         const createdAt = new Date().toISOString();
         const companiesByName = new Map();
         const contactsByKey = new Map();
+        const uniqueCompanyNames = [...new Set(rowsToImport.map(r => r.companyName?.trim()).filter(Boolean))];
+        const uniqueContactEmails = [...new Set(rowsToImport.map(r => r.contactEmail?.trim()).filter(Boolean))];
+        const uniqueContactNames = [...new Set(rowsToImport.map(r => r.contactName?.trim()).filter(Boolean))];
+        if (uniqueCompanyNames.length > 0) {
+          const existingCompanies = await tx.company.findMany({
+            where: { name: { in: uniqueCompanyNames, mode: 'insensitive' } },
+            select: { id: true, name: true },
+          });
+          for (const c of existingCompanies) {
+            companiesByName.set(c.name.trim().toLocaleLowerCase('en'), c.id);
+          }
+        }
+        if (uniqueContactEmails.length > 0 || uniqueContactNames.length > 0) {
+          const orConds = [];
+          if (uniqueContactEmails.length > 0) {
+            orConds.push({ email: { in: uniqueContactEmails, mode: 'insensitive' } });
+          }
+          if (uniqueContactNames.length > 0) {
+            orConds.push({ name: { in: uniqueContactNames, mode: 'insensitive' } });
+          }
+          const existingContacts = await tx.contact.findMany({
+            where: { OR: orConds },
+            select: { id: true, name: true, email: true, companyName: true },
+          });
+          for (const cnt of existingContacts) {
+            if (cnt.email) {
+              contactsByKey.set(`email:${cnt.email.trim().toLocaleLowerCase('en')}`, cnt.id);
+            }
+            contactsByKey.set(
+              `company:${cnt.companyName?.trim().toLocaleLowerCase('en') || ''}|name:${cnt.name?.trim().toLocaleLowerCase('en') || ''}`,
+              cnt.id
+            );
+          }
+        }
         const customerLinks = [];
         for (const row of rowsToImport) {
           let companyId = null;
@@ -587,11 +620,7 @@ export const importNonRecurringLeads = async (rows, actor) => {
             if (companiesByName.has(companyKey)) {
               companyId = companiesByName.get(companyKey);
             } else {
-              const existingCompany = await tx.company.findFirst({
-                where: { name: { equals: row.companyName, mode: 'insensitive' } },
-                select: { id: true },
-              });
-              const company = existingCompany || await tx.company.create({
+              const company = await tx.company.create({
                 data: {
                   id: `c-${randomUUID()}`,
                   name: row.companyName,
@@ -614,13 +643,7 @@ export const importNonRecurringLeads = async (rows, actor) => {
             if (contactsByKey.has(contactKey)) {
               contactId = contactsByKey.get(contactKey);
             } else {
-              const existingContact = await tx.contact.findFirst({
-                where: row.contactEmail
-                  ? { email: { equals: row.contactEmail, mode: 'insensitive' } }
-                  : { name: { equals: row.contactName || '', mode: 'insensitive' }, companyName: row.companyName || null },
-                select: { id: true },
-              });
-              const contact = existingContact || await tx.contact.create({
+              const contact = await tx.contact.create({
                 data: {
                   id: `cnt-${randomUUID()}`,
                   name: row.contactName || row.companyName,
@@ -743,15 +766,6 @@ export const importNonRecurringLeads = async (rows, actor) => {
         });
         for (const lead of leads) {
           await syncAssignedLeadFollowUp(tx, lead, { dueDate: lead.nextFollowUpDate });
-          await tx.automationEvent.upsert({
-            where: { id: `LEAD_CREATED:${lead.id}:${lead.stageName || ''}` },
-            create: {
-              id: `LEAD_CREATED:${lead.id}:${lead.stageName || ''}`,
-              trigger: 'LEAD_CREATED',
-              context: lead,
-            },
-            update: {},
-          });
         }
 
         return {
@@ -1023,7 +1037,6 @@ export const createLead = async (lead) => {
   });
 
   if (!isRecurring) {
-    await triggerFollowUp('LEAD_CREATED', savedLead);
     await prisma.$transaction(tx => syncAssignedLeadFollowUp(tx, savedLead, { dueDate: savedLead.nextFollowUpDate }));
   }
 
