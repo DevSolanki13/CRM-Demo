@@ -7,6 +7,7 @@ import { prisma } from '../prisma.js';
 import { getLocalDateString } from '../utils/dateUtils.js';
 import { logAudit } from './activityNoteService.js';
 import { deleteUnlinkedCustomerRecord } from './deletionPolicy.js';
+import { isTransactionConflict } from './transactionRetry.js';
 import { syncRecurringLead } from './leadRecurrenceService.js';
 import { createFollowUpForCycle } from './recurringFollowUpService.js';
 import { recordRecurringLeadReassignment, recordRecurringLeadStatusChange } from './recurringFollowUpService.js';
@@ -382,15 +383,16 @@ export const importRecurringLeads = async (rows, actor, schedule) => {
       }
       return importedResult;
     } catch (error) {
-      if ((error.code === 'P2034' || error.cause?.code === 'P2034') && attempt < 2) continue;
+      if (isTransactionConflict(error) && attempt < 2) continue;
+      const conflict = isTransactionConflict(error);
       const currentStats = error.importStats || {
         ...initialPreview.stats,
         successfullyImported: 0,
         failedRecords: initialPreview.stats.readyToImport,
       };
       console.error('[Recurring lead import]', error.cause?.message || error.message);
-      throw Object.assign(new Error('Import failed; no leads were saved.'), {
-        statusCode: error.statusCode || 500,
+      throw Object.assign(new Error(conflict ? 'Another import ran at the same time. Refresh and retry.' : 'Import failed; no leads were saved.'), {
+        statusCode: conflict ? 409 : error.statusCode || 500,
         cause: error.cause || error,
         importStats: currentStats,
       });
@@ -790,15 +792,16 @@ export const importNonRecurringLeads = async (rows, actor) => {
         stats: { ...result.stats, followUpFailures: 0 },
       };
     } catch (error) {
-      if ((error.code === 'P2034' || error.cause?.code === 'P2034') && attempt < 2) continue;
+      if (isTransactionConflict(error) && attempt < 2) continue;
+      const conflict = isTransactionConflict(error);
       const currentStats = error.importStats || {
         ...initialPreview.stats,
         successfullyImported: 0,
         failedRecords: initialPreview.stats.readyToImport,
       };
       console.error('[Non-recurring lead import]', error.cause?.message || error.message);
-      throw Object.assign(new Error('Import failed; no leads were saved.'), {
-        statusCode: error.statusCode || 500,
+      throw Object.assign(new Error(conflict ? 'Another import ran at the same time. Refresh and retry.' : 'Import failed; no leads were saved.'), {
+        statusCode: conflict ? 409 : error.statusCode || 500,
         cause: error.cause || error,
         importStats: currentStats,
       });
