@@ -1,11 +1,18 @@
 import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useState } from 'react';
-import { Repeat, Edit3, ArrowRightLeft, Archive } from 'lucide-react';
+import { Repeat, Edit3, ArrowRightLeft, Archive, Phone, Mail } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
 import { RecurringCycleDialog } from './RecurringCycleDialog.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { recurrenceLabel, CYCLE_OUTCOMES } from '../../shared/leadRecurrence.js';
-import { formatDate, getLocalDateInputValue, getRecurringLeadRenewalStatus } from '../utils/crmHelpers.js';
+import {
+  formatDate,
+  formatShortDate,
+  getOwnerInitials,
+  getOwnerAvatarTone,
+  getLocalDateInputValue,
+  getRecurringLeadRenewalStatus,
+} from '../utils/crmHelpers.js';
 
 export const RECURRING_VIEWS = [['All', 'All recurring'], ['overdue', 'Overdue'], ['today', 'Due today'], ['upcoming', 'Next 10 days'],
 ['overdue_followups', 'Overdue Follow-ups'], ['awaiting', 'Awaiting confirmation'], ['missing', 'Missing monthly update'], ['unassigned', 'Unassigned'], ['paused', 'Paused']];
@@ -48,26 +55,23 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
     {page.error && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">Could not load recurring leads. <button type="button" onClick={page.retry} className="font-semibold underline">Retry</button></p>}
     {!hideRecords && !page.loading && !page.error && !page.items.length && <div className="p-8 text-center shrink-0 bg-transparent"><Repeat className="mx-auto mb-2 text-[var(--primary)]" /><p className="text-sm font-semibold">No recurring leads match these filters.</p><p className="mt-1 text-sm text-[var(--ink-muted)]">Reset filters or add a recurring lead.</p></div>}
     {!hideRecords && !!page.items.length && <div className="crm-excel-wrap">
-      <table className="crm-excel-table hidden min-w-[1040px] md:table"><thead><tr>
-        <th scope="col" className="crm-excel-num">#</th>
+      <table className="crm-excel-table hidden min-w-[920px] md:table"><thead><tr>
         <th scope="col" className="crm-excel-check">
           <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all recurring leads"
-            className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
+            className="cursor-pointer" />
         </th>
         {[
-          { label: 'Lead / Company', cls: 'w-[20%]' },
-          { label: 'Email / phone', cls: 'w-[16%]' },
-          { label: 'Status', cls: 'w-[13%]' },
-          { label: 'Owner', cls: 'w-[9%]' },
-          { label: 'Schedule', cls: 'w-[11%]' },
-          { label: 'Next purchase', cls: 'w-[10%]' },
-          { label: 'Next follow-up', cls: 'w-[10%]' },
-          { label: 'Last contacted', cls: 'w-[9%]' },
+          { label: 'Lead', cls: 'w-[24%]' },
+          { label: 'Reach', cls: 'w-[18%]' },
+          { label: 'Status', cls: 'w-[15%]' },
+          { label: 'Owner', cls: 'w-[12%]' },
+          { label: 'Next purchase', cls: 'w-[13%]' },
+          { label: 'Follow-up', cls: 'w-[12%]' },
         ].map(({ label, cls }) => (
           <th scope="col" key={label} className={cls}>{label}</th>
         ))}
-        <th scope="col" className="crm-excel-sticky-actions text-right w-[112px] min-w-[112px]">Actions</th>
-      </tr></thead><tbody>{page.items.map((lead, idx) => {
+        <th scope="col" className="crm-excel-sticky-actions text-right w-[108px] min-w-[108px]">Actions</th>
+      </tr></thead><tbody>{page.items.map((lead) => {
         const overdue = !lead.recurrencePaused && (lead.nextRecurrenceDate < today || (lead.nextFollowUpDate && lead.nextFollowUpDate < today));
         const followUp = lead.activeRecurringFollowUp;
         const canOpenFollowUp = Boolean(followUp && (managed || followUp.assigneeId === currentUser.id));
@@ -77,8 +81,8 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
         const renewalStatus = getRecurringLeadRenewalStatus(lead, today, stages);
         const leadName = lead.contactName || lead.title;
         const companyName = lead.companyName?.trim();
+        const ownerLabel = lead.ownerName || 'Unassigned';
         const isSelected = selectedIds.includes(lead.id);
-        const rowNum = ((page.page || 1) - 1) * (page.limit || page.items.length) + idx + 1;
         return <tr
           key={lead.id}
           onClick={event => {
@@ -87,46 +91,76 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
           }}
           className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}
         >
-          <td className="crm-excel-num">{rowNum}</td>
           <td className="crm-excel-check">
             <input type="checkbox" checked={isSelected} onChange={() => toggleOne(lead.id)} aria-label={`Select ${leadName}`}
-              className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
+              className="cursor-pointer" />
           </td>
-          <td className="min-w-44 max-w-56">
-            <button type="button" onClick={() => onOpen?.(lead)} className="block text-left underline-offset-2 hover:text-[var(--primary)] hover:underline cursor-pointer">
-              <span className="block font-semibold text-[var(--ink)] leading-tight">{leadName}</span>
-              {companyName && companyName !== leadName && <span className="mt-0.5 block text-[10px] font-normal text-[var(--ink-muted)] truncate">{companyName}</span>}
+          <td>
+            <button type="button" onClick={() => onOpen?.(lead)} className="block text-left underline-offset-2 hover:text-[var(--primary)] hover:underline cursor-pointer min-w-0 max-w-full">
+              <span className="block text-[13px] font-semibold text-[var(--ink)] leading-snug truncate">{leadName}</span>
+              {companyName && companyName.toLowerCase() !== leadName.toLowerCase() && <span className="mt-0.5 block text-[11px] font-normal text-[var(--ink-muted)] truncate">{companyName}</span>}
             </button>
           </td>
-          <td className="min-w-44">
+          <td>
             {lead.contactEmail || lead.contactPhone ? (
-              <>
-                {lead.contactEmail && (
-                  <div className="truncate max-w-[180px]"><a href={`mailto:${lead.contactEmail}`} className="text-[var(--primary)] hover:underline">{lead.contactEmail}</a></div>
-                )}
+              <div className="space-y-0.5">
                 {lead.contactPhone && (
-                  <div className={`font-mono text-[11px] text-[var(--ink-muted)]${lead.contactEmail ? ' mt-0.5 text-[10px]' : ''}`}><a href={`tel:${lead.contactPhone}`} className="hover:underline">{lead.contactPhone}</a></div>
+                  <a href={`tel:${lead.contactPhone}`} className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-muted)] hover:text-[var(--ink)] tabular-nums truncate">
+                    <Phone className="w-3 h-3 shrink-0 opacity-60" aria-hidden="true" />
+                    <span className="truncate">{lead.contactPhone}</span>
+                  </a>
                 )}
-              </>
+                {lead.contactEmail && (
+                  <a href={`mailto:${lead.contactEmail}`} className="flex items-center gap-1.5 text-[11.5px] text-[var(--primary-ink,var(--primary))] hover:underline truncate">
+                    <Mail className="w-3 h-3 shrink-0 opacity-70" aria-hidden="true" />
+                    <span className="truncate">{lead.contactEmail}</span>
+                  </a>
+                )}
+              </div>
             ) : (
-              <span className="text-[var(--ink-muted)]">—</span>
+              <span className="text-[var(--ink-muted)] opacity-50">—</span>
             )}
           </td>
-          <td className="min-w-36">
-            <div className="flex flex-wrap items-center gap-1">
-              <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold border ${renewalStatus.badgeClass}`}>{renewalStatus.label}</span>
-              {overdueFollowUp && <span className="inline-block rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--danger)]">Overdue</span>}
+          <td>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium border ${renewalStatus.badgeClass}`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
+                {renewalStatus.label}
+              </span>
+              {overdueFollowUp && <span className="inline-block rounded-full bg-[var(--danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--danger)]">Overdue</span>}
             </div>
             <span className="sr-only">{CYCLE_OUTCOMES[lead.recurrenceState] || 'Awaiting response'}.</span>
-            <p className={`mt-0.5 whitespace-nowrap text-[10px] ${missing && !lead.recurrencePaused ? 'font-semibold text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`}>{lead.recurrencePaused ? 'Paused' : missing ? 'Monthly update needed' : `Reviewed ${formatDate(lead.lastRecurringReviewDate)}`}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] text-[var(--ink-muted)]">
+              {missing && !lead.recurrencePaused && <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)] shrink-0" aria-hidden="true" />}
+              <span>{lead.recurrencePaused ? 'Paused' : missing ? 'Update needed' : `Reviewed ${formatShortDate(lead.lastRecurringReviewDate)}`}</span>
+            </p>
           </td>
-          <td className="min-w-32">
-            <span className="text-[11px] font-medium text-[var(--ink)] whitespace-nowrap">{lead.ownerName || 'Unassigned'}</span>
+          <td>
+            <div className="inline-flex items-center gap-2 min-w-0">
+              <span className={`crm-owner-avatar ${getOwnerAvatarTone(ownerLabel)}`} aria-hidden="true">
+                {getOwnerInitials(ownerLabel)}
+              </span>
+              <span className={`text-[12px] truncate ${lead.ownerName ? 'text-[var(--ink)] font-medium' : 'text-[var(--ink-muted)]'}`}>
+                {ownerLabel}
+              </span>
+            </div>
           </td>
-          <td className="whitespace-nowrap font-mono text-[11px] text-[var(--ink-muted)]">{formatDate(lead.recurrenceDate) || '—'}<span className="block text-[10px] font-sans">{recurrenceLabel(lead)}</span></td>
-          <td className="whitespace-nowrap font-mono text-[11px]">{formatDate(lead.nextRecurrenceDate) || '—'}</td>
-          <td className="whitespace-nowrap font-mono text-[11px]">{formatDate(lead.nextFollowUpDate) || '—'}{overdue && <span className="block text-[9px] font-sans font-semibold text-[var(--danger)]">Overdue</span>}</td>
-          <td className="whitespace-nowrap font-mono text-[11px] text-[var(--ink-muted)]">{formatDate(lead.lastContactedDate) || '—'}</td>
+          <td className="whitespace-nowrap">
+            <div className="text-[12.5px] font-medium text-[var(--ink)] tabular-nums" title={formatDate(lead.nextRecurrenceDate) || undefined}>
+              {formatDate(lead.nextRecurrenceDate) || '—'}
+            </div>
+            <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">{recurrenceLabel(lead)}</div>
+          </td>
+          <td className="whitespace-nowrap">
+            <div className={`text-[12.5px] tabular-nums ${overdue ? 'font-semibold text-[var(--danger)]' : 'text-[var(--ink)]'}`} title={formatDate(lead.nextFollowUpDate) || undefined}>
+              {lead.nextFollowUpDate ? `Due ${formatShortDate(lead.nextFollowUpDate)}` : '—'}
+            </div>
+            {lead.lastContactedDate && (
+              <div className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                Last {formatShortDate(lead.lastContactedDate)}
+              </div>
+            )}
+          </td>
           <td className="crm-excel-sticky-actions"><div className="crm-excel-row-actions flex items-center justify-end gap-0.5">
             {canOpenFollowUp && <button type="button" aria-label={`${followUp.assigneeId === currentUser.id ? 'Complete' : 'View'} follow-up for ${lead.title}`}
               title={`Cycle ${followUp.cycleNumber} follow-up · Due ${formatDate(followUp.dueDate)}`}

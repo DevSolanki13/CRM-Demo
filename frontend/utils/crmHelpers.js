@@ -17,6 +17,73 @@ export function formatDate(dateString) {
   });
 }
 
+export function formatShortDate(dateString) {
+  if (!dateString) return '';
+  const d = parseDateValue(dateString);
+  if (isNaN(d.getTime())) return dateString;
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-US', sameYear
+    ? { month: 'short', day: 'numeric' }
+    : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export function formatRelativeDate(dateString) {
+  if (!dateString) return '';
+  const d = parseDateValue(dateString);
+  if (isNaN(d.getTime())) return dateString;
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((startOfTarget - startOfToday) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === -1) return 'Yesterday';
+  if (diffDays === 1) return 'Tomorrow';
+  if (diffDays < -1 && diffDays >= -30) return `${Math.abs(diffDays)}d ago`;
+  if (diffDays > 1 && diffDays <= 30) return `In ${diffDays}d`;
+  if (diffDays < -30 && diffDays >= -365) return `${Math.round(Math.abs(diffDays) / 30)}mo ago`;
+  if (diffDays > 30 && diffDays <= 365) return `In ${Math.round(diffDays / 30)}mo`;
+  return formatDate(dateString);
+}
+
+export function formatSourceLabel(source, isOutbound) {
+  const raw = String(source || '').trim();
+  if (!raw) {
+    if (isOutbound === true) return 'Outbound';
+    if (isOutbound === false) return 'Inbound';
+    return '—';
+  }
+  const lower = raw.toLowerCase();
+  if (lower.includes('workbook import') || lower.includes('csv import') || lower === 'excel import') return 'Import';
+  return raw;
+}
+
+export function getOwnerInitials(name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed || trimmed.toLowerCase() === 'unassigned') return '—';
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+const OWNER_AVATAR_TONES = [
+  'bg-[#2563EB]/14 text-[#2563EB] dark:bg-[#60A5FA]/18 dark:text-[#93C5FD]',
+  'bg-[#0D9488]/14 text-[#0F766E] dark:bg-[#2DD4BF]/18 dark:text-[#5EEAD4]',
+  'bg-[#7C3AED]/14 text-[#6D28D9] dark:bg-[#A78BFA]/18 dark:text-[#C4B5FD]',
+  'bg-[#D97706]/14 text-[#B45309] dark:bg-[#FBBF24]/18 dark:text-[#FCD34D]',
+  'bg-[#DB2777]/14 text-[#BE185D] dark:bg-[#F472B6]/18 dark:text-[#F9A8D4]',
+  'bg-[#059669]/14 text-[#047857] dark:bg-[#34D399]/18 dark:text-[#6EE7B7]',
+];
+
+export function getOwnerAvatarTone(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key || key === 'unassigned') return 'bg-[var(--surface-muted)] text-[var(--ink-muted)]';
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return OWNER_AVATAR_TONES[hash % OWNER_AVATAR_TONES.length];
+}
+
 export function formatDateTime(dateString) {
   if (!dateString) return '';
   const d = parseDateValue(dateString);

@@ -957,7 +957,7 @@ body {
   scrollbar-width: none;
 }
 
-/* Shared soft-curved data grid for Leads (New / Recurring / Archived) */
+/* Shared Modern SaaS table for Leads (New / Recurring / Archived) */
 .crm-excel-wrap {
   border: 1px solid var(--border);
   border-radius: 16px 16px 0 0;
@@ -971,7 +971,7 @@ body {
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink);
 }
 .crm-excel-table thead th {
@@ -980,36 +980,26 @@ body {
   z-index: 20;
   background: var(--chrome);
   color: var(--ink-muted);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 9px 12px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--border);
-  border-right: 1px solid var(--border-subtle);
-}
-.crm-excel-table thead th:last-child {
   border-right: 0;
 }
 .crm-excel-table tbody td {
-  padding: 6px 12px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
-  border-right: 1px solid var(--border-subtle);
+  border-right: 0;
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
   background: var(--surface);
   transition: background-color 140ms var(--ease-out, cubic-bezier(.22, 1, .36, 1));
 }
-.crm-excel-table tbody td:last-child {
-  border-right: 0;
-}
-.crm-excel-table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--canvas) 55%, var(--surface));
-}
 .crm-excel-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--primary-subtle) 58%, var(--surface));
+  background: color-mix(in srgb, var(--primary-subtle) 45%, var(--surface));
 }
 .crm-excel-table tbody tr.is-selected td {
   background: var(--primary-subtle);
@@ -1017,20 +1007,12 @@ body {
 .crm-excel-table tbody tr:last-child td {
   border-bottom: 0;
 }
-.crm-excel-num {
-  width: 38px;
-  min-width: 38px;
-  text-align: center;
-  color: var(--ink-muted);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  background: var(--chrome) !important;
-  user-select: none;
-}
 .crm-excel-check {
-  width: 36px;
-  min-width: 36px;
+  width: 44px;
+  min-width: 44px;
   text-align: center;
+  padding-left: 14px !important;
+  padding-right: 4px !important;
 }
 .crm-excel-table input[type="checkbox"] {
   appearance: none;
@@ -1038,7 +1020,7 @@ body {
   width: 15px;
   height: 15px;
   border-radius: 5px;
-  border: 1.5px solid color-mix(in srgb, var(--ink-muted) 65%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ink-muted) 55%, transparent);
   background: transparent;
   display: inline-grid;
   place-content: center;
@@ -1047,7 +1029,7 @@ body {
   transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
 }
 .crm-excel-table tbody input[type="checkbox"] {
-  opacity: 0.75;
+  opacity: 0.6;
 }
 .crm-excel-table tbody tr:hover input[type="checkbox"],
 .crm-excel-table tbody input[type="checkbox"]:checked,
@@ -1077,14 +1059,13 @@ body {
   position: sticky;
   right: 0;
   z-index: 10;
-  border-left: 1px solid var(--border-subtle);
 }
 .crm-excel-table thead th.crm-excel-sticky-actions {
   z-index: 25;
   background: var(--chrome);
 }
 .crm-excel-row-actions {
-  opacity: 0.75;
+  opacity: 0.32;
   transition: opacity 150ms ease;
 }
 .crm-excel-table tbody tr:hover .crm-excel-row-actions,
@@ -1098,6 +1079,20 @@ body {
   border-radius: 0 0 16px 16px;
   background: var(--surface);
   padding: 2px 14px;
+}
+.crm-owner-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
 }
 
 .no-scrollbar::-webkit-scrollbar {
