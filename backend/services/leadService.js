@@ -5,7 +5,6 @@ import { Prisma } from '@prisma/client';
 import { validatedInput, leadSchema, updateLeadSchema } from '../middleware/validation.js';
 import { prisma } from '../prisma.js';
 import { getLocalDateString } from '../utils/dateUtils.js';
-import { logAudit } from './activityNoteService.js';
 import { deleteUnlinkedCustomerRecord } from './deletionPolicy.js';
 import { isTransactionConflict } from './transactionRetry.js';
 import { syncRecurringLead } from './leadRecurrenceService.js';
@@ -1031,32 +1030,28 @@ export const createLead = async (lead) => {
     return created.record;
   }
 
-  const savedLead = await prisma.lead.upsert({
-    where: {
-      id: newLead.id,
-    },
-    update: newLead,
-    create: newLead,
-  });
-
-  if (!isRecurring) {
-    await prisma.$transaction(tx => syncAssignedLeadFollowUp(tx, savedLead, { dueDate: savedLead.nextFollowUpDate }));
-  }
-
-  await logAudit({
-    actorId: savedLead.ownerId,
-    actorName: savedLead.ownerName,
-    action: 'LEAD_CREATED',
-    entityType: 'Lead',
-    entityId: savedLead.id,
-    entityTitle: savedLead.title,
-    reason: `Lead created from source "${savedLead.source}"`,
-    metadata: {
-      source: savedLead.source,
-    },
-  });
-
-  return savedLead;
+  return prisma.$transaction(async tx => {
+    const savedLead = await tx.lead.create({ data: newLead });
+    await syncAssignedLeadFollowUp(tx, savedLead, { dueDate: savedLead.nextFollowUpDate });
+    const actor = actorContext.getStore();
+    await tx.auditLog.create({
+      data: {
+        id: `aud-${randomUUID()}`,
+        timestamp: new Date().toISOString(),
+        actorId: actor?.id || savedLead.ownerId || 'system',
+        actorName: actor?.name || savedLead.ownerName || 'System',
+        action: 'LEAD_CREATED',
+        entityType: 'Lead',
+        entityId: savedLead.id,
+        entityTitle: savedLead.title,
+        reason: `Lead created from source "${savedLead.source}"`,
+        metadata: {
+          source: savedLead.source,
+        },
+      },
+    });
+    return savedLead;
+  }, { timeout: 15000 });
 };
 
 export const updateLead = async (id, lead) => {
