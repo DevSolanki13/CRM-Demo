@@ -783,17 +783,50 @@ export const LeadJourneyView = ({
           {/* 5. Contact Email */}
           <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
             <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Contact Email</span>
-            <span className="font-mono text-[11px] text-[var(--ink)] truncate block" title={lead.contactEmail || ''}>
-              {lead.contactEmail || 'No email registered'}
-            </span>
+            {lead.contactEmail ? (
+              <a
+                href={`mailto:${lead.contactEmail}`}
+                className="font-mono text-[11px] text-[var(--primary-ink,var(--primary))] hover:underline truncate block"
+                title={lead.contactEmail}
+              >
+                {lead.contactEmail}
+              </a>
+            ) : (
+              <span className="font-mono text-[11px] text-[var(--ink-muted)] truncate block">No email registered</span>
+            )}
           </div>
 
-          {/* 6. Phone */}
+          {/* 6. Phone + WhatsApp */}
           <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Contact Phone</span>
-            <span className="font-mono text-[11px] text-[var(--ink)] truncate block">
-              {lead.contactPhone || 'No phone registered'}
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider font-bold">Contact Phone</span>
+              {lead.contactPhone && (() => {
+                const digits = String(lead.contactPhone).replace(/\D/g, '');
+                if (!digits) return null;
+                const waDigits = digits.length === 10 ? `91${digits}` : digits;
+                return (
+                  <a
+                    href={`https://wa.me/${waDigits}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-[#16A34A]/12 px-2 py-0.5 text-[10px] font-semibold text-[#15803D] hover:bg-[#16A34A]/20 transition-colors"
+                    title="Open WhatsApp chat"
+                  >
+                    WhatsApp
+                  </a>
+                );
+              })()}
+            </div>
+            {lead.contactPhone ? (
+              <a
+                href={`tel:${lead.contactPhone}`}
+                className="font-mono text-[11px] text-[var(--ink)] hover:text-[var(--primary)] hover:underline truncate block"
+              >
+                {lead.contactPhone}
+              </a>
+            ) : (
+              <span className="font-mono text-[11px] text-[var(--ink-muted)] truncate block">No phone registered</span>
+            )}
           </div>
         </div>
 
@@ -1133,8 +1166,8 @@ export const LeadJourneyView = ({
               {[
                 { id: 'Call', label: 'Log a Call', icon: PhoneCall },
                 { id: 'Task', label: 'New Task', icon: CheckSquare },
-                { id: 'Email', label: 'Email', icon: Mail },
-                { id: 'Event', label: 'New Event', icon: Calendar },
+                { id: 'Email', label: 'Log Email', icon: Mail },
+                { id: 'Event', label: 'Log Meeting', icon: Calendar },
                 { id: 'Note', label: 'Add Note', icon: FileText }
               ].map(tab => {
                 const Icon = tab.icon;
@@ -1263,7 +1296,7 @@ export const LeadJourneyView = ({
                   ) : (
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                   )}
-                  <span>Save {composerTab}</span>
+                  <span>{composerTab === 'Email' ? 'Save Email Log' : composerTab === 'Event' ? 'Save Meeting Log' : `Save ${composerTab}`}</span>
                 </button>
               </div>
             </form>
