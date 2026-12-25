@@ -838,46 +838,43 @@ export const LeadJourneyView = ({
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 sm:p-6 shadow-2xs space-y-4 sm:space-y-5">
 
         {/* Top Breadcrumb & Actions Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+        <div className="space-y-3 border-b border-[var(--border-subtle)] pb-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 -ml-2 text-xs font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to Leads</span>
+          </button>
 
-          {/* Left: Entity Badge, Breadcrumb, Lead Title */}
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0 shadow-2xs">
-              <UserCheck className="w-6 h-6" />
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] font-semibold flex-wrap">
-                <button
-                  onClick={onBack}
-                  className="hover:text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5 text-[var(--primary)]" />
-                  <span>Leads</span>
-                </button>
-                <span className="text-[#CAD2DB]">•</span>
-                <span className="uppercase tracking-wider font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)]">
-                  {lead.isOutbound ? 'Cold Outbound Effort' : 'Inbound Inquiry'}
-                </span>
-                <span className="text-[#CAD2DB]">•</span>
-                <span className="text-[11px] text-[var(--ink-muted)]">Lead Journey Console</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Left: Soft Avatar + Name + Calm Metadata */}
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] flex items-center justify-center shrink-0">
+                <UserCheck className="w-5 h-5" aria-hidden="true" />
               </div>
 
-              <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[var(--ink)] tracking-tight">
+              <div className="min-w-0">
+                <h1 className="font-display text-xl md:text-2xl font-bold text-[var(--ink)] tracking-tight truncate">
                   {lead.title}
                 </h1>
-                {lead.companyName && (
-                  <span className="text-xs font-semibold text-[var(--primary)] flex items-center gap-1.5 bg-[var(--primary-subtle)] px-3 py-1 rounded-full border border-[var(--primary-border)]">
-                    <Building2 className="w-3.5 h-3.5" />
-                    <span>{lead.companyName}</span>
-                  </span>
-                )}
+                <div className="flex items-center gap-2 mt-0.5 text-xs text-[var(--ink-muted)] flex-wrap">
+                  {lead.companyName && lead.companyName.trim().toLowerCase() !== (lead.title || '').trim().toLowerCase() && (
+                    <span className="inline-flex items-center gap-1 font-medium text-[var(--ink-muted)]">
+                      <Building2 className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+                      <span>{lead.companyName}</span>
+                    </span>
+                  )}
+                  {lead.companyName && lead.companyName.trim().toLowerCase() !== (lead.title || '').trim().toLowerCase() && (
+                    <span className="opacity-40" aria-hidden="true">·</span>
+                  )}
+                  <span>{lead.isOutbound ? 'Outbound' : 'Inbound'}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Right: Actions Styled with Native CRM Tokens */}
+            {/* Right: Compact Hover-Expanding Actions */}
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
@@ -904,6 +901,7 @@ export const LeadJourneyView = ({
               <Edit3 aria-hidden="true" />
               <span>Change Stage</span>
             </button>
+            </div>
           </div>
         </div>
 
