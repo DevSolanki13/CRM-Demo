@@ -350,11 +350,13 @@ export const TasksView = ({
         </div>
 
         <button
+          type="button"
           onClick={handleOpenAdd}
           aria-label="Create a new task"
-          className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          title="New Task"
+          className="crm-expand-btn crm-expand-btn--primary"
         >
-          <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+          <Plus aria-hidden="true" />
           <span>New Task</span>
         </button>
       </div>

@@ -119,11 +119,13 @@ export const CompaniesView = ({
         <div className="ml-auto flex items-center gap-2.5">
           <RecordPagination page={page} label="companies" />
           <button
+            type="button"
             onClick={handleOpenAdd}
             aria-label="Add new company account"
-            className="h-8 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            title="Add Company"
+            className="crm-expand-btn crm-expand-btn--primary"
           >
-            <Plus className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+            <Plus aria-hidden="true" />
             <span>Add Company</span>
           </button>
         </div>

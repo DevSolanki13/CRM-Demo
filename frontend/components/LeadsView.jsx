@@ -733,9 +733,11 @@ export const LeadsView = ({
               <button
                 type="button"
                 onClick={() => setIsRecurringImportOpen(true)}
-                className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
+                aria-label="Import Companies"
+                title="Import Companies"
+                className="crm-expand-btn crm-expand-btn--secondary"
               >
-                <Upload className="w-4 h-4" aria-hidden="true" />
+                <Upload aria-hidden="true" />
                 <span>Import Companies</span>
               </button>
               <details className="relative">
@@ -754,10 +756,13 @@ export const LeadsView = ({
           )}
           {leadSection === 'regular' && selectedLeadIds.length > 0 && (
             <button
+              type="button"
               onClick={handleBulkDelete}
-              className="crm-chip-enter px-4 py-2 bg-[#B5423A] hover:bg-[#96342E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs cursor-pointer"
+              aria-label={`Delete Selected (${selectedLeadIds.length})`}
+              title={`Delete Selected (${selectedLeadIds.length})`}
+              className="crm-chip-enter crm-expand-btn crm-expand-btn--danger"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 aria-hidden="true" />
               <span>Delete Selected ({selectedLeadIds.length})</span>
             </button>
           )}
@@ -765,19 +770,24 @@ export const LeadsView = ({
             <button
               type="button"
               onClick={() => setIsNonRecurringImportOpen(true)}
-              className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
+              aria-label="Import Leads"
+              title="Import Leads"
+              className="crm-expand-btn crm-expand-btn--secondary"
             >
-              <Upload className="w-4 h-4" aria-hidden="true" />
+              <Upload aria-hidden="true" />
               <span>Import Leads</span>
             </button>
           )}
 
           {(leadSection === 'regular' || (leadSection === 'recurring' && isAdmin)) && (
             <button
+              type="button"
               onClick={() => handleOpenAddModal(leadSection === 'recurring')}
-              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-2xs"
+              aria-label={leadSection === 'recurring' ? 'Add Recurring Lead' : 'Add New Lead'}
+              title={leadSection === 'recurring' ? 'Add Recurring Lead' : 'Add New Lead'}
+              className="crm-expand-btn crm-expand-btn--primary"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus aria-hidden="true" />
               <span>{leadSection === 'recurring' ? 'Add Recurring Lead' : 'Add New Lead'}</span>
             </button>
           )}

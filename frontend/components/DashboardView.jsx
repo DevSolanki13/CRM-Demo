@@ -361,13 +361,16 @@ export const DashboardView = ({
           </div>
         )}
         {isManagerView && (
-          <button type="button" className="crm-button crm-button--secondary" onClick={checkRenewals}
-            disabled={checkingRenewals || !onTriggerRenewalCheck} title="Check recurring order cycles">
-            <RefreshCw size={14} aria-busy={checkingRenewals} aria-hidden="true" />
-            {checkingRenewals ? 'Checking…' : 'Renewal cycle'}
+          <button type="button" className="crm-expand-btn crm-expand-btn--secondary" onClick={checkRenewals}
+            disabled={checkingRenewals || !onTriggerRenewalCheck} aria-label="Check recurring order cycles" title="Check recurring order cycles">
+            <RefreshCw aria-busy={checkingRenewals} aria-hidden="true" />
+            <span>{checkingRenewals ? 'Checking…' : 'Renewal cycle'}</span>
           </button>
         )}
-        <button type="button" className="crm-button crm-button--primary" onClick={onOpenLeadModal}><Plus size={15} aria-hidden="true" />Add lead</button>
+        <button type="button" className="crm-expand-btn crm-expand-btn--primary" onClick={onOpenLeadModal} aria-label="Add lead" title="Add lead">
+          <Plus aria-hidden="true" />
+          <span>Add lead</span>
+        </button>
       </div>
     </div>
 
