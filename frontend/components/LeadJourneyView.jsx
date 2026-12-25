@@ -884,7 +884,7 @@ export const LeadJourneyView = ({
           <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider font-bold">Contact Phone</span>
-              {waDigits && (
+              {waDigits ? (
                 <button
                   type="button"
                   onClick={openWhatsAppModal}
@@ -894,6 +894,14 @@ export const LeadJourneyView = ({
                   <MessageCircle className="w-3 h-3" aria-hidden="true" />
                   <span>WhatsApp</span>
                 </button>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)] opacity-70 cursor-not-allowed"
+                  title="Add a phone number in Lead 360 to send a WhatsApp ice-breaker"
+                >
+                  <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                  <span>WhatsApp</span>
+                </span>
               )}
             </div>
             {lead.contactPhone ? (
@@ -1265,6 +1273,19 @@ export const LeadJourneyView = ({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                disabled={!waDigits}
+                onClick={openWhatsAppModal}
+                title={waDigits ? 'Open stage-aware WhatsApp ice-breaker' : 'Add a phone number in Lead 360 to message on WhatsApp'}
+                className={`ml-auto px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${waDigits
+                    ? 'bg-[#16A34A]/12 text-[#15803D] hover:bg-[#16A34A]/20 cursor-pointer'
+                    : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] opacity-60 cursor-not-allowed'
+                  }`}
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </button>
             </div>
 
             {/* Composer Form Body */}
