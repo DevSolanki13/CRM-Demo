@@ -14,7 +14,7 @@ import { AnimatedCount } from './SeededMarks.jsx';
 import { useSlidingIndicator } from './SlidingTabs.jsx';
 import {
   formatCurrency, formatDate, getLocalDateInputValue,
-  getLocalDateInputValueAfterDays,
+  getLocalDateInputValueAfterDays, getOwnerInitials, getOwnerAvatarTone,
 } from '../utils/crmHelpers.js';
 import { isRecurringTask } from '../../shared/leadRecurrence.js';
 import { canManageTeam } from '../../shared/accessPolicy.js';
@@ -300,12 +300,28 @@ export const DashboardView = ({
                 const owner = users.find(u => u.id === item.raw?.ownerId);
                 const ownerName = owner?.name || item.raw?.ownerName || 'Unassigned';
                 const busy = busyActions.has(item.type === 'approval' ? 'approval-' + item.raw?.stageGateCheckId : 'task-' + item.id);
+                const hideSubtitle = item.subtitle && item.title && item.title.toLowerCase().includes(item.subtitle.trim().toLowerCase());
                 return <li key={item.key || item.type + '-' + item.id} className="dashboard-queue-row" aria-busy={busy}>
                   <button type="button" className="dashboard-queue-item" onClick={() => handleItemClick(item)} title={item.title}>
-                    <strong>{item.title}</strong><span>{item.subtitle || item.meta}</span>
+                    <strong>{item.title}</strong>
+                    {!hideSubtitle && <span>{item.subtitle || item.meta}</span>}
                   </button>
-                  <div className="dashboard-queue-status"><StatusBadge tone={queueTone[item.type]}>{item.categoryLabel}</StatusBadge><span>{item.meta}</span></div>
-                  <div className="dashboard-queue-owner"><Avatar name={ownerName} src={owner?.avatarUrl} size="small" /></div>
+                  <div className="dashboard-queue-status">
+                    <StatusBadge tone={queueTone[item.type]}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
+                      {item.categoryLabel}
+                    </StatusBadge>
+                    <span>{item.meta}</span>
+                  </div>
+                  <div className="dashboard-queue-owner">
+                    {owner?.avatarUrl ? (
+                      <Avatar name={ownerName} src={owner.avatarUrl} size="small" />
+                    ) : (
+                      <span className={`crm-owner-avatar w-7 h-7 basis-7 text-[10px] ${getOwnerAvatarTone(ownerName)}`} title={ownerName} aria-label={ownerName}>
+                        {getOwnerInitials(ownerName)}
+                      </span>
+                    )}
+                  </div>
                   <div className="dashboard-queue-actions">
                     {['overdue', 'due_soon'].includes(item.type) && onUpdateTask ? <>
                       <button type="button" className="dashboard-text-button" disabled={busy} onClick={() => completeTask(item)}>
@@ -404,7 +420,7 @@ export const DashboardView = ({
             {stageRows.length ? <ul className="dashboard-stage-list">
               {stageRows.map(({ stage, count, value, avgDaysInStage, stuckCount }) => {
                 const pct = Math.round((count / totalFunnelCount) * 100);
-                return <li key={stage.id} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
+                return <li key={stage.id} className={count === 0 ? 'is-empty' : ''} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
                   <span className="dashboard-stage-name flex items-center gap-1.5 min-w-0">
                     <span className="truncate">{stage.name}</span>
                     {stuckCount > 0 && (
@@ -493,7 +509,7 @@ export const DashboardView = ({
             {stageRows.length ? <ul className="dashboard-stage-list">
               {stageRows.map(({ stage, count, value, stuckCount }) => {
                 const pct = Math.round((count / totalFunnelCount) * 100);
-                return <li key={stage.id} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
+                return <li key={stage.id} className={count === 0 ? 'is-empty' : ''} title={stage.name + ': ' + count + ' deals · ' + money(value)}>
                   <span className="dashboard-stage-name flex items-center gap-1.5 min-w-0">
                     <span className="truncate">{stage.name}</span>
                     {stuckCount > 0 && (
