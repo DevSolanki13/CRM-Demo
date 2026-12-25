@@ -31,11 +31,11 @@
 @media (prefers-reduced-motion: reduce) { .crm-nav-sliding-indicator { transition: none; } }
 
 /* Compact icon-only action buttons that expand smoothly to reveal text on hover/focus */
-.crm-expand-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0; height: 32px; min-width: 32px; padding: 0 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; cursor: pointer; flex-shrink: 0; transition: padding 380ms cubic-bezier(.22, 1, .36, 1), gap 380ms cubic-bezier(.22, 1, .36, 1), background-color 220ms var(--ease-out), border-color 220ms var(--ease-out), color 220ms var(--ease-out), opacity 220ms var(--ease-out); }
+.crm-expand-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0; height: 32px; min-width: 32px; padding: 0 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; cursor: pointer; flex-shrink: 0; transition: padding 620ms cubic-bezier(.4, 0, .2, 1), gap 620ms cubic-bezier(.4, 0, .2, 1), background-color 260ms var(--ease-out), border-color 260ms var(--ease-out), color 260ms var(--ease-out), opacity 260ms var(--ease-out); }
 .crm-expand-btn > svg { flex-shrink: 0; width: 15px; height: 15px; }
-.crm-expand-btn > span { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1; transition: max-width 420ms cubic-bezier(.22, 1, .36, 1), opacity 260ms var(--ease-out); }
+.crm-expand-btn > span { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1; transition: max-width 650ms cubic-bezier(.4, 0, .2, 1), opacity 380ms ease; }
 .crm-expand-btn:hover, .crm-expand-btn:focus-visible { padding: 0 13px; gap: 6px; }
-.crm-expand-btn:hover > span, .crm-expand-btn:focus-visible > span { max-width: 220px; opacity: 1; transition: max-width 420ms cubic-bezier(.22, 1, .36, 1), opacity 300ms var(--ease-out) 60ms; }
+.crm-expand-btn:hover > span, .crm-expand-btn:focus-visible > span { max-width: 160px; opacity: 1; transition: max-width 650ms cubic-bezier(.4, 0, .2, 1), opacity 450ms ease 100ms; }
 .crm-expand-btn:focus-visible { outline: 2px solid var(--primary-500); outline-offset: 2px; }
 .crm-expand-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .crm-expand-btn--primary { background: var(--primary); color: #fff; border: 1px solid transparent; }
