@@ -121,10 +121,8 @@ export const Header = ({
   <div className="crm-header-location">
     <button type="button" className="crm-mobile-menu dashboard-icon-button" onClick={onToggleMobileMenu}
       aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={isMobileMenuOpen}><Menu size={20} aria-hidden="true" /></button>
-    <span className="crm-breadcrumb-parent">{activeTab === 'leads' ? 'Leads' : 'Workspace'} <span aria-hidden="true">/</span>{' '}</span>
-    <span className="crm-breadcrumb-current">{activeTab === 'leads'
-      ? leadSection === 'recurring' ? 'Recurring Leads' : 'New Leads'
-      : pageTitles[activeTab] || 'Workspace'}</span>
+    <span className="crm-breadcrumb-parent">Workspace <span aria-hidden="true">/</span>{' '}</span>
+    <span className="crm-breadcrumb-current">{pageTitles[activeTab] || 'Workspace'}</span>
   </div>
   <div className="crm-header-actions">
     <button
