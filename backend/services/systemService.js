@@ -1,4 +1,5 @@
-import { validatedInput, brandingSchema } from '../middleware/validation.js';
+import { randomUUID } from 'node:crypto';
+import { validatedInput, brandingSchema, messagingSettingsSchema } from '../middleware/validation.js';
 import { PUBLIC_USER_SELECT } from '../auth/identity.js';
 import { canManageTeam } from '../../shared/accessPolicy.js';
 import { prisma } from '../prisma.js';
@@ -174,19 +175,83 @@ export const resetState = async () => {
   return await getState();
 };
 
+export const DEFAULT_MESSAGING_SETTINGS = {
+  whatsappEnabled: true,
+  emailEnabled: true,
+};
+
+export function normalizeMessagingSettings(branding) {
+  const raw = branding?.customFields?.messaging;
+  return {
+    whatsappEnabled: typeof raw?.whatsappEnabled === 'boolean' ? raw.whatsappEnabled : DEFAULT_MESSAGING_SETTINGS.whatsappEnabled,
+    emailEnabled: typeof raw?.emailEnabled === 'boolean' ? raw.emailEnabled : DEFAULT_MESSAGING_SETTINGS.emailEnabled,
+  };
+}
+
+export async function getMessagingSettings() {
+  const branding = await getCachedReference('branding', () => prisma.branding.findUnique({ where: { id: 'default' } }));
+  return normalizeMessagingSettings(branding || initialBranding);
+}
+
+export async function updateMessagingSettings(input, actor = null) {
+  const next = validatedInput(messagingSettingsSchema, input);
+  const saved = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Branding" WHERE id = 'default' FOR UPDATE`;
+    const current = await tx.branding.findUnique({ where: { id: 'default' } });
+    const base = current || { id: 'default', ...initialBranding };
+    const previousMessaging = normalizeMessagingSettings(base);
+    const updatedCustomFields = {
+      ...(base.customFields && typeof base.customFields === 'object' && !Array.isArray(base.customFields) ? base.customFields : {}),
+      messaging: next,
+    };
+    const record = await tx.branding.upsert({
+      where: { id: 'default' },
+      update: { customFields: updatedCustomFields },
+      create: { ...base, id: 'default', customFields: updatedCustomFields },
+    });
+    await tx.auditLog.create({
+      data: {
+        id: `aud-${randomUUID()}`,
+        timestamp: new Date().toISOString(),
+        actorId: actor?.id || 'system',
+        actorName: actor?.name || 'System',
+        action: 'MESSAGING_SETTINGS_UPDATED',
+        entityType: 'Settings',
+        entityId: 'messaging',
+        entityTitle: 'Messaging Channels',
+        reason: `WhatsApp: ${next.whatsappEnabled ? 'ON' : 'OFF'}, Email: ${next.emailEnabled ? 'ON' : 'OFF'}`,
+        metadata: { previous: previousMessaging, current: next },
+      },
+    });
+    return record;
+  });
+  invalidateReferenceCache('branding');
+  return normalizeMessagingSettings(saved);
+}
+
 export const updateBranding = async (partialBranding) => {
   partialBranding = validatedInput(brandingSchema, partialBranding);
-  const current = await prisma.branding.findUnique({ where: { id: 'default' } });
-  const updated = {
-    ...(current || initialBranding),
-    ...partialBranding,
-    id: 'default',
-  };
-
-  const saved = await prisma.branding.upsert({
-    where: { id: 'default' },
-    update: updated,
-    create: updated,
+  const saved = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Branding" WHERE id = 'default' FOR UPDATE`;
+    const current = await tx.branding.findUnique({ where: { id: 'default' } });
+    const base = current || initialBranding;
+    const mergedCustomFields = partialBranding.customFields !== undefined
+      ? {
+          ...(base.customFields && typeof base.customFields === 'object' && !Array.isArray(base.customFields) ? base.customFields : {}),
+          ...(partialBranding.customFields && typeof partialBranding.customFields === 'object' && !Array.isArray(partialBranding.customFields) ? partialBranding.customFields : {}),
+        }
+      : base.customFields;
+    const updated = {
+      ...base,
+      ...partialBranding,
+      customFields: mergedCustomFields,
+      id: 'default',
+    };
+    return tx.branding.upsert({
+      where: { id: 'default' },
+      update: updated,
+      create: updated,
+    });
   });
   invalidateReferenceCache('branding');
   return saved;

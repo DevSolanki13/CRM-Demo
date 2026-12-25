@@ -16,9 +16,11 @@ import {
   Play,
   ToggleLeft,
   ToggleRight,
-  RefreshCw
+  RefreshCw,
+  Mail,
+  MessageCircle
 } from 'lucide-react';
-import { fetchAutomationRules, fetchAutomationStatus, updateAutomationRules } from '../api/crmClient.js';
+import { fetchAutomationRules, fetchAutomationStatus, updateAutomationRules, fetchMessagingSettings, updateMessagingSettings } from '../api/crmClient.js';
 import { toast } from 'sonner';
 import { defaultStageProbability } from '../utils/reportMetrics.js';
 import { DEFAULT_APPROVAL_POLICY } from '../../backend/services/approvalPolicy.js';
@@ -33,6 +35,7 @@ export const SettingsView = ({
   records,
   onHistoricalLinkResolved,
   onUpdateBranding,
+  onMessagingSettingsChanged,
   onCreateStage,
   onUpdateStage,
   onCreatePipeline,
@@ -45,7 +48,7 @@ export const SettingsView = ({
   const settingsTabsRef = useRef(null);
   const settingsTabBox = useSlidingIndicator(settingsTabsRef, activeTab);
   const selectTab = (next) => {
-    const order = ['branding', 'stages', 'automation', 'approvals', 'forecast', 'links', 'reset'];
+    const order = ['branding', 'stages', 'automation', 'messaging', 'approvals', 'forecast', 'links', 'reset'];
     const prevIdx = order.indexOf(activeTab);
     const nextIdx = order.indexOf(next);
     if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
@@ -68,6 +71,13 @@ export const SettingsView = ({
   const [loadingRules, setLoadingRules] = useState(false);
   const [savingRules, setSavingRules] = useState(false);
   const [automationStatus, setAutomationStatus] = useState(null);
+  const [messagingSettings, setMessagingSettings] = useState(() => ({
+    whatsappEnabled: branding?.customFields?.messaging?.whatsappEnabled !== false,
+    emailEnabled: branding?.customFields?.messaging?.emailEnabled !== false,
+  }));
+  const [loadingMessaging, setLoadingMessaging] = useState(false);
+  const [savingMessaging, setSavingMessaging] = useState(false);
+  const [messagingError, setMessagingError] = useState('');
   const [forecastMonth, setForecastMonth] = useUrlParamState('month', new Date().toISOString().slice(0, 7));
   const [reporting, setReporting] = useState(() => branding.customFields?.reporting || {});
   const [approvalPolicy, setApprovalPolicy] = useState(() => ({
@@ -91,6 +101,52 @@ export const SettingsView = ({
       loadRules();
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'messaging') return;
+    let active = true;
+    setLoadingMessaging(true);
+    setMessagingError('');
+    fetchMessagingSettings()
+      .then((data) => {
+        if (!active) return;
+        setMessagingSettings({
+          whatsappEnabled: data?.whatsappEnabled !== false,
+          emailEnabled: data?.emailEnabled !== false,
+        });
+      })
+      .catch((err) => {
+        if (active) setMessagingError(err.message || 'Could not load messaging settings.');
+      })
+      .finally(() => {
+        if (active) setLoadingMessaging(false);
+      });
+    return () => { active = false; };
+  }, [activeTab]);
+
+  const handleToggleMessaging = async (key) => {
+    if (savingMessaging) return;
+    const previous = messagingSettings;
+    const next = { ...previous, [key]: !previous[key] };
+    setMessagingSettings(next);
+    setSavingMessaging(true);
+    setMessagingError('');
+    try {
+      const saved = await updateMessagingSettings(next);
+      setMessagingSettings({
+        whatsappEnabled: saved?.whatsappEnabled !== false,
+        emailEnabled: saved?.emailEnabled !== false,
+      });
+      await onMessagingSettingsChanged?.();
+      toast.success(`${key === 'whatsappEnabled' ? 'WhatsApp' : 'Email'} ${next[key] ? 'enabled' : 'disabled'} workspace-wide`);
+    } catch (err) {
+      setMessagingSettings(previous);
+      setMessagingError(err.message || 'Could not update messaging settings.');
+      toast.error(err.message || 'Could not update messaging settings.');
+    } finally {
+      setSavingMessaging(false);
+    }
+  };
 
   const handleSaveBranding = async (e) => {
     e.preventDefault();
@@ -209,6 +265,7 @@ export const SettingsView = ({
           { id: 'branding', label: 'Branding' },
           { id: 'stages', label: 'Pipeline stages' },
           { id: 'automation', label: 'Follow-ups', icon: true },
+          { id: 'messaging', label: 'Messaging' },
           { id: 'approvals', label: 'Approvals' },
           { id: 'forecast', label: 'Forecast & Targets' },
           { id: 'links', label: 'Repair links' },
@@ -435,6 +492,91 @@ export const SettingsView = ({
               Add Stage
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Admin Messaging Toggles (WhatsApp & Email) */}
+      {activeTab === 'messaging' && (
+        <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-2xl max-w-2xl space-y-5 text-xs text-[var(--ink)] shadow-[0_1px_2px_rgba(18,22,28,0.06)]">
+          <div className="border-b border-[var(--border)] pb-3">
+            <h3 className="font-display font-bold text-sm text-[var(--ink)] flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+              <span>Messaging Channels</span>
+            </h3>
+            <p className="text-[var(--ink-muted)] mt-1 leading-relaxed">
+              Turn WhatsApp or Email outreach on or off for all users. Changes persist in the database and are enforced on both the backend API and the UI. Disabling a channel never affects leads, deals, calls, tasks, or stage transitions.
+            </p>
+          </div>
+
+          {messagingError && (
+            <div role="alert" className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]">
+              {messagingError}
+            </div>
+          )}
+
+          {loadingMessaging ? (
+            <p className="text-xs text-[var(--ink-muted)]">Loading messaging settings…</p>
+          ) : (
+            <div className="space-y-3">
+              {[
+                {
+                  key: 'whatsappEnabled',
+                  label: 'WhatsApp Ice-Breaker',
+                  description: 'Allows reps to open stage-aware WhatsApp drafts and log WhatsApp messages.',
+                  icon: MessageCircle,
+                  enabled: messagingSettings.whatsappEnabled,
+                },
+                {
+                  key: 'emailEnabled',
+                  label: 'Email Draft & Logging',
+                  description: 'Allows reps to open stage-aware Gmail / mail drafts and log outbound emails.',
+                  icon: Mail,
+                  enabled: messagingSettings.emailEnabled,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--canvas)] px-4 py-3.5"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--primary-ink,var(--primary))]">
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[var(--ink)]">{item.label}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.enabled ? 'bg-[var(--success-bg)] text-[var(--success)]' : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'}`}>
+                            {item.enabled ? 'ON' : 'OFF'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] leading-relaxed">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.enabled}
+                      aria-label={`Toggle ${item.label}`}
+                      disabled={savingMessaging}
+                      onClick={() => handleToggleMessaging(item.key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 shrink-0 ${item.enabled
+                          ? 'bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]'
+                          : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                        }`}
+                    >
+                      {item.enabled ? <ToggleRight className="w-4 h-4" aria-hidden="true" /> : <ToggleLeft className="w-4 h-4" aria-hidden="true" />}
+                      <span>{item.enabled ? 'Enabled' : 'Disabled'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

@@ -1372,6 +1372,7 @@ export default function App() {
                 records={state}
                 onHistoricalLinkResolved={() => reloadState('deals', 'tasks', 'activities', 'auditLogs')}
                 onUpdateBranding={handleUpdateBranding}
+                onMessagingSettingsChanged={() => reloadState('branding')}
                 onCreateStage={handleCreateStage}
                 onUpdateStage={handleUpdateStage}
                 onCreatePipeline={handleCreatePipeline}

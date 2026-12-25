@@ -659,3 +659,15 @@ export async function updateAutomationRules(rules) {
   }
   return res.json();
 }
+
+// Admin Messaging Channel Toggles (WhatsApp / Email)
+export async function fetchMessagingSettings() {
+  return (await apiFetch(`${BASE_URL}/settings/messaging`)).json();
+}
+
+export async function updateMessagingSettings(settings) {
+  return (await apiFetch(`${BASE_URL}/settings/messaging`, {
+    method: 'PUT',
+    body: JSON.stringify(settings),
+  })).json();
+}

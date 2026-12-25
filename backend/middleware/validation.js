@@ -412,6 +412,11 @@ const approvalPolicySchema = z.object({
   requiredAnswersByStage: z.record(z.string(), z.array(z.string().min(1))).optional(),
 }).strict();
 
+export const messagingSettingsSchema = z.object({
+  whatsappEnabled: z.boolean(),
+  emailEnabled: z.boolean(),
+}).strict();
+
 export const brandingSchema = z.object({
   appName: z.string().trim().min(1).optional(),
   tagline: z.string().optional(),
@@ -425,6 +430,7 @@ export const brandingSchema = z.object({
   customFields: z.object({
     approvalPolicy: approvalPolicySchema.optional(),
     followUpRules: automationRuleList.optional(),
+    messaging: messagingSettingsSchema.optional(),
     reporting: z.object({
       probabilities: z.record(z.string(), z.number().min(0).max(100)).optional(),
       targets: z.record(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), z.record(z.string(), z.number().finite().nonnegative())).optional(),

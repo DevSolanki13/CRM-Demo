@@ -446,3 +446,13 @@ export const getUnresolvedLinks = asyncHandler(async (_req, res) => {
 export const resolveHistoricalLink = asyncHandler(async (req, res) => {
   res.json(await resolveReference(req.params.id, req.body.targetId, req.user));
 });
+
+// Admin Messaging Channel Toggles (WhatsApp / Email)
+export const getMessagingSettings = asyncHandler(async (_req, res) => {
+  res.json(await systemService.getMessagingSettings());
+});
+
+export const updateMessagingSettings = asyncHandler(async (req, res) => {
+  const updated = await systemService.updateMessagingSettings(req.body, req.user);
+  res.json(updated);
+});

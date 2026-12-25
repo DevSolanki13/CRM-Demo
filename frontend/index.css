@@ -1131,6 +1131,22 @@ body {
 :root[data-theme="dark"] .crm-avatar-tone-4 { background: rgb(244 114 182 / 18%); color: #F9A8D4; }
 :root[data-theme="dark"] .crm-avatar-tone-5 { background: rgb(52 211 153 / 18%); color: #6EE7B7; }
 
+/* Theme-synced WhatsApp pill (light & dark mode safe) */
+.crm-whatsapp-pill {
+  background: rgb(22 163 74 / 12%);
+  color: #15803D;
+}
+.crm-whatsapp-pill:hover {
+  background: rgb(22 163 74 / 20%);
+}
+:root[data-theme="dark"] .crm-whatsapp-pill {
+  background: rgb(34 197 94 / 18%);
+  color: #4ADE80;
+}
+:root[data-theme="dark"] .crm-whatsapp-pill:hover {
+  background: rgb(34 197 94 / 26%);
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
   width: 0;

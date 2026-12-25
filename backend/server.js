@@ -15,8 +15,13 @@ function serveCompressedStatic(distPath) {
     if (req.method !== 'GET') return next();
     if (req.path.startsWith('/api')) return next();
     const acceptEncoding = req.headers['accept-encoding'] || '';
-    const acceptBrotli = /\bbr\b/i.test(acceptEncoding);
-    const acceptGzip = /\bgzip\b/i.test(acceptEncoding);
+    const allowsEncoding = (token) => {
+      const match = acceptEncoding.match(new RegExp(`(?:^|,)\\s*${token}\\s*(?:;\\s*q\\s*=\\s*([0-9.]+))?`, 'i'));
+      if (!match) return false;
+      return match[1] === undefined ? true : Number(match[1]) > 0;
+    };
+    const acceptBrotli = allowsEncoding('br');
+    const acceptGzip = allowsEncoding('gzip');
     if (!acceptBrotli && !acceptGzip) return next();
     let decodedPath;
     try {

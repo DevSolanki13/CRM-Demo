@@ -29,6 +29,7 @@ import {
   contactImportSchema,
   automationRulesSchema,
   brandingSchema,
+  messagingSettingsSchema,
   stageSchema,
   updateStageSchema,
   pipelineSchema,
@@ -155,3 +156,5 @@ crmRouter.get('/settings/automation-status', crmController.getAutomationRunStatu
 crmRouter.put('/settings/automation-rules', validateBody(automationRulesSchema), crmController.updateAutomationRules);
 crmRouter.get('/settings/unresolved-links', crmController.getUnresolvedLinks);
 crmRouter.post('/settings/unresolved-links/:id/resolve', validateBody(resolveReferenceSchema), crmController.resolveHistoricalLink);
+crmRouter.get('/settings/messaging', crmController.getMessagingSettings);
+crmRouter.put('/settings/messaging', validateBody(messagingSettingsSchema), crmController.updateMessagingSettings);

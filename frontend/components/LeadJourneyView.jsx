@@ -169,6 +169,9 @@ export const LeadJourneyView = ({
   const [logEmailActivity, setLogEmailActivity] = useState(true);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [isUpcomingOpen, setIsUpcomingOpen] = useState(true);
+  const isOpeningChannelRef = useRef(false);
+  const whatsappEnabled = branding?.customFields?.messaging?.whatsappEnabled !== false;
+  const emailEnabled = branding?.customFields?.messaging?.emailEnabled !== false;
 
   // Inline Activity Composer State
   const [composerTab, setComposerTab] = useState('Call');
@@ -319,6 +322,7 @@ export const LeadJourneyView = ({
       // 2. Type filter
       if (typeFilter !== 'ALL') {
         if (typeFilter === 'call' && !item.eventType.toLowerCase().includes('call')) return false;
+        if (typeFilter === 'whatsapp' && !item.eventType.toLowerCase().includes('whatsapp')) return false;
         if (typeFilter === 'email' && !item.eventType.toLowerCase().includes('email')) return false;
         if (typeFilter === 'meeting' && !item.eventType.toLowerCase().includes('meeting')) return false;
         if (typeFilter === 'task' && item.sourceType !== 'task') return false;
@@ -525,6 +529,10 @@ export const LeadJourneyView = ({
   // Submit from Inline Activity Composer
   const handleComposerSubmit = async (e) => {
     e.preventDefault();
+    if (composerTab === 'Email' && !emailEnabled) {
+      toast.error('Email messaging is currently disabled by your administrator.');
+      return;
+    }
     if (!composerDescription.trim() && composerTab !== 'Task') {
       toast.warning('Please enter activity notes or outcome summary.');
       return;
@@ -631,7 +639,7 @@ export const LeadJourneyView = ({
     switch (item.sourceType) {
       case 'activity':
         if (item.eventType.includes('Call')) return { Icon: PhoneCall, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Outbound Call' };
-        if (item.eventType.includes('WhatsApp')) return { Icon: MessageCircle, circleBg: 'bg-[#16A34A]/12 border border-[#16A34A]/25 text-[#15803D]', badge: 'WhatsApp Message' };
+        if (item.eventType.includes('WhatsApp')) return { Icon: MessageCircle, circleBg: 'crm-whatsapp-pill', badge: 'WhatsApp Message' };
         if (item.eventType.includes('Email')) return { Icon: Mail, circleBg: 'bg-[var(--primary-subtle)] border border-[var(--primary-border)] text-[var(--primary)]', badge: 'Email Communication' };
         if (item.eventType.includes('Meeting')) return { Icon: Calendar, circleBg: 'bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success)]', badge: 'Meeting' };
         if (item.eventType.includes('Sample')) return { Icon: Package, circleBg: 'bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning)]', badge: 'Sample Trial' };
@@ -676,6 +684,10 @@ export const LeadJourneyView = ({
   const waDigits = formatWhatsAppPhone(lead.contactPhone);
 
   const openWhatsAppModal = () => {
+    if (!whatsappEnabled) {
+      toast.error('WhatsApp messaging is currently disabled by your administrator.');
+      return;
+    }
     if (!waDigits) return;
     const draft = buildWhatsAppDraft({
       lead,
@@ -696,16 +708,17 @@ export const LeadJourneyView = ({
   };
 
   const handleOpenWhatsApp = async () => {
-    if (!waDigits || isSendingWhatsApp) return;
-    const text = whatsAppMessage.trim();
-    const url = text
-      ? `https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`
-      : `https://wa.me/${waDigits}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-
-    if (logWhatsAppActivity) {
-      setIsSendingWhatsApp(true);
-      try {
+    if (!whatsappEnabled) {
+      toast.error('WhatsApp messaging is currently disabled by your administrator.');
+      setIsWhatsAppModalOpen(false);
+      return;
+    }
+    if (!waDigits || isSendingWhatsApp || isOpeningChannelRef.current) return;
+    isOpeningChannelRef.current = true;
+    const text = whatsAppMessage.trim().slice(0, 1000);
+    try {
+      if (logWhatsAppActivity) {
+        setIsSendingWhatsApp(true);
         const actPayload = {
           type: 'WhatsApp Message',
           description: text || `Opened WhatsApp chat with ${lead.contactPhone}`,
@@ -713,7 +726,7 @@ export const LeadJourneyView = ({
           linkedType: linkedDeal ? 'Deal' : 'Lead',
           linkedId: linkedDeal ? linkedDeal.id : lead.id,
           linkedTitle: lead.title,
-          authorId: currentUser?.id || 'u-1',
+          authorId: currentUser?.id,
           authorName: currentUser?.name || 'Sales Rep',
           performedByName: currentUser?.name || lead.ownerName || 'Sales Rep',
           assignedToName: lead.ownerName || currentUser?.name || 'Sales Rep',
@@ -734,19 +747,32 @@ export const LeadJourneyView = ({
         }
         toast.success(`WhatsApp message logged under ${currentActualStage.name}`);
         await loadTimeline();
-      } catch (err) {
-        toast.error(err.message || 'WhatsApp opened, but failed to log activity.');
-      } finally {
-        setIsSendingWhatsApp(false);
       }
+      const url = text
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/${waDigits}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setIsWhatsAppModalOpen(false);
+    } catch (err) {
+      toast.error(err.message || 'Could not start WhatsApp message.');
+    } finally {
+      setIsSendingWhatsApp(false);
+      isOpeningChannelRef.current = false;
     }
-    setIsWhatsAppModalOpen(false);
   };
 
   const leadEmail = String(lead.contactEmail || '').trim();
+  const isValidLeadEmail = /^[^\s@,;<>?]+@[^\s@,;<>?]+\.[^\s@,;<>?]+$/.test(leadEmail);
 
   const openEmailModal = () => {
-    if (!leadEmail) return;
+    if (!emailEnabled) {
+      toast.error('Email messaging is currently disabled by your administrator.');
+      return;
+    }
+    if (!isValidLeadEmail) {
+      toast.error('Add a valid email address in Lead 360 first.');
+      return;
+    }
     const draft = buildEmailDraft({
       lead,
       stageCode: stageCode(currentActualStage),
@@ -769,28 +795,18 @@ export const LeadJourneyView = ({
   };
 
   const handleOpenEmail = async (mode = 'gmail') => {
-    if (!leadEmail || isSendingEmail) return;
-    const subject = emailSubject.trim();
-    const body = emailBody.trim();
-    if (mode === 'gmail') {
-      const gmailParams = new URLSearchParams();
-      gmailParams.set('view', 'cm');
-      gmailParams.set('fs', '1');
-      gmailParams.set('to', leadEmail);
-      if (subject) gmailParams.set('su', subject);
-      if (body) gmailParams.set('body', body);
-      window.open(`https://mail.google.com/mail/?${gmailParams.toString()}`, '_blank', 'noopener,noreferrer');
-    } else {
-      const params = new URLSearchParams();
-      if (subject) params.set('subject', subject);
-      if (body) params.set('body', body);
-      const query = params.toString();
-      window.open(`mailto:${leadEmail}${query ? `?${query}` : ''}`, '_blank', 'noopener,noreferrer');
+    if (!emailEnabled) {
+      toast.error('Email messaging is currently disabled by your administrator.');
+      setIsEmailModalOpen(false);
+      return;
     }
-
-    if (logEmailActivity) {
-      setIsSendingEmail(true);
-      try {
+    if (!isValidLeadEmail || isSendingEmail || isOpeningChannelRef.current) return;
+    isOpeningChannelRef.current = true;
+    const subject = emailSubject.trim().slice(0, 200);
+    const body = emailBody.trim().slice(0, 3000);
+    try {
+      if (logEmailActivity) {
+        setIsSendingEmail(true);
         const actPayload = {
           type: 'Outbound Email',
           description: subject ? `${subject}\n\n${body}` : body || `Opened email draft to ${leadEmail}`,
@@ -798,7 +814,7 @@ export const LeadJourneyView = ({
           linkedType: linkedDeal ? 'Deal' : 'Lead',
           linkedId: linkedDeal ? linkedDeal.id : lead.id,
           linkedTitle: lead.title,
-          authorId: currentUser?.id || 'u-1',
+          authorId: currentUser?.id,
           authorName: currentUser?.name || 'Sales Rep',
           performedByName: currentUser?.name || lead.ownerName || 'Sales Rep',
           assignedToName: lead.ownerName || currentUser?.name || 'Sales Rep',
@@ -820,13 +836,29 @@ export const LeadJourneyView = ({
         }
         toast.success(`Email draft logged under ${currentActualStage.name}`);
         await loadTimeline();
-      } catch (err) {
-        toast.error(err.message || 'Email draft opened, but failed to log activity.');
-      } finally {
-        setIsSendingEmail(false);
       }
+      if (mode === 'gmail') {
+        const gmailParams = new URLSearchParams();
+        gmailParams.set('view', 'cm');
+        gmailParams.set('fs', '1');
+        gmailParams.set('to', leadEmail);
+        if (subject) gmailParams.set('su', subject);
+        if (body) gmailParams.set('body', body);
+        window.open(`https://mail.google.com/mail/?${gmailParams.toString()}`, '_blank', 'noopener,noreferrer');
+      } else {
+        const params = new URLSearchParams();
+        if (subject) params.set('subject', subject);
+        if (body) params.set('body', body);
+        const query = params.toString();
+        window.open(`mailto:${encodeURIComponent(leadEmail)}${query ? `?${query}` : ''}`, '_blank', 'noopener,noreferrer');
+      }
+      setIsEmailModalOpen(false);
+    } catch (err) {
+      toast.error(err.message || 'Could not start email draft.');
+    } finally {
+      setIsSendingEmail(false);
+      isOpeningChannelRef.current = false;
     }
-    setIsEmailModalOpen(false);
   };
 
   return (
@@ -963,7 +995,7 @@ export const LeadJourneyView = ({
           <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider font-bold">Contact Email</span>
-              {leadEmail ? (
+              {emailEnabled && isValidLeadEmail ? (
                 <button
                   type="button"
                   onClick={openEmailModal}
@@ -976,22 +1008,26 @@ export const LeadJourneyView = ({
               ) : (
                 <span
                   className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)] opacity-70 cursor-not-allowed"
-                  title="Add an email address in Lead 360 to compose an email"
+                  title={!emailEnabled ? 'Email messaging is disabled by your administrator' : 'Add a valid email address in Lead 360 to compose an email'}
                 >
                   <Mail className="w-3 h-3" aria-hidden="true" />
-                  <span>Email</span>
+                  <span>{emailEnabled ? 'Email' : 'Email off'}</span>
                 </span>
               )}
             </div>
             {leadEmail ? (
-              <button
-                type="button"
-                onClick={openEmailModal}
-                className="font-mono text-[11px] text-[var(--primary-ink,var(--primary))] hover:underline truncate block max-w-full text-left cursor-pointer"
-                title={leadEmail}
-              >
-                {leadEmail}
-              </button>
+              emailEnabled && isValidLeadEmail ? (
+                <button
+                  type="button"
+                  onClick={openEmailModal}
+                  className="font-mono text-[11px] text-[var(--primary-ink,var(--primary))] hover:underline truncate block max-w-full text-left cursor-pointer"
+                  title={leadEmail}
+                >
+                  {leadEmail}
+                </button>
+              ) : (
+                <span className="font-mono text-[11px] text-[var(--ink-muted)] truncate block" title={leadEmail}>{leadEmail}</span>
+              )
             ) : (
               <span className="font-mono text-[11px] text-[var(--ink-muted)] truncate block">No email registered</span>
             )}
@@ -1001,11 +1037,11 @@ export const LeadJourneyView = ({
           <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider font-bold">Contact Phone</span>
-              {waDigits ? (
+              {whatsappEnabled && waDigits ? (
                 <button
                   type="button"
                   onClick={openWhatsAppModal}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#16A34A]/12 px-2 py-0.5 text-[10px] font-semibold text-[#15803D] hover:bg-[#16A34A]/20 transition-colors cursor-pointer"
+                  className="crm-whatsapp-pill inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer"
                   title="Preview stage-aware WhatsApp ice-breaker"
                 >
                   <MessageCircle className="w-3 h-3" aria-hidden="true" />
@@ -1014,10 +1050,10 @@ export const LeadJourneyView = ({
               ) : (
                 <span
                   className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)] opacity-70 cursor-not-allowed"
-                  title="Add a phone number in Lead 360 to send a WhatsApp ice-breaker"
+                  title={!whatsappEnabled ? 'WhatsApp messaging is disabled by your administrator' : 'Add a phone number in Lead 360 to send a WhatsApp ice-breaker'}
                 >
                   <MessageCircle className="w-3 h-3" aria-hidden="true" />
-                  <span>WhatsApp</span>
+                  <span>{whatsappEnabled ? 'WhatsApp' : 'WA off'}</span>
                 </span>
               )}
             </div>
@@ -1393,35 +1429,40 @@ export const LeadJourneyView = ({
               <div className="ml-auto flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  disabled={!leadEmail}
+                  disabled={!emailEnabled || !isValidLeadEmail}
                   onClick={openEmailModal}
-                  title={leadEmail ? 'Open stage-aware email draft' : 'Add an email address in Lead 360 to compose an email'}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${leadEmail
+                  title={!emailEnabled ? 'Email messaging is disabled by your administrator' : isValidLeadEmail ? 'Open stage-aware email draft' : 'Add a valid email address in Lead 360 to compose an email'}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${emailEnabled && isValidLeadEmail
                       ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] hover:opacity-85 cursor-pointer'
                       : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] opacity-60 cursor-not-allowed'
                     }`}
                 >
                   <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Email</span>
+                  <span>{emailEnabled ? 'Email' : 'Email off'}</span>
                 </button>
                 <button
                   type="button"
-                  disabled={!waDigits}
+                  disabled={!whatsappEnabled || !waDigits}
                   onClick={openWhatsAppModal}
-                  title={waDigits ? 'Open stage-aware WhatsApp ice-breaker' : 'Add a phone number in Lead 360 to message on WhatsApp'}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${waDigits
-                      ? 'bg-[#16A34A]/12 text-[#15803D] hover:bg-[#16A34A]/20 cursor-pointer'
+                  title={!whatsappEnabled ? 'WhatsApp messaging is disabled by your administrator' : waDigits ? 'Open stage-aware WhatsApp ice-breaker' : 'Add a phone number in Lead 360 to message on WhatsApp'}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${whatsappEnabled && waDigits
+                      ? 'crm-whatsapp-pill cursor-pointer'
                       : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] opacity-60 cursor-not-allowed'
                     }`}
                 >
                   <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>WhatsApp</span>
+                  <span>{whatsappEnabled ? 'WhatsApp' : 'WA off'}</span>
                 </button>
               </div>
             </div>
 
             {/* Composer Form Body */}
             <form onSubmit={handleComposerSubmit} className="p-5 space-y-4">
+              {composerTab === 'Email' && !emailEnabled && (
+                <div role="status" className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--warning)]">
+                  Email messaging is currently disabled by your administrator. Use Calls, Tasks, Meetings, or Notes instead.
+                </div>
+              )}
               {/* Subject / Title */}
               <div>
                 <input
@@ -1520,7 +1561,7 @@ export const LeadJourneyView = ({
 
                 <button
                   type="submit"
-                  disabled={isSubmittingComposer}
+                  disabled={isSubmittingComposer || (composerTab === 'Email' && !emailEnabled)}
                   className="px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingComposer ? (
@@ -1628,6 +1669,7 @@ export const LeadJourneyView = ({
                 >
                   <option value="ALL">All Types</option>
                   <option value="call">Calls</option>
+                  <option value="whatsapp">WhatsApp</option>
                   <option value="email">Emails</option>
                   <option value="task">Tasks</option>
                   <option value="meeting">Meetings</option>
@@ -1925,6 +1967,7 @@ export const LeadJourneyView = ({
                 <input
                   id="email-draft-subject"
                   type="text"
+                  maxLength={200}
                   value={emailSubject}
                   onChange={(e) => setEmailSubject(e.target.value)}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-xs text-[var(--ink)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-subtle)]"
@@ -1937,6 +1980,7 @@ export const LeadJourneyView = ({
                 <textarea
                   id="email-draft-body"
                   rows={6}
+                  maxLength={3000}
                   value={emailBody}
                   onChange={(e) => setEmailBody(e.target.value)}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-3 text-xs leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-subtle)]"
@@ -1994,7 +2038,7 @@ export const LeadJourneyView = ({
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl text-[var(--ink)]">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#16A34A]/12 text-[#15803D]">
+                <span className="crm-whatsapp-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
                   <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -2032,12 +2076,13 @@ export const LeadJourneyView = ({
               <textarea
                 id="whatsapp-draft-text"
                 rows={4}
+                maxLength={1000}
                 value={whatsAppMessage}
                 onChange={(e) => setWhatsAppMessage(e.target.value)}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-3 text-xs leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-subtle)]"
               />
               <div className="text-right text-[10px] text-[var(--ink-muted)] tabular-nums">
-                {whatsAppMessage.length} chars
+                {whatsAppMessage.length} / 1000 chars
               </div>
             </div>
 
