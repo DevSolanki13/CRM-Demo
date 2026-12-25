@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Archive, Trash2, Search } from 'lucide-react';
+import { Archive, Trash2 } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { formatDate } from '../utils/crmHelpers.js';
 
-export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
+export function ArchivedLeadsPanel({ page, search, onDeleteLead }) {
   const [deleteError, setDeleteError] = useState('');
   const [confirmLead, setConfirmLead] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -35,12 +35,6 @@ export function ArchivedLeadsPanel({ page, search, onSearch, onDeleteLead }) {
   if (page.error) return <p role="alert" className="rounded-xl border border-[var(--danger-border)] bg-[var(--surface)] p-6 text-sm text-[var(--danger)]">Could not load archived leads: {page.error}</p>;
 
   return <section aria-label="Archived leads" className="flex min-h-0 flex-1 flex-col">
-    <div className="crm-toolbar shrink-0">
-      <label className="crm-toolbar-search"><span className="sr-only">Search archived leads</span><Search aria-hidden="true" />
-        <input type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Search name, contact or company" />
-      </label>
-      <span className="text-[11px] text-[var(--ink-muted)] ml-auto">{page.total.toLocaleString()} archived</span>
-    </div>
     {deleteError && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--surface)] p-3 text-sm text-[var(--danger)]">{deleteError}</p>}
     <p className="flex shrink-0 items-center gap-1.5 py-2 text-[10px] text-[var(--ink-muted)]"><Archive size={13} aria-hidden="true" />Archived leads are hidden from active work. Permanent deletion is available to admins.</p>
     {!page.items.length ? (

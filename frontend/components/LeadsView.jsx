@@ -31,7 +31,7 @@ import {
 import { formatDate, getStageBadgeStyle, getLocalDateInputValue, getLocalDateInputValueAfterDays } from '../utils/crmHelpers.js';
 import { AddActivityModal } from './AddActivityModal.jsx';
 import { LeadScheduleFields } from './LeadScheduleFields.jsx';
-import { RecurringLeadsPanel } from './RecurringLeadsPanel.jsx';
+import { RecurringLeadsPanel, RECURRING_VIEWS } from './RecurringLeadsPanel.jsx';
 import { ArchivedLeadsPanel } from './ArchivedLeadsPanel.jsx';
 import { RecurringLeadImportModal } from './RecurringLeadImportModal.jsx';
 import { NonRecurringLeadImportModal } from './NonRecurringLeadImportModal.jsx';
@@ -128,19 +128,18 @@ export const LeadsView = ({
   const [selectedOwner, setSelectedOwner] = useUrlParamState('owner', 'All', { pageKeyPrefix: 'new' });
   const [selectedStage, setSelectedStage] = useUrlParamState('stage', 'All', { pageKeyPrefix: 'new' });
   const [quickLeadFilter, setQuickLeadFilter] = useUrlParamState('quick', 'All', { pageKeyPrefix: 'new' });
-  const [archivedSearch, setArchivedSearch] = useUrlParamState('aQ', '', { replace: true, pageKeyPrefix: 'archived' });
   const [leadsView, setLeadsView] = useUrlParamState('view', 'list', { clearPagination: false });
   const leadSection = activeSection === 'recurring' ? 'recurring' : activeSection === 'archived' ? 'archived' : 'regular';
   const [sectionDir, setSectionDir] = useState(1);
   const sectionTabsRef = useRef(null);
   const sectionTabBox = useSlidingIndicator(sectionTabsRef, leadSection);
-  const [recurringSearch, setRecurringSearch] = useUrlParamState('rQ', '', { replace: true, pageKeyPrefix: 'recurring' });
   const [recurringStatus, setRecurringStatus] = useUrlParamState('rStatus', 'All', { pageKeyPrefix: 'recurring' });
   const [recurringOwner, setRecurringOwner] = useUrlParamState('rOwner', 'All', { pageKeyPrefix: 'recurring' });
   const [recurringDateFilter, setRecurringDateFilter] = useUrlParamState('rDate', '', { pageKeyPrefix: 'recurring' });
   const [recurrenceView, setRecurrenceView] = useUrlParamState('rView', 'All', { pageKeyPrefix: 'recurring' });
   const [recurringSort, setRecurringSort] = useUrlParamState('rSort', 'recurrence-asc', { pageKeyPrefix: 'recurring' });
   const isAdmin = currentUser.role === 'Admin';
+  const isManaged = ['Admin', 'Coordinator', 'Manager'].includes(currentUser.role);
   const salesReps = useMemo(() => users.filter(u => u.active !== false && u.role === 'Sales Rep'), [users]);
 
   // 3-Dots Menu & Action Modals State
@@ -215,7 +214,7 @@ export const LeadsView = ({
     owner: selectedOwner, stage: selectedStage, quick: quickLeadFilter, recurring: 'false', archived: 'false'
   }, revision, activeSection === 'new', 'new');
   const recurringPage = useUrlRecordsPage('leads', {
-    q: recurringSearch,
+    q: searchQuery,
     owner: recurringOwner,
     status: recurringStatus,
     recurrenceDate: recurringDateFilter || 'All',
@@ -223,7 +222,7 @@ export const LeadsView = ({
     sort: recurringSort,
     recurrenceView,
   }, revision, activeSection === 'recurring', 'recurring');
-  const archivedPage = useUrlRecordsPage('leads', { q: archivedSearch, archived: 'true' }, revision, activeSection === 'archived' && isAdmin, 'archived');
+  const archivedPage = useUrlRecordsPage('leads', { q: searchQuery, archived: 'true' }, revision, activeSection === 'archived' && isAdmin, 'archived');
   const leads = page.items;
   const deals = [...leads.map(lead => lead.primaryDeal).filter(Boolean), ...contextualDeals];
   const filteredLeads = leads;
@@ -570,7 +569,7 @@ export const LeadsView = ({
         setIsClearingRecurring(true);
         try {
           await onClearRecurringLeads();
-          setRecurringSearch('');
+          setSearchQuery('');
           setRecurringStatus('All');
           setRecurringOwner('All');
           setRecurringDateFilter('');
@@ -587,7 +586,7 @@ export const LeadsView = ({
 
   const handleRecurringImportComplete = result => {
     if (!result?.stats?.successfullyImported) return;
-    setRecurringSearch('');
+    setSearchQuery('');
     setRecurringStatus('All');
     setRecurringOwner('All');
     setRecurringDateFilter('');
@@ -680,7 +679,7 @@ export const LeadsView = ({
     }
   };
 
-  if ((leadSection === 'recurring' ? recurringPage : leadSection === 'archived' ? archivedPage : page).loading) return <LeadsSkeleton recurring={leadSection === 'recurring'} archived={leadSection === 'archived'} />;
+  const activeSectionLoading = (leadSection === 'recurring' ? recurringPage : leadSection === 'archived' ? archivedPage : page).loading;
 
   return (
     <div className="flex min-h-full md:h-full md:overflow-hidden flex-col bg-[var(--canvas)] px-3 py-3 text-[var(--ink)] md:px-6 md:py-4">
@@ -842,14 +841,14 @@ export const LeadsView = ({
         </div>
       </div>
 
-      {leadSection === 'regular' && (
-        <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
-          <div className="crm-toolbar shrink-0">
-            <label className="crm-toolbar-search">
-              <span className="sr-only">Search leads</span>
-              <Search aria-hidden="true" />
-              <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search name, contact or company" />
-            </label>
+      <div className="crm-toolbar shrink-0">
+        <label className="crm-toolbar-search">
+          <span className="sr-only">Search leads</span>
+          <Search aria-hidden="true" />
+          <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search name, contact or company" />
+        </label>
+        {leadSection === 'regular' && (
+          <>
             <label className="sr-only" htmlFor="lead-source-filter">Lead source</label>
             <select id="lead-source-filter" aria-label="Lead source" value={selectedSource} onChange={e => setSelectedSource(e.target.value)}
               className={'crm-toolbar-select' + (selectedSource !== 'All' ? ' is-active' : '')}>
@@ -884,8 +883,33 @@ export const LeadsView = ({
                 <LayoutGrid size={14} aria-hidden="true" />Board
               </button>
             </div>
-          </div>
+          </>
+        )}
+        {leadSection === 'recurring' && (
+          <>
+            {isManaged && (
+              <select aria-label="Responsible rep" className={'crm-toolbar-select' + (recurringOwner !== 'All' ? ' is-active' : '')} value={recurringOwner} onChange={event => setRecurringOwner(event.target.value)}>
+                <option value="All">Owner: All</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>Owner: {user.name}</option>)}
+              </select>
+            )}
+            <select aria-label="Recurring lead view" className={'crm-toolbar-select' + (recurrenceView !== 'All' ? ' is-active' : '')} value={recurrenceView} onChange={event => setRecurrenceView(event.target.value)}>
+              {RECURRING_VIEWS.filter(([id]) => isManaged || id !== 'unassigned').map(([id, label]) => <option key={id} value={id}>{label}{recurringPage.facets?.[id] != null ? ` (${recurringPage.facets[id]})` : ''}</option>)}
+            </select>
+            <select aria-label="Sort recurring leads" className="crm-toolbar-select" value={recurringSort} onChange={event => setRecurringSort(event.target.value)}>
+              <option value="recurrence-asc">Sort: Expected purchase</option>
+              <option value="title-asc">Sort: Name</option>
+            </select>
+            <button type="button" className="crm-toolbar-trigger text-[var(--primary-ink,var(--primary))]" onClick={() => { setSearchQuery(''); setRecurringOwner('All'); setRecurrenceView('All'); setRecurringSort('recurrence-asc'); }}>Reset</button>
+          </>
+        )}
+        {leadSection === 'archived' && isAdmin && (
+          <span className="text-[11px] text-[var(--ink-muted)] ml-auto">{archivedPage.total.toLocaleString()} archived</span>
+        )}
+      </div>
 
+      {leadSection === 'regular' && (
+        <section id="lead-section-panel-new" role="tabpanel" aria-labelledby="lead-section-new" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
+          {activeSectionLoading ? <LeadsSkeleton /> : (
           <div key={leadsView} style={{ '--dir': leadsView === 'board' ? 1 : -1 }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
           {activeFilterChips.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] py-2" aria-label="Active filters">
@@ -1209,6 +1233,7 @@ export const LeadsView = ({
           )}
           </>}
           </div>
+          )}
           <div className={visibleLeads.length > 0 && leadsView === 'list' ? 'crm-excel-footer' : 'shrink-0 px-3'}>
             <RecordPagination page={page} label="leads" />
           </div>
@@ -1216,9 +1241,7 @@ export const LeadsView = ({
 
       {leadSection === 'recurring' && <section id="lead-section-panel-recurring" role="tabpanel" aria-labelledby="lead-section-recurring" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
         {recurringClearError && <p role="alert" className="text-sm text-[var(--danger)]">{recurringClearError}</p>}
-        <RecurringLeadsPanel page={recurringPage} search={recurringSearch} onSearch={setRecurringSearch}
-          owner={recurringOwner} onOwner={setRecurringOwner} sort={recurringSort} onSort={setRecurringSort}
-          view={recurrenceView} onView={setRecurrenceView} users={users} currentUser={currentUser}
+        <RecurringLeadsPanel page={recurringPage} users={users} currentUser={currentUser}
           onChanged={onRecurringChanged} onEdit={handleOpenEditModal}
           onArchive={onArchiveRecurringLead} onOpenFollowUp={onOpenRecurringFollowUp} onOpen={lead => onOpenLeadJourney
             ? onOpenLeadJourney(lead, 'recurring')
@@ -1228,7 +1251,7 @@ export const LeadsView = ({
 
       {leadSection === 'archived' && isAdmin && (
         <div key="archived" style={{ '--dir': sectionDir }} className="crm-tab-panel flex min-h-0 flex-1 flex-col">
-          <ArchivedLeadsPanel page={archivedPage} search={archivedSearch} onSearch={setArchivedSearch} onDeleteLead={onDeleteLead} />
+          <ArchivedLeadsPanel page={archivedPage} search={searchQuery} onDeleteLead={onDeleteLead} />
         </div>
       )}
 
