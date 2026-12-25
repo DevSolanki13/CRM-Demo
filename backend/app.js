@@ -56,12 +56,13 @@ export function createApp() {
       P2034: [409, 'A competing update changed this record. Refresh and try again.'],
     };
     const mapped = isTransactionConflict(err) ? prismaErrors.P2034 : prismaErrors[err.code];
+    const isBadJson = err.type === 'entity.parse.failed' && (err.status === 400 || err.statusCode === 400);
     const status = err.statusCode || err.status || mapped?.[0] || 500;
     if (status >= 500) {
       console.error(`[API Error ${req.id || '-'}] ${req.method} ${req.originalUrl}:`, err.stack || err.message);
     }
     res.status(status).json({
-      error: status >= 500 ? 'Internal server error' : mapped?.[1] || err.message,
+      error: status >= 500 ? 'Internal server error' : isBadJson ? 'Invalid JSON payload' : mapped?.[1] || err.message,
       statusCode: status,
       ...(status >= 500 && req.id ? { requestId: req.id } : {}),
     });

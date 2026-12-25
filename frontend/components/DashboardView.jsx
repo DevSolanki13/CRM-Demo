@@ -130,9 +130,11 @@ export const DashboardView = ({
     const stale10 = getLocalDateInputValueAfterDays(-10);
     const today = getLocalDateInputValue();
     return activeDeals.filter(d =>
-      (d.lastActivityDate && d.lastActivityDate <= stale10) ||
+      !['stg-1', 'stg-2'].includes(d.stageId) &&
+      !['New Lead', 'Contacted'].includes(d.stageName || '') &&
+      ((d.lastActivityDate && d.lastActivityDate <= stale10) ||
       Number(d.daysInStage || 0) >= 15 ||
-      (d.expectedCloseDate && d.expectedCloseDate < today)
+      (d.expectedCloseDate && d.expectedCloseDate < today))
     );
   }, [activeDeals]);
   const atRiskCount = summary.atRiskCount ?? atRiskDealsFallback.length;

@@ -63,11 +63,11 @@ function queueQuery(actor, source = 'all') {
   )`;
   return Prisma.sql`
     SELECT 'overdue' AS kind, r.id, to_jsonb(r) AS record FROM "Task" r WHERE ${tasks}
-      AND ${taskLinkExists} ${taskSourceFilter} AND r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND left(r."dueDate", 10) < ${today}
+      AND ${taskLinkExists} ${taskSourceFilter} AND r.status IN ('pending', 'overdue') AND r.type <> 'Approval' AND r."stageGateCheckId" IS NULL AND left(r."dueDate", 10) < ${today}
     UNION ALL SELECT 'due_soon' AS kind, r.id, to_jsonb(r) AS record FROM "Task" r WHERE ${tasks}
-      AND ${taskLinkExists} ${taskSourceFilter} AND r.status = 'pending' AND r.type <> 'Approval' AND left(r."dueDate", 10) BETWEEN ${today} AND ${dueSoonEnd}
+      AND ${taskLinkExists} ${taskSourceFilter} AND r.status = 'pending' AND r.type <> 'Approval' AND r."stageGateCheckId" IS NULL AND left(r."dueDate", 10) BETWEEN ${today} AND ${dueSoonEnd}
     UNION ALL SELECT 'approval', r.id, to_jsonb(r) FROM "Task" r WHERE ${tasks}
-      AND ${taskLinkExists} ${taskSourceFilter} AND r.status = 'pending' AND r.type = 'Approval'
+      AND ${taskLinkExists} ${taskSourceFilter} AND r.status = 'pending' AND (r.type = 'Approval' OR r."stageGateCheckId" IS NOT NULL)
     UNION ALL SELECT 'closing', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${dealSourceFilter}
       AND r.status = 'Active' AND r."expectedCloseDate" BETWEEN ${today} AND ${week}
     UNION ALL SELECT 'renewal', r.id, to_jsonb(r) FROM "Deal" r WHERE ${deals} ${dealSourceFilter}

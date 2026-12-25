@@ -10,6 +10,7 @@ import { deleteUnlinkedCustomerRecord } from './deletionPolicy.js';
 import { requiresManagerApproval } from './approvalPolicy.js';
 import { requirePipelineQualification } from './pipelineRules.js';
 import { randomUUID } from 'node:crypto';
+import { actorContext } from '../auth/identity.js';
 import { isTransactionConflict } from './transactionRetry.js';
 
 const DEAL_FIELDS = new Set([
@@ -129,62 +130,84 @@ export const createDeal = async (deal) => {
 export const updateDeal = async (id, deal) => {
   validateDealFields(deal);
   deal = validatedInput(updateDealSchema, deal);
-  const existing = await prisma.deal.findUnique({ where: { id } });
-  if (!existing) return null;
 
   const managedFields = ['stageId', 'stageName', 'status', 'pendingGateCheck',
     'pipelineId',
     'actualCloseDate', 'lostReason', 'lostReasonNote', 'lostStageId', 'lostStageName', 'parentDealId',
     'leadId', 'isRebuy', 'valueHistory'];
-  if (managedFields.some(key => Object.hasOwn(deal, key) &&
-      JSON.stringify(deal[key]) !== JSON.stringify(existing[key]))) {
-    throw Object.assign(new Error('Pipeline state must be changed through a stage transition or approval decision.'),
-      { statusCode: 409 });
-  }
-
-  const todayStr = getLocalDateString();
-  let valueHistory = Array.isArray(existing.valueHistory) ? [...existing.valueHistory] : [];
-
-  if (deal.value !== undefined && Number(deal.value) !== Number(existing.value)) {
-    valueHistory.push({
-      date: todayStr,
-      oldValue: existing.value,
-      value: Number(deal.value),
-      stage: deal.stageName || existing.stageName,
-      reason: deal.valueChangeReason || 'Deal value adjusted'
-    });
-
-    await logAudit({
-      actorId: deal.updatedById || 'u-1',
-      actorName: deal.updatedByName || 'User',
-      action: 'DEAL_VALUE_CHANGED',
-      entityType: 'Deal',
-      entityId: existing.id,
-      entityTitle: existing.title,
-      reason: `Value adjusted from ₹${Number(existing.value).toLocaleString('en-IN')} to ₹${Number(deal.value).toLocaleString('en-IN')}`,
-      metadata: { oldValue: existing.value, newValue: deal.value }
-    });
-  }
-
   const validDealFields = Object.fromEntries(Object.entries(deal).filter(([key]) =>
     !['valueChangeReason', 'updatedById', 'updatedByName', ...managedFields].includes(key)));
   for (const key of ['contactId', 'companyId']) {
     if (validDealFields[key] === '') validDealFields[key] = null;
   }
 
-  const updatedData = {
-    ...existing,
-    ...validDealFields,
-    id,
-    value: deal.value !== undefined ? Number(deal.value) : existing.value,
-    valueHistory,
-    updatedAt: todayStr,
-  };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await prisma.$transaction(async tx => {
+        const locked = await tx.$queryRaw`SELECT id FROM "Deal" WHERE id = ${id} FOR UPDATE`;
+        if (!locked.length) return null;
+        const existing = await tx.deal.findUnique({ where: { id } });
+        if (!existing) return null;
 
-  return await prisma.deal.update({
-    where: { id },
-    data: updatedData
-  });
+        if (managedFields.some(key => Object.hasOwn(deal, key) &&
+            JSON.stringify(deal[key]) !== JSON.stringify(existing[key]))) {
+          throw Object.assign(new Error('Pipeline state must be changed through a stage transition or approval decision.'),
+            { statusCode: 409 });
+        }
+
+        const todayStr = getLocalDateString();
+        const valueHistory = Array.isArray(existing.valueHistory) ? [...existing.valueHistory] : [];
+        const updateData = {
+          ...validDealFields,
+          updatedAt: todayStr,
+        };
+
+        if (deal.value !== undefined && Number(deal.value) !== Number(existing.value)) {
+          valueHistory.push({
+            date: todayStr,
+            oldValue: existing.value,
+            value: Number(deal.value),
+            stage: deal.stageName || existing.stageName,
+            reason: deal.valueChangeReason || 'Deal value adjusted'
+          });
+          updateData.value = Number(deal.value);
+          updateData.valueHistory = valueHistory;
+
+          const actor = actorContext.getStore();
+          await tx.auditLog.create({
+            data: {
+              id: `aud-val-${randomUUID()}`,
+              timestamp: new Date().toISOString(),
+              actorId: actor?.id || deal.updatedById || 'u-1',
+              actorName: actor?.name || deal.updatedByName || 'User',
+              action: 'DEAL_VALUE_CHANGED',
+              entityType: 'Deal',
+              entityId: existing.id,
+              entityTitle: existing.title,
+              reason: `Value adjusted from ₹${Number(existing.value).toLocaleString('en-IN')} to ₹${Number(deal.value).toLocaleString('en-IN')}`,
+              metadata: { oldValue: existing.value, newValue: deal.value }
+            }
+          });
+        } else if (deal.value !== undefined) {
+          updateData.value = Number(deal.value);
+        }
+
+        return await tx.deal.update({
+          where: { id },
+          data: updateData
+        });
+      }, { isolationLevel: 'Serializable', timeout: 15000 });
+    } catch (error) {
+      if (isTransactionConflict(error) && attempt < 4) {
+        await new Promise(resolve => setTimeout(resolve, 20 * (attempt + 1) + Math.floor(Math.random() * 25)));
+        continue;
+      }
+      if (isTransactionConflict(error)) {
+        throw Object.assign(new Error('A competing update changed this deal. Refresh and try again.'), { statusCode: 409 });
+      }
+      throw error;
+    }
+  }
 };
 
 export const deleteDeal = async (id) => {

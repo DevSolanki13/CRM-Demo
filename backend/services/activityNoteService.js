@@ -2,6 +2,7 @@ import { actorContext } from '../auth/identity.js';
 import { prisma } from '../prisma.js';
 import { randomUUID } from 'node:crypto';
 import { validatedInput, noteSchema, activitySchema } from '../middleware/validation.js';
+import { getLocalDateString } from '../utils/dateUtils.js';
 import { saveActivityFollowUp } from './activityFollowUpService.js';
 
 async function requireLinkedRecord(tx, type, id) {
@@ -67,7 +68,7 @@ export const getActivities = async () => {
 
 export const createActivity = async (activity) => {
   activity = validatedInput(activitySchema, activity);
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateString();
   const newActivity = {
     id: activity.id || `act-${randomUUID()}`,
     type: activity.type || 'Note',

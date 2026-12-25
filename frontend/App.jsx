@@ -148,8 +148,8 @@ export default function App() {
     item: null
   });
 
-  const handleOpenDrawer = (type, item) => {
-    if (type === 'lead' && item?.id) {
+  const handleOpenDrawer = (type, item, options = {}) => {
+    if (type === 'lead' && item?.id && !options.forceDrawer) {
       navigateToLeadDetail(item);
       return;
     }
@@ -1184,7 +1184,7 @@ export default function App() {
                   currentUser={currentUser}
                   branding={state.branding}
                   onBack={handleBackFromLead}
-                  onOpenDrawer={handleOpenDrawer}
+                  onOpenDrawer={(type, item) => handleOpenDrawer(type, item, { forceDrawer: true })}
                   onUpdateLead={handleUpdateLead}
                   onUpdateDeal={handleUpdateDeal}
                   onCreateActivity={handleCreateActivity}

@@ -6,8 +6,13 @@ import {
   Edit3, 
   LayoutGrid,
   List,
+  Link2,
+  Copy,
+  Check,
   X 
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { createAccountInvitation } from '../api/crmClient.js';
 import { formatCurrency } from '../utils/crmHelpers.js';
 
 const avatarColors = ['#DDEBF2', '#F6E3C5', '#E4DDF4', '#DDEEDB', '#F3D8DE', '#DCE5F7', '#F1E6D2'];
@@ -80,21 +85,64 @@ export const EmployeesView = ({
     timeZone: 'UTC',
     monthlyTarget: '',
   });
+  const [inviteLink, setInviteLink] = useState('');
+  const [inviteExpiresAt, setInviteExpiresAt] = useState('');
+  const [isGeneratingInvite, setIsGeneratingInvite] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [isSavingMember, setIsSavingMember] = useState(false);
 
   const handleOpenAdd = () => {
     setEditingUser(null);
+    setInviteLink('');
+    setInviteExpiresAt('');
+    setInviteCopied(false);
     setFormData({ name: '', email: '', role: 'Sales Rep', active: true, timeZone: 'UTC', monthlyTarget: '' });
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (user) => {
     setEditingUser(user);
-    setFormData({ ...user, role: displayRole(user.role), monthlyTarget: user.monthlyTarget ?? '' });
+    setInviteLink('');
+    setInviteExpiresAt('');
+    setInviteCopied(false);
+    setFormData({ ...user, active: user.active !== false, role: displayRole(user.role), monthlyTarget: user.monthlyTarget ?? '' });
     setIsModalOpen(true);
+  };
+
+  const handleGenerateInvite = async () => {
+    if (!editingUser || editingUser.active === false || isGeneratingInvite) return;
+    setIsGeneratingInvite(true);
+    setInviteCopied(false);
+    try {
+      const res = await createAccountInvitation(editingUser.id);
+      if (res?.token) {
+        const url = `${window.location.origin}/#invite=${res.token}`;
+        setInviteLink(url);
+        setInviteExpiresAt(res.expiresAt || '');
+        toast.success('One-time invite link generated (valid 48 hours)');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not generate invite link');
+    } finally {
+      setIsGeneratingInvite(false);
+    }
+  };
+
+  const handleCopyInvite = async () => {
+    if (!inviteLink) return;
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setInviteCopied(true);
+      toast.success('Invite link copied to clipboard');
+      setTimeout(() => setInviteCopied(false), 2000);
+    } catch {
+      toast.error('Copy failed — select and copy the link manually');
+    }
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (isSavingMember) return;
     if (!formData.name || !formData.email) return;
     const rawTarget = String(formData.monthlyTarget ?? '').trim();
     const monthlyTarget = rawTarget === '' ? null : Number(rawTarget);
@@ -103,6 +151,7 @@ export const EmployeesView = ({
       ...safeForm,
       monthlyTarget: Number.isFinite(monthlyTarget) ? monthlyTarget : null,
     };
+    setIsSavingMember(true);
     try {
       if (editingUser) {
         await onUpdateUser(editingUser.id, payload);
@@ -112,6 +161,8 @@ export const EmployeesView = ({
       setIsModalOpen(false);
     } catch {
       // The parent handler shows the API error and leaves this form open.
+    } finally {
+      setIsSavingMember(false);
     }
   };
 
@@ -457,19 +508,98 @@ export const EmployeesView = ({
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-2.5 text-[var(--ink)] font-mono focus:outline-none focus:border-[var(--primary)]" />
               </div>
 
+              {editingUser && (
+                <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-[var(--ink)]">Account status</div>
+                      <p className="text-[11px] text-[var(--ink-muted)]">
+                        {editingUser.id === currentUser.id
+                          ? 'Use another Admin to deactivate your own account.'
+                          : formData.active !== false
+                            ? 'Active — user can sign in.'
+                            : 'Inactive — user is signed out and cannot sign in.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={formData.active !== false}
+                      aria-label="Account active status"
+                      disabled={editingUser.id === currentUser.id}
+                      onClick={() => setFormData({ ...formData, active: formData.active === false })}
+                      className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold border transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                        formData.active !== false
+                          ? 'bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-border)]'
+                          : 'bg-[var(--danger-bg)] text-[var(--danger)] border-[var(--danger-border)]'
+                      }`}
+                    >
+                      {formData.active !== false ? 'Active' : 'Inactive'}
+                    </button>
+                  </div>
+
+                  {editingUser.active !== false && formData.active !== false && (
+                    <div className="border-t border-[var(--border)] pt-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--ink)]">Password setup / invite link</span>
+                        <button
+                          type="button"
+                          onClick={handleGenerateInvite}
+                          disabled={isGeneratingInvite}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{isGeneratingInvite ? 'Generating…' : inviteLink ? 'Regenerate Link' : 'Generate Invite Link'}</span>
+                        </button>
+                      </div>
+                      {inviteLink && (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              readOnly
+                              value={inviteLink}
+                              aria-label="One-time invitation link"
+                              onFocus={(e) => e.target.select()}
+                              className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[10px] text-[var(--ink)]"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleCopyInvite}
+                              aria-label="Copy invite link"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:bg-[var(--border-subtle)] cursor-pointer"
+                            >
+                              {inviteCopied ? <Check className="w-3.5 h-3.5 text-[var(--success)]" /> : <Copy className="w-3.5 h-3.5" />}
+                              <span>{inviteCopied ? 'Copied' : 'Copy'}</span>
+                            </button>
+                          </div>
+                          {inviteExpiresAt && (
+                            <p className="text-[10px] text-[var(--ink-muted)] font-mono">
+                              Expires: {new Date(inviteExpiresAt).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
+                  disabled={isSavingMember}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)] disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs"
+                  disabled={isSavingMember}
+                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs disabled:opacity-50"
                 >
-                  Save Member
+                  {isSavingMember ? 'Saving…' : 'Save Member'}
                 </button>
               </div>
             </form>
