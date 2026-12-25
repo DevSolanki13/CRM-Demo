@@ -86,7 +86,7 @@ export function ArchivedLeadsPanel({ page, search, onDeleteLead }) {
               <td className="text-[var(--ink-muted)]">{lead.ownerName || 'Unassigned'}</td>
               <td className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap">{formatDate(lead.archivedAt)}</td>
               <td className="crm-excel-sticky-actions text-right">
-                <button type="button" onClick={() => deleteLead(lead)} className="inline-flex min-h-7 items-center gap-1 rounded border border-[var(--danger-border)] px-2 text-[10px] font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer">
+                <button type="button" onClick={() => deleteLead(lead)} className="crm-excel-row-actions inline-flex min-h-7 items-center gap-1 rounded-full border border-[var(--danger-border)] px-2.5 text-[10px] font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer">
                   <Trash2 size={12} aria-hidden="true" />Delete permanently
                 </button>
               </td>

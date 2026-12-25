@@ -740,16 +740,18 @@ export const LeadsView = ({
                 <span>Import Companies</span>
               </button>
               <details className="relative">
-                <summary className="cursor-pointer rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-semibold">More options</summary>
-                <button
-                  type="button"
-                  onClick={handleClearRecurringLeads}
-                  disabled={!onClearRecurringLeads || isClearingRecurring}
-                  className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)] rounded-xl text-xs font-bold flex items-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  <span>{isClearingRecurring ? 'Deleting…' : 'Delete all recurring leads'}</span>
-                </button>
+                <summary className="crm-toolbar-trigger list-none">More options</summary>
+                <div className="absolute right-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={handleClearRecurringLeads}
+                    disabled={!onClearRecurringLeads || isClearingRecurring}
+                    className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)] flex items-center gap-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{isClearingRecurring ? 'Deleting…' : 'Delete all recurring leads'}</span>
+                  </button>
+                </div>
               </details>
             </>
           )}
@@ -794,7 +796,7 @@ export const LeadsView = ({
       </div>
 
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] shrink-0">
-        <div ref={sectionTabsRef} role="tablist" aria-label="Lead section" className="relative flex min-w-0 items-center gap-5 overflow-x-auto no-scrollbar">
+        <div ref={sectionTabsRef} role="tablist" aria-label="Lead section" className="relative flex min-w-0 items-center gap-5 overflow-x-auto overflow-y-hidden no-scrollbar">
           {sectionTabBox.ready && (
             <span
               aria-hidden="true"
@@ -1132,10 +1134,12 @@ export const LeadsView = ({
                           {/* Title & Company */}
                           <td>
                             <div className="font-semibold text-[var(--ink)] leading-tight truncate max-w-[240px]">{lead.title}</div>
-                            <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5 truncate max-w-[240px]">
-                              <Building2 className="w-3 h-3 shrink-0 text-[var(--ink-muted)]" />
-                              <span className="truncate">{lead.companyName || 'Unlinked Company'}</span>
-                            </div>
+                            {lead.companyName && lead.companyName.trim().toLowerCase() !== (lead.title || '').trim().toLowerCase() && (
+                              <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5 truncate max-w-[240px]">
+                                <Building2 className="w-3 h-3 shrink-0 text-[var(--ink-muted)]" />
+                                <span className="truncate">{lead.companyName}</span>
+                              </div>
+                            )}
                           </td>
 
                           {/* Pipeline Stage Badge */}
@@ -1161,10 +1165,27 @@ export const LeadsView = ({
 
                           {/* Contact */}
                           <td>
-                            <div className="text-[var(--ink)] font-medium leading-tight truncate max-w-[200px]">{lead.contactName || '—'}</div>
-                            <div className="text-[10px] text-[var(--ink-muted)] font-mono truncate max-w-[200px] mt-0.5">
-                              {lead.contactPhone || lead.contactEmail || '—'}
-                            </div>
+                            {(() => {
+                              const contactLabel = (lead.contactName || '').trim();
+                              const titleLabel = (lead.title || '').trim();
+                              const showContactName = contactLabel && contactLabel.toLowerCase() !== titleLabel.toLowerCase();
+                              const contactDetail = lead.contactPhone || lead.contactEmail || '';
+                              if (!showContactName && !contactDetail) {
+                                return <span className="text-[var(--ink-muted)]">—</span>;
+                              }
+                              return (
+                                <>
+                                  {showContactName && (
+                                    <div className="text-[var(--ink)] font-medium leading-tight truncate max-w-[200px]">{contactLabel}</div>
+                                  )}
+                                  {contactDetail && (
+                                    <div className={`text-[11px] text-[var(--ink-muted)] font-mono truncate max-w-[200px]${showContactName ? ' mt-0.5 text-[10px]' : ''}`}>
+                                      {contactDetail}
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </td>
 
                           {/* Source */}
@@ -1188,7 +1209,7 @@ export const LeadsView = ({
 
                           {/* Sticky Actions */}
                           <td className="crm-excel-sticky-actions text-right">
-                            <div className="flex items-center justify-end gap-1 relative">
+                            <div className="crm-excel-row-actions flex items-center justify-end gap-1 relative">
                               {['Qualified', 'Contacted'].includes(lead.status) && !leadDeal && onConvertToDeal && (
                                 <button
                                   onClick={() => onConvertToDeal(lead)}

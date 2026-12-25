@@ -957,10 +957,10 @@ body {
   scrollbar-width: none;
 }
 
-/* Shared Excel-style data grid for Leads (New / Recurring / Archived) */
+/* Shared clean data grid for Leads (New / Recurring / Archived) */
 .crm-excel-wrap {
-  border: 1px solid var(--border);
-  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px 16px 0 0;
   background: var(--surface);
   overflow: auto;
   min-height: 0;
@@ -978,37 +978,28 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--chrome);
+  background: var(--surface);
   color: var(--ink-muted);
-  font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
-  border-right: 1px solid var(--border-subtle);
-}
-.crm-excel-table thead th:last-child {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border-subtle);
   border-right: 0;
 }
 .crm-excel-table tbody td {
-  padding: 6px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border-subtle);
-  border-right: 1px solid var(--border-subtle);
+  border-right: 0;
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
   background: var(--surface);
-}
-.crm-excel-table tbody td:last-child {
-  border-right: 0;
-}
-.crm-excel-table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--canvas) 55%, var(--surface));
+  transition: background-color 140ms var(--ease-out, cubic-bezier(.22, 1, .36, 1));
 }
 .crm-excel-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--primary-subtle) 58%, var(--surface));
+  background: color-mix(in srgb, var(--primary-subtle) 45%, var(--surface));
 }
 .crm-excel-table tbody tr.is-selected td {
   background: var(--primary-subtle);
@@ -1017,13 +1008,13 @@ body {
   border-bottom: 0;
 }
 .crm-excel-num {
-  width: 38px;
-  min-width: 38px;
+  width: 40px;
+  min-width: 40px;
   text-align: center;
   color: var(--ink-muted);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  background: var(--chrome) !important;
+  opacity: 0.7;
   user-select: none;
 }
 .crm-excel-check {
@@ -1031,23 +1022,71 @@ body {
   min-width: 36px;
   text-align: center;
 }
+.crm-excel-table input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+.crm-excel-table tbody input[type="checkbox"] {
+  opacity: 0.45;
+}
+.crm-excel-table tbody tr:hover input[type="checkbox"],
+.crm-excel-table tbody input[type="checkbox"]:checked,
+.crm-excel-table tbody input[type="checkbox"]:focus-visible {
+  opacity: 1;
+}
+.crm-excel-table input[type="checkbox"]:hover {
+  border-color: var(--primary);
+}
+.crm-excel-table input[type="checkbox"]:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.crm-excel-table input[type="checkbox"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 5px;
+  border-left: 1.8px solid #fff;
+  border-bottom: 1.8px solid #fff;
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+.crm-excel-table input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 .crm-excel-sticky-actions {
   position: sticky;
   right: 0;
   z-index: 10;
-  border-left: 1px solid var(--border-subtle);
 }
 .crm-excel-table thead th.crm-excel-sticky-actions {
   z-index: 25;
-  background: var(--chrome);
+  background: var(--surface);
+}
+.crm-excel-row-actions {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+.crm-excel-table tbody tr:hover .crm-excel-row-actions,
+.crm-excel-table tbody tr:focus-within .crm-excel-row-actions {
+  opacity: 1;
 }
 .crm-excel-footer {
   flex-shrink: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-top: 0;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 16px 16px;
   background: var(--surface);
-  padding: 0 12px;
+  padding: 2px 14px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

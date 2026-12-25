@@ -90,8 +90,18 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
             </button>
           </td>
           <td className="min-w-44">
-            <div className="truncate max-w-[180px]">{lead.contactEmail ? <a href={`mailto:${lead.contactEmail}`} className="text-[var(--primary)] hover:underline">{lead.contactEmail}</a> : '—'}</div>
-            <div className="mt-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{lead.contactPhone ? <a href={`tel:${lead.contactPhone}`} className="hover:underline">{lead.contactPhone}</a> : '—'}</div>
+            {lead.contactEmail || lead.contactPhone ? (
+              <>
+                {lead.contactEmail && (
+                  <div className="truncate max-w-[180px]"><a href={`mailto:${lead.contactEmail}`} className="text-[var(--primary)] hover:underline">{lead.contactEmail}</a></div>
+                )}
+                {lead.contactPhone && (
+                  <div className={`font-mono text-[11px] text-[var(--ink-muted)]${lead.contactEmail ? ' mt-0.5 text-[10px]' : ''}`}><a href={`tel:${lead.contactPhone}`} className="hover:underline">{lead.contactPhone}</a></div>
+                )}
+              </>
+            ) : (
+              <span className="text-[var(--ink-muted)]">—</span>
+            )}
           </td>
           <td className="min-w-36">
             <div className="flex flex-wrap items-center gap-1">
@@ -108,7 +118,7 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
           <td className="whitespace-nowrap font-mono text-[11px]">{formatDate(lead.nextRecurrenceDate) || '—'}</td>
           <td className="whitespace-nowrap font-mono text-[11px]">{formatDate(lead.nextFollowUpDate) || '—'}{overdue && <span className="block text-[9px] font-sans font-semibold text-[var(--danger)]">Overdue</span>}</td>
           <td className="whitespace-nowrap font-mono text-[11px] text-[var(--ink-muted)]">{formatDate(lead.lastContactedDate) || '—'}</td>
-          <td className="crm-excel-sticky-actions"><div className="flex items-center justify-end gap-0.5">
+          <td className="crm-excel-sticky-actions"><div className="crm-excel-row-actions flex items-center justify-end gap-0.5">
             {canOpenFollowUp && <button type="button" aria-label={`${followUp.assigneeId === currentUser.id ? 'Complete' : 'View'} follow-up for ${lead.title}`}
               title={`Cycle ${followUp.cycleNumber} follow-up · Due ${formatDate(followUp.dueDate)}`}
               onClick={() => onOpenFollowUp?.(lead, followUp.id)}

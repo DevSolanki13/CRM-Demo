@@ -102,11 +102,11 @@ export function getStageBadgeStyle(stage = {}, stageColor = '') {
 
   if (hex === '#FFFFFF' || hex === 'WHITE') {
     return {
-      bg: 'bg-[var(--surface)]',
-      text: 'text-[var(--ink)]',
-      border: 'border-[var(--border)]',
-      badgeClass: 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)]',
-      dotBorder: 'border-[#D1D5DB]'
+      bg: 'bg-[var(--surface-muted)]',
+      text: 'text-[var(--ink-muted)]',
+      border: 'border-transparent',
+      badgeClass: 'bg-[var(--surface-muted)] text-[var(--ink-muted)] border-transparent',
+      dotBorder: 'border-[var(--border)]'
     };
   }
   if (hex === '#A7F3D0') {
@@ -156,19 +156,19 @@ export function getStageBadgeStyle(stage = {}, stageColor = '') {
   }
   if (hex === '#EAB308') {
     return {
-      bg: 'bg-[#FEFCE8]',
-      text: 'text-[#A16207]',
-      border: 'border-[#FEF08A]',
-      badgeClass: 'bg-[#FEFCE8] text-[#A16207] border-[#FEF08A]',
+      bg: 'bg-[var(--warning-bg)]',
+      text: 'text-[var(--warning)]',
+      border: 'border-transparent',
+      badgeClass: 'bg-[var(--warning-bg)] text-[var(--warning)] border-transparent',
       dotBorder: 'border-[#FDE047]'
     };
   }
   if (hex === '#DC2626') {
     return {
-      bg: 'bg-[#FEF2F2]',
-      text: 'text-[#B91C1C]',
-      border: 'border-[#FECACA]',
-      badgeClass: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+      bg: 'bg-[var(--danger-bg)]',
+      text: 'text-[var(--danger)]',
+      border: 'border-transparent',
+      badgeClass: 'bg-[var(--danger-bg)] text-[var(--danger)] border-transparent',
       dotBorder: 'border-[#FCA5A5]'
     };
   }
