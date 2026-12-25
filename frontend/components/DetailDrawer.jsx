@@ -78,6 +78,10 @@ export const DetailDrawer = ({
   // Quick task state
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDueDate, setNewTaskDueDate] = useState(getLocalDateInputValueAfterDays(3));
+  const [showLostForm, setShowLostForm] = useState(false);
+  const [lostReasonInput, setLostReasonInput] = useState('');
+  const [lostNoteInput, setLostNoteInput] = useState('');
+  const [isClosingLost, setIsClosingLost] = useState(false);
   const readOnlyRecurringLead = type === 'lead' && lead?.isRecurring && currentUser?.role !== 'Admin';
 
   // Editable deal properties state
@@ -290,7 +294,8 @@ export const DetailDrawer = ({
         dueDate: newTaskDueDate,
         priority: 'Medium',
         status: 'pending',
-        assignedTo: currentUser?.id,
+        ownerId: currentUser?.id,
+        ownerName: currentUser?.name,
         linkedType: targetType,
         linkedId: targetId,
         linkedTitle: currentItem?.title,
@@ -864,32 +869,98 @@ export const DetailDrawer = ({
           </div>
 
           {/* Drawer Footer Actions */}
-          <div className="p-4 border-t border-[var(--border)] bg-[var(--surface-tint)] flex items-center justify-between gap-3">
-            {type === 'deal' && deal.status === 'Won' &&
-              stages.some(stage => stage.pipelineId === deal.pipelineId && isRenewalStage(stage)) ? (
-              <button
-                onClick={() => onCreateRebuyDeal && onCreateRebuyDeal(deal.id)}
-                className="w-full py-2 px-3 bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+          <div className="p-4 border-t border-[var(--border)] bg-[var(--surface-tint)] space-y-3">
+            {showLostForm && type === 'deal' && deal.status !== 'Lost' ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const reason = lostReasonInput.trim();
+                  if (!reason) {
+                    toast.error('A Closed Lost reason is required');
+                    return;
+                  }
+                  setIsClosingLost(true);
+                  try {
+                    await onCloseLostDeal?.(deal.id, { lostReason: reason, note: lostNoteInput.trim() });
+                    setShowLostForm(false);
+                    setLostReasonInput('');
+                    setLostNoteInput('');
+                  } catch {
+                    // Parent handler shows the API error toast.
+                  } finally {
+                    setIsClosingLost(false);
+                  }
+                }}
+                className="space-y-2.5 text-xs"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#15803D]" />
-                <span>Trigger Child Rebuy Opportunity</span>
-              </button>
-            ) : type === 'deal' && deal.status !== 'Lost' ? (
-              <button
-                onClick={() => onCloseLostDeal && onCloseLostDeal(deal)}
-                className="py-1.5 px-3 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                <Ban className="w-3.5 h-3.5 text-[var(--danger)]" />
-                <span>Mark as Lost</span>
-              </button>
-            ) : null}
+                <div className="font-bold text-[var(--danger)] flex items-center gap-1.5">
+                  <Ban className="w-3.5 h-3.5" />
+                  <span>Mark Deal as Closed Lost</span>
+                </div>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={lostReasonInput}
+                  onChange={(e) => setLostReasonInput(e.target.value)}
+                  placeholder="Lost reason * (e.g. Price, Competitor, Timing)"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--danger)]"
+                />
+                <input
+                  type="text"
+                  value={lostNoteInput}
+                  onChange={(e) => setLostNoteInput(e.target.value)}
+                  placeholder="Optional context note"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={isClosingLost}
+                    onClick={() => { setShowLostForm(false); setLostReasonInput(''); setLostNoteInput(''); }}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--canvas)] text-[var(--ink-muted)] font-semibold hover:text-[var(--ink)]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isClosingLost}
+                    className="px-3.5 py-1.5 rounded-xl bg-[var(--danger)] text-white font-bold hover:opacity-90 disabled:opacity-50"
+                  >
+                    {isClosingLost ? 'Saving…' : 'Confirm Lost'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                {type === 'deal' && deal.status === 'Won' &&
+                  stages.some(stage => stage.pipelineId === deal.pipelineId && isRenewalStage(stage)) ? (
+                  <button
+                    onClick={() => onCreateRebuyDeal && onCreateRebuyDeal(deal.id)}
+                    className="w-full py-2 px-3 bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-[#15803D]" />
+                    <span>Trigger Child Rebuy Opportunity</span>
+                  </button>
+                ) : type === 'deal' && deal.status !== 'Lost' ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowLostForm(true)}
+                    className="py-1.5 px-3 text-[var(--danger)] hover:bg-[var(--danger-bg)] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  >
+                    <Ban className="w-3.5 h-3.5 text-[var(--danger)]" />
+                    <span>Mark as Lost</span>
+                  </button>
+                ) : null}
 
-            <button
-              onClick={onClose}
-              className="ml-auto px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] border border-[var(--border)] text-[var(--ink)] font-semibold rounded-xl text-xs transition-colors"
-            >
-              Close
-            </button>
+                <button
+                  onClick={onClose}
+                  className="ml-auto px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] border border-[var(--border)] text-[var(--ink)] font-semibold rounded-xl text-xs transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            )}
           </div>
 
         </div>
