@@ -35,6 +35,17 @@ const ROLE_ORDER = { Admin: 0, Coordinator: 1, 'Sales Rep': 2 };
 const ROLE_FILTERS = ['All', 'Admin', 'Coordinator', 'Sales Rep'];
 const displayRole = (role) => (role === 'Manager' ? 'Coordinator' : role);
 
+const getRoleBadgeClass = (role) => {
+  const normalized = displayRole(role);
+  if (normalized === 'Admin') {
+    return 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]';
+  }
+  if (normalized === 'Coordinator') {
+    return 'bg-[var(--warning-bg)] text-[var(--warning)]';
+  }
+  return 'bg-[var(--surface-muted)] text-[var(--ink-muted)]';
+};
+
 export const EmployeesView = ({
   ownerStats = [],
   users,
@@ -313,7 +324,8 @@ export const EmployeesView = ({
 
                   <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)]">
                     <span className="text-[var(--ink-muted)] font-medium">Role:</span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
+                    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-none ${getRoleBadgeClass(u.role)}`}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
                       {displayRole(u.role)}
                     </span>
                   </div>
@@ -395,7 +407,8 @@ export const EmployeesView = ({
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--canvas)] text-[var(--ink)] border-[var(--border)]">
+                      <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-none ${getRoleBadgeClass(u.role)}`}>
+                        <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
                         {displayRole(u.role)}
                       </span>
                     </td>
