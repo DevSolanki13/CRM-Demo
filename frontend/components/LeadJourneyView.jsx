@@ -768,15 +768,25 @@ export const LeadJourneyView = ({
     setEmailBody(draft.body);
   };
 
-  const handleOpenEmail = async () => {
+  const handleOpenEmail = async (mode = 'gmail') => {
     if (!leadEmail || isSendingEmail) return;
     const subject = emailSubject.trim();
     const body = emailBody.trim();
-    const params = new URLSearchParams();
-    if (subject) params.set('subject', subject);
-    if (body) params.set('body', body);
-    const query = params.toString();
-    window.location.href = `mailto:${leadEmail}${query ? `?${query}` : ''}`;
+    if (mode === 'gmail') {
+      const gmailParams = new URLSearchParams();
+      gmailParams.set('view', 'cm');
+      gmailParams.set('fs', '1');
+      gmailParams.set('to', leadEmail);
+      if (subject) gmailParams.set('su', subject);
+      if (body) gmailParams.set('body', body);
+      window.open(`https://mail.google.com/mail/?${gmailParams.toString()}`, '_blank', 'noopener,noreferrer');
+    } else {
+      const params = new URLSearchParams();
+      if (subject) params.set('subject', subject);
+      if (body) params.set('body', body);
+      const query = params.toString();
+      window.open(`mailto:${leadEmail}${query ? `?${query}` : ''}`, '_blank', 'noopener,noreferrer');
+    }
 
     if (logEmailActivity) {
       setIsSendingEmail(true);
@@ -1941,23 +1951,33 @@ export const LeadJourneyView = ({
               <span>Log &ldquo;Email draft opened&rdquo; in Activity History</span>
             </label>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setIsEmailModalOpen(false)}
-                className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] cursor-pointer"
-              >
-                Cancel
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
               <button
                 type="button"
                 disabled={isSendingEmail}
-                onClick={handleOpenEmail}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors cursor-pointer disabled:opacity-50"
+                onClick={() => handleOpenEmail('mailto')}
+                className="text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] underline-offset-2 hover:underline cursor-pointer disabled:opacity-50"
               >
-                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isSendingEmail ? 'Opening…' : 'Open Email App'}</span>
+                Use default mail app
               </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEmailModalOpen(false)}
+                  className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSendingEmail}
+                  onClick={() => handleOpenEmail('gmail')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{isSendingEmail ? 'Opening…' : 'Open in Gmail'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
