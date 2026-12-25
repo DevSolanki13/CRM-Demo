@@ -14,8 +14,10 @@ function serveCompressedStatic(distPath) {
   app.use((req, res, next) => {
     if (req.method !== 'GET') return next();
     if (req.path.startsWith('/api')) return next();
-    const acceptGzip = /\bgzip\b/i.test(req.headers['accept-encoding'] || '');
-    if (!acceptGzip) return next();
+    const acceptEncoding = req.headers['accept-encoding'] || '';
+    const acceptBrotli = /\bbr\b/i.test(acceptEncoding);
+    const acceptGzip = /\bgzip\b/i.test(acceptEncoding);
+    if (!acceptBrotli && !acceptGzip) return next();
     let decodedPath;
     try {
       decodedPath = decodeURIComponent(req.path);
@@ -39,14 +41,17 @@ function serveCompressedStatic(distPath) {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     }
     res.type(path.extname(fullPath));
-    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Encoding', acceptBrotli ? 'br' : 'gzip');
     res.setHeader('Vary', 'Accept-Encoding');
     const stream = fs.createReadStream(fullPath);
     stream.on('error', () => {
       if (!res.headersSent) next();
       else res.destroy();
     });
-    return stream.pipe(zlib.createGzip({ level: 6 })).pipe(res);
+    const encoder = acceptBrotli
+      ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+      : zlib.createGzip({ level: 6 });
+    return stream.pipe(encoder).pipe(res);
   });
   app.use(express.static(resolvedDist, {
     setHeaders(res, filePath) {

@@ -22,19 +22,44 @@ export async function selectWorkspaceAccount(accountId) {
   clearRecordsCache();
 }
 
+const API_TIMEOUT_MS = 30_000;
+
 async function apiFetch(url, options = {}) {
   const write = options.method && !['GET', 'HEAD'].includes(options.method);
   const accountId = import.meta.env.MODE !== 'production' ? getWorkspaceAccountId() : '';
-  const res = await fetch(url, {
-    ...options,
-    credentials: 'same-origin',
-    headers: {
-      ...(accountId ? { 'X-CRM-Workspace-User': accountId } : {}),
-      ...(write ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers,
-    },
-    ...(write ? { body: options.body ?? '{}' } : {}),
-  });
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, API_TIMEOUT_MS);
+  const forwardAbort = () => controller.abort(options.signal?.reason);
+  if (options.signal) {
+    if (options.signal.aborted) forwardAbort();
+    else options.signal.addEventListener('abort', forwardAbort, { once: true });
+  }
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      credentials: 'same-origin',
+      headers: {
+        ...(accountId ? { 'X-CRM-Workspace-User': accountId } : {}),
+        ...(write ? { 'Content-Type': 'application/json' } : {}),
+        ...options.headers,
+      },
+      ...(write ? { body: options.body ?? '{}' } : {}),
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw Object.assign(new Error('Request timed out. Please try again.'), { status: 408 });
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+    if (options.signal) options.signal.removeEventListener('abort', forwardAbort);
+  }
   if (!res.ok) {
     if (res.status === 401 && !url.startsWith(`${BASE_URL}/auth/`) && url !== `${BASE_URL}/me`) {
       globalThis.window?.dispatchEvent(new CustomEvent('crm:session-expired'));

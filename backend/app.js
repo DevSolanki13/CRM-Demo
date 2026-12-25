@@ -33,6 +33,28 @@ export function createApp() {
   app.use(['/api/attachments', '/api/import', '/api/leads/recurring-import', '/api/leads/non-recurring-import'], express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '250kb' }));
   app.use('/api', (req, res, next) => {
+    const startNs = process.hrtime.bigint();
+    res.on('finish', () => {
+      if (req.path === '/health' || req.path === '/ready') return;
+      if (req.path === '/me' && res.statusCode === 401) return;
+      const durationMs = Number((process.hrtime.bigint() - startNs) / 1_000_000n);
+      const isSlow = durationMs >= 500;
+      const shouldLog = res.statusCode >= 500 || isSlow || process.env.LOG_ALL_REQUESTS === 'true';
+      if (!shouldLog) return;
+      const entry = JSON.stringify({
+        ts: new Date().toISOString(),
+        level: res.statusCode >= 500 ? 'error' : isSlow ? 'warn' : 'info',
+        requestId: req.id,
+        method: req.method,
+        path: req.originalUrl.split('?')[0],
+        status: res.statusCode,
+        durationMs,
+        ...(isSlow ? { slow: true } : {}),
+      });
+      if (res.statusCode >= 500) console.error(entry);
+      else if (isSlow) console.warn(entry);
+      else console.log(entry);
+    });
     const isSafeRead = (req.method === 'GET' || req.method === 'HEAD')
       && !req.path.startsWith('/auth')
       && !req.path.startsWith('/integrations')
