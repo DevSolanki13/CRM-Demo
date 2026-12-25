@@ -45,6 +45,7 @@ import { fetchTimeline, createActivity, createTask, updateTask } from '../api/cr
 import { toast } from 'sonner';
 import { useSearchParams } from 'react-router-dom';
 import { RecurringFollowUpForm, RecurringLeadHistory } from './RecurringFollowUpPanels.jsx';
+import { AttachmentsPanel } from './AttachmentsPanel.jsx';
 
 // Stage guidance & success checklist definitions adapted to CRM tone
 const STAGE_GUIDANCE_MAP = {
@@ -147,7 +148,7 @@ export const LeadJourneyView = ({
   const [expandedItems, setExpandedItems] = useState({});
 
   // Collapsible sections
-  const [isGuidanceOpen, setIsGuidanceOpen] = useState(true);
+  const [isGuidanceOpen, setIsGuidanceOpen] = useState(false);
   const [isUpcomingOpen, setIsUpcomingOpen] = useState(true);
 
   // Inline Activity Composer State
@@ -703,17 +704,9 @@ export const LeadJourneyView = ({
           {/* Right: Actions Styled with Native CRM Tokens */}
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
-              onClick={onBack}
-              className="px-3.5 py-2 bg-[var(--surface)] hover:bg-[var(--canvas)] text-[var(--ink)] border border-[var(--border)] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>Back to Ledger</span>
-            </button>
-
-            <button
               onClick={() => onOpenDrawer && onOpenDrawer('lead', lead)}
               className="px-3.5 py-2 bg-[var(--primary-subtle)] hover:bg-[var(--primary-border)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-              title="Open full 360 record drawer"
+              title="Edit lead details, deal value, and stage gates"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Open Lead 360</span>
@@ -1108,15 +1101,13 @@ export const LeadJourneyView = ({
             </div>
 
             <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 space-y-2 shadow-2xs">
-              <span className="text-[10px] uppercase font-mono font-bold text-[var(--success)] tracking-wider block">
-                Stage Checklist
+              <span className="text-[10px] uppercase font-mono font-bold text-[var(--ink-muted)] tracking-wider block">
+                Key objectives
               </span>
               <ul className="space-y-2">
                 {guidanceInfo.keyQuestions.map((q, idx) => (
                   <li key={idx} className="flex items-center gap-2.5 text-[var(--ink)] font-medium">
-                    <span className="w-4 h-4 rounded-full bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)] flex items-center justify-center shrink-0 text-[10px] font-bold">
-                      ✓
-                    </span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-muted)] opacity-60 shrink-0" aria-hidden="true" />
                     <span>{q}</span>
                   </li>
                 ))}
@@ -1205,44 +1196,56 @@ export const LeadJourneyView = ({
                 />
               </div>
 
-              {/* Performer, Assignee, Due Date Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Assigned To</label>
-                  <select
-                    value={composerAssignedId}
-                    onChange={(e) => setComposerAssignedId(e.target.value)}
-                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-                  >
-                    {users.map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
-                </div>
+              {/* Assignee, optional Performer (Admin), optional Due Date (Task/Event) */}
+              {(() => {
+                const isAdminRole = currentUser?.role === 'Admin';
+                const needsDueDate = composerTab === 'Task' || composerTab === 'Event';
+                const colCount = 1 + (isAdminRole ? 1 : 0) + (needsDueDate ? 1 : 0);
+                const gridCols = colCount === 3 ? 'sm:grid-cols-3' : colCount === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-1';
+                return (
+                  <div className={`grid grid-cols-1 ${gridCols} gap-3 pt-1 text-xs`}>
+                    <div>
+                      <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Assigned To</label>
+                      <select
+                        value={composerAssignedId}
+                        onChange={(e) => setComposerAssignedId(e.target.value)}
+                        className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                      >
+                        {users.map(u => (
+                          <option key={u.id} value={u.id}>{u.name}</option>
+                        ))}
+                      </select>
+                    </div>
 
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Performed By</label>
-                  <select
-                    value={composerPerformerId}
-                    onChange={(e) => setComposerPerformerId(e.target.value)}
-                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-                  >
-                    {users.map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
-                </div>
+                    {isAdminRole && (
+                      <div>
+                        <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Performed By</label>
+                        <select
+                          value={composerPerformerId}
+                          onChange={(e) => setComposerPerformerId(e.target.value)}
+                          className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                        >
+                          {users.map(u => (
+                            <option key={u.id} value={u.id}>{u.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Due Date</label>
-                  <input
-                    type="date"
-                    value={composerDueDate}
-                    onChange={(e) => setComposerDueDate(e.target.value)}
-                    className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-                  />
-                </div>
-              </div>
+                    {needsDueDate && (
+                      <div>
+                        <label className="block text-[10px] font-mono text-[var(--ink-muted)] uppercase font-bold mb-1">Due Date</label>
+                        <input
+                          type="date"
+                          value={composerDueDate}
+                          onChange={(e) => setComposerDueDate(e.target.value)}
+                          className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Save Button Row */}
               <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
@@ -1595,6 +1598,15 @@ export const LeadJourneyView = ({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Right Card 4: Files & Attachments */}
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 space-y-3 shadow-2xs">
+            <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--ink)] border-b border-[var(--border)] pb-2.5 flex items-center gap-2">
+              <FileText className="w-3.5 h-3.5 text-[var(--primary)]" />
+              <span>Files & Attachments</span>
+            </h3>
+            <AttachmentsPanel recordType="Lead" recordId={lead.id} />
           </div>
 
         </div>
