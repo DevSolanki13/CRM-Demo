@@ -878,25 +878,30 @@ export const LeadJourneyView = ({
           </div>
 
           {/* Right: Actions Styled with Native CRM Tokens */}
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
+              type="button"
               onClick={() => onOpenDrawer && onOpenDrawer('lead', lead)}
-              className="px-3.5 py-2 bg-[var(--primary-subtle)] hover:bg-[var(--primary-border)] text-[var(--primary)] border border-[var(--primary-border)] rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              aria-label="Open Lead 360"
               title="Edit lead details, deal value, and stage gates"
+              className="crm-expand-btn crm-expand-btn--secondary"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[var(--primary)]" />
+              <ExternalLink aria-hidden="true" />
               <span>Open Lead 360</span>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setTargetStageId(currentActualStage.id);
                 setStageTransitionNote('');
                 setIsStageModalOpen(true);
               }}
-              className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl font-bold text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              aria-label="Change Stage"
+              title="Change Stage"
+              className="crm-expand-btn crm-expand-btn--primary"
             >
-              <Edit3 className="w-3.5 h-3.5 text-white" />
+              <Edit3 aria-hidden="true" />
               <span>Change Stage</span>
             </button>
           </div>
