@@ -414,8 +414,8 @@ export const DashboardView = ({
         </div>
 
         <div className="dashboard-grid">
-          {renderQueuePanel('Governance & Escalations', 'Pending stage approvals and silent-deal alerts')}
-          <DashboardPanel title="Stage Conversion & Aging Funnel" description={'Conversion & days stuck · ' + sourceLabel} className="dashboard-pipeline"
+          {renderQueuePanel('Needs attention', 'Approvals, overdue & silent deals')}
+          <DashboardPanel title="Pipeline funnel" description={'Active deals by stage · ' + sourceLabel} className="dashboard-pipeline"
             action={<StatusBadge tone={winRate > 0 ? 'success' : 'info'}>{winRate}% win rate</StatusBadge>}>
             {stageRows.length ? <ul className="dashboard-stage-list">
               {stageRows.map(({ stage, count, value, avgDaysInStage, stuckCount }) => {
@@ -443,7 +443,7 @@ export const DashboardView = ({
         </div>
 
         <div className="dashboard-table-section">
-          <DashboardPanel title="Rep Attainment & 2-Day SLA Scorecard" description="Monthly won revenue vs target, follow-up SLA health, and recurring renewals"
+          <DashboardPanel title="Team pacing" description="Monthly revenue vs target, SLA health & renewals"
             action={<button type="button" className="dashboard-text-button" onClick={() => onNavigateTab('employees')}>Manage targets <ArrowRight size={15} aria-hidden="true" /></button>}>
             {repPacingRows.length > 0 ? <div className="dashboard-table-wrap">
               <table className="dashboard-pacing-table">
@@ -503,8 +503,8 @@ export const DashboardView = ({
         </div>
 
         <div className="dashboard-grid">
-          {renderQueuePanel('Coordinator Action Queue', 'Verify rep stage checks and clear overdue or stalled follow-ups')}
-          <DashboardPanel title="Stage Bottlenecks & Funnel" description={'Current stage distribution · ' + sourceLabel} className="dashboard-pipeline"
+          {renderQueuePanel('Needs attention', 'Stage checks, overdue & stalled follow-ups')}
+          <DashboardPanel title="Pipeline funnel" description={'Active deals by stage · ' + sourceLabel} className="dashboard-pipeline"
             action={<StatusBadge tone={winRate > 0 ? 'success' : 'info'}>{winRate}% win rate</StatusBadge>}>
             {stageRows.length ? <ul className="dashboard-stage-list">
               {stageRows.map(({ stage, count, value, stuckCount }) => {
