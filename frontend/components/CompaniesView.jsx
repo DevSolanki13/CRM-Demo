@@ -104,15 +104,14 @@ export const CompaniesView = ({
           <span className="text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">{companies.length.toLocaleString()}</span>
         </div>
 
-        <div className="relative w-full sm:w-64 shrink-0">
-          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-2.5 top-2.5" aria-hidden="true" />
+        <div className="crm-toolbar-search sm:max-w-[260px]">
+          <Search aria-hidden="true" />
           <input
             type="text"
             aria-label="Search companies by name or industry"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search company or industry…"
-            className="h-8 w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 

@@ -1,13 +1,13 @@
 import { LeadsSkeleton } from './skeletons/LeadsSkeleton.jsx';
 import { useState } from 'react';
-import { Repeat, Edit3, ArrowRightLeft, Archive } from 'lucide-react';
+import { Repeat, Edit3, ArrowRightLeft, Archive, Search } from 'lucide-react';
 import { RecordPagination } from './RecordPagination.jsx';
 import { RecurringCycleDialog } from './RecurringCycleDialog.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { recurrenceLabel, CYCLE_OUTCOMES } from '../../shared/leadRecurrence.js';
 import { formatDate, getLocalDateInputValue, getRecurringLeadRenewalStatus } from '../utils/crmHelpers.js';
 
-const filterClass = 'min-h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]';
+const filterClass = 'crm-toolbar-select';
 const views = [['All', 'All recurring'], ['overdue', 'Overdue'], ['today', 'Due today'], ['upcoming', 'Next 10 days'],
 ['overdue_followups', 'Overdue Follow-ups'], ['awaiting', 'Awaiting confirmation'], ['missing', 'Missing monthly update'], ['unassigned', 'Unassigned'], ['paused', 'Paused']];
 
@@ -46,16 +46,16 @@ export function RecurringLeadsPanel({ page, search, onSearch, owner, onOwner, so
   };
   if (page.loading) return <LeadsSkeleton recurring />;
   return <section aria-label="Recurring leads" className="flex min-h-0 flex-1 flex-col">
-    <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border)] py-2">
-      <label className="min-w-[190px] flex-1"><span className="sr-only">Search recurring leads</span><input aria-label="Search recurring leads" className={`${filterClass} block w-full`} type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Search name, contact or company" /></label>
-      {managed && <select aria-label="Responsible rep" className={filterClass} value={owner} onChange={event => onOwner(event.target.value)}>
+    <div className="crm-toolbar shrink-0">
+      <label className="crm-toolbar-search"><span className="sr-only">Search recurring leads</span><Search aria-hidden="true" /><input aria-label="Search recurring leads" type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Search name, contact or company" /></label>
+      {managed && <select aria-label="Responsible rep" className={filterClass + (owner !== 'All' ? ' is-active' : '')} value={owner} onChange={event => onOwner(event.target.value)}>
         <option value="All">Owner: All</option>{users.filter(user => user.active !== false).map(user => <option key={user.id} value={user.id}>Owner: {user.name}</option>)}
       </select>}
-      <select aria-label="Recurring lead view" className={filterClass} value={view} onChange={event => onView(event.target.value)}>
+      <select aria-label="Recurring lead view" className={filterClass + (view !== 'All' ? ' is-active' : '')} value={view} onChange={event => onView(event.target.value)}>
         {views.filter(([id]) => managed || id !== 'unassigned').map(([id, label]) => <option key={id} value={id}>{label}{page.facets?.[id] != null ? ` (${page.facets[id]})` : ''}</option>)}
       </select>
       <select aria-label="Sort recurring leads" className={filterClass} value={sort} onChange={event => onSort(event.target.value)}><option value="recurrence-asc">Sort: Expected purchase</option><option value="title-asc">Sort: Name</option></select>
-      <button type="button" className="min-h-9 rounded-md px-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary-subtle)]" onClick={() => { onSearch(''); onOwner('All'); onView('All'); onSort('recurrence-asc'); }}>Reset</button>
+      <button type="button" className="crm-toolbar-trigger text-[var(--primary-ink,var(--primary))]" onClick={() => { onSearch(''); onOwner('All'); onView('All'); onSort('recurrence-asc'); }}>Reset</button>
     </div>
     {deleteError && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">{deleteError}</p>}
     {page.error && <p role="alert" className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)] shrink-0">Could not load recurring leads. <button type="button" onClick={page.retry} className="font-semibold underline">Retry</button></p>}

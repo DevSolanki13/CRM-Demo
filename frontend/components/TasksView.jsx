@@ -22,6 +22,7 @@ import {
   AlertCircle,
   CheckCircle,
   Filter,
+  Search,
   Check
 } from 'lucide-react';
 import { formatDate, formatDateTime, getLocalDateInputValue, getLocalDateInputValueAfterDays, STAGE_CRITERIA, stageTransitionKey } from '../utils/crmHelpers.js';
@@ -423,33 +424,31 @@ export const TasksView = ({
 
         {/* Search & Secondary Filters */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative w-full sm:w-52">
+          <div className="crm-toolbar-search sm:w-56 sm:flex-none">
+            <Search aria-hidden="true" />
             <input
               type="search"
               aria-label="Search tasks"
               value={searchQuery}
               onChange={event => setSearchQuery(event.target.value)}
               placeholder="Search tasks..."
-              className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           {effectiveQueue === 'followups' && (
             <>
               {/* Scope Toggle */}
-              <div className="inline-flex items-center bg-[var(--surface)] border border-[var(--border)] p-0.5 rounded-lg text-xs">
+              <div className="crm-toolbar-segmented">
                 <button
+                  type="button"
+                  aria-pressed={activeScope === 'my'}
                   onClick={() => setActiveScope('my')}
-                  className={`h-7 px-2.5 rounded-md font-semibold transition-colors ${
-                    activeScope === 'my' ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
                 >
                   My Tasks
                 </button>
                 <button
+                  type="button"
+                  aria-pressed={activeScope === 'team'}
                   onClick={() => setActiveScope('team')}
-                  className={`h-7 px-2.5 rounded-md font-semibold transition-colors ${
-                    activeScope === 'team' ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
                 >
                   Team View
                 </button>
@@ -460,7 +459,7 @@ export const TasksView = ({
                 aria-label="Filter tasks by type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+                className={'crm-toolbar-select' + (typeFilter !== 'All' ? ' is-active' : '')}
               >
                 <option value="All">All Types</option>
                 <option value="Call">Call</option>

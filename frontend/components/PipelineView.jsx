@@ -470,14 +470,13 @@ export const PipelineView = ({
 
           {/* Top Controls */}
           <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-2.5 top-2.5" />
+            <div className="crm-toolbar-search sm:w-60 sm:flex-none">
+              <Search aria-hidden="true" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search deals or companies..."
-                className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
 

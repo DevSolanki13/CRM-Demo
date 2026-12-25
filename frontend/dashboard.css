@@ -45,6 +45,28 @@
 .crm-expand-btn--danger { background: var(--danger); color: #fff; border: 1px solid transparent; }
 .crm-expand-btn--danger:hover:not(:disabled) { opacity: 0.92; }
 @media (prefers-reduced-motion: reduce) { .crm-expand-btn, .crm-expand-btn > span { transition: none; } }
+
+/* Unified borderless pill-soft toolbar used across all workspace list/board views */
+.crm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; padding: 8px 0; }
+.crm-toolbar-search { position: relative; display: flex; align-items: center; min-width: 190px; max-width: 340px; flex: 1 1 220px; }
+.crm-toolbar-search > svg { position: absolute; left: 12px; width: 15px; height: 15px; color: var(--ink-muted); pointer-events: none; }
+.crm-toolbar-search > input { width: 100%; height: 34px; border-radius: 999px; border: 1px solid transparent; background: var(--surface-muted); padding: 0 14px 0 34px; font-size: 12px; color: var(--ink); outline: none; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+.crm-toolbar-search > input::placeholder { color: var(--ink-muted); opacity: 0.85; }
+.crm-toolbar-search > input:hover { background: var(--surface); border-color: var(--border-subtle); }
+.crm-toolbar-search > input:focus { background: var(--surface); border-color: var(--primary-border); box-shadow: 0 0 0 3px var(--primary-subtle); }
+.crm-toolbar-select { height: 32px; max-width: 175px; border-radius: 999px; border: 1px solid transparent; background: transparent; padding: 0 11px; font-size: 12px; font-weight: 500; color: var(--ink-muted); cursor: pointer; outline: none; transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out); }
+.crm-toolbar-select:hover { background: var(--surface-muted); color: var(--ink); }
+.crm-toolbar-select:focus-visible { background: var(--surface-muted); color: var(--ink); box-shadow: 0 0 0 2px var(--primary-border); }
+.crm-toolbar-select.is-active { background: var(--primary-subtle); color: var(--primary-ink, var(--primary)); font-weight: 600; }
+.crm-toolbar-trigger { display: inline-flex; align-items: center; gap: 5px; height: 32px; border-radius: 999px; border: 1px solid transparent; background: transparent; padding: 0 11px; font-size: 12px; font-weight: 500; color: var(--ink-muted); cursor: pointer; list-style: none; transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out); }
+.crm-toolbar-trigger::-webkit-details-marker { display: none; }
+.crm-toolbar-trigger:hover { background: var(--surface-muted); color: var(--ink); }
+.crm-toolbar-trigger.is-active { background: var(--primary-subtle); color: var(--primary-ink, var(--primary)); font-weight: 600; }
+.crm-toolbar-segmented { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-muted); border: 1px solid transparent; }
+.crm-toolbar-segmented > button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink-muted); cursor: pointer; transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out); }
+.crm-toolbar-segmented > button:hover { color: var(--ink); }
+.crm-toolbar-segmented > button[aria-pressed="true"],
+.crm-toolbar-segmented > button.is-active { background: var(--surface); color: var(--primary-ink, var(--primary)); box-shadow: 0 1px 3px rgb(18 22 28 / 8%); }
 .crm-nav-group-label { position: relative; z-index: 1; font-size: 10px; line-height: 16px; height: 16px; color: var(--chrome-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin: 4px 0 6px; padding-left: 11px; white-space: nowrap; }
 .crm-nav-item { position: relative; z-index: 1; width: 100%; display: flex; gap: 10px; align-items: center; height: 34px; min-height: 34px; padding: 6px 11px; text-align: left; border-radius: 10px; color: var(--chrome-muted); font-size: 13px; font-weight: 500; margin-bottom: 2px; cursor: pointer; overflow: hidden; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .crm-nav-item svg { flex-shrink: 0; color: var(--chrome-muted); }

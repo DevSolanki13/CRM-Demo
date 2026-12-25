@@ -180,15 +180,14 @@ export const ContactsView = ({
           <span className="text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">{contacts.length.toLocaleString()}</span>
         </div>
 
-        <div className="w-full sm:w-64 relative shrink-0">
-          <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-2.5 top-2.5" aria-hidden="true" />
+        <div className="crm-toolbar-search sm:max-w-[260px]">
+          <Search aria-hidden="true" />
           <input
             type="text"
             aria-label="Search contacts by name, email, or company"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search name, email, company…"
-            className="h-8 w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-8 pr-3 text-xs text-[var(--ink)] placeholder-[var(--ink-muted)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -196,7 +195,7 @@ export const ContactsView = ({
           aria-label="Filter contacts by company"
           value={selectedCompanyId}
           onChange={(e) => setSelectedCompanyId(e.target.value)}
-          className="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+          className={'crm-toolbar-select' + (selectedCompanyId !== 'All' ? ' is-active' : '')}
         >
           <option value="All">All Companies</option>
           {companies.map(c => (

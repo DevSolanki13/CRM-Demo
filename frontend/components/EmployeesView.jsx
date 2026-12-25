@@ -181,12 +181,12 @@ export const EmployeesView = ({
             ref={viewTabsRef}
             role="group"
             aria-label="Member view mode"
-            className="relative inline-flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5"
+            className="relative inline-flex items-center gap-0.5 rounded-full bg-[var(--surface-muted)] p-0.5"
           >
             {viewTabBox.ready && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-md bg-[var(--primary-subtle)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full bg-[var(--surface)] shadow-xs transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
                 style={{
                   width: `${viewTabBox.width}px`,
                   transform: `translateX(${viewTabBox.left}px)`,
@@ -197,7 +197,7 @@ export const EmployeesView = ({
               type="button"
               onClick={() => setViewMode('list')}
               aria-pressed={viewMode === 'list'}
-              className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
+              className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
                 viewMode === 'list'
                   ? 'text-[var(--primary-ink,var(--primary))]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -210,7 +210,7 @@ export const EmployeesView = ({
               type="button"
               onClick={() => setViewMode('cards')}
               aria-pressed={viewMode === 'cards'}
-              className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
+              className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-[140ms] active:transform-none cursor-pointer ${
                 viewMode === 'cards'
                   ? 'text-[var(--primary-ink,var(--primary))]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -222,7 +222,7 @@ export const EmployeesView = ({
           </div>
           {inactiveUserCount > 0 && currentUser.role === 'Admin' && (
             <button type="button" onClick={() => setShowInactiveUsers(value => !value)}
-              className="h-8 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface)]">
+              className={'crm-toolbar-trigger' + (showInactiveUsers ? ' is-active' : '')}>
               {showInactiveUsers ? 'Hide inactive' : `Inactive (${inactiveUserCount})`}
             </button>
           )}
