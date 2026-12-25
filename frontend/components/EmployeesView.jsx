@@ -89,6 +89,7 @@ export const EmployeesView = ({
   const [inviteExpiresAt, setInviteExpiresAt] = useState('');
   const [isGeneratingInvite, setIsGeneratingInvite] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [isSavingMember, setIsSavingMember] = useState(false);
 
   const handleOpenAdd = () => {
     setEditingUser(null);
@@ -141,6 +142,7 @@ export const EmployeesView = ({
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (isSavingMember) return;
     if (!formData.name || !formData.email) return;
     const rawTarget = String(formData.monthlyTarget ?? '').trim();
     const monthlyTarget = rawTarget === '' ? null : Number(rawTarget);
@@ -149,6 +151,7 @@ export const EmployeesView = ({
       ...safeForm,
       monthlyTarget: Number.isFinite(monthlyTarget) ? monthlyTarget : null,
     };
+    setIsSavingMember(true);
     try {
       if (editingUser) {
         await onUpdateUser(editingUser.id, payload);
@@ -158,6 +161,8 @@ export const EmployeesView = ({
       setIsModalOpen(false);
     } catch {
       // The parent handler shows the API error and leaves this form open.
+    } finally {
+      setIsSavingMember(false);
     }
   };
 
@@ -583,16 +588,18 @@ export const EmployeesView = ({
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
+                  disabled={isSavingMember}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)]"
+                  className="px-4 py-2 bg-[var(--canvas)] hover:bg-[var(--border-subtle)] text-[var(--ink-muted)] rounded-full font-semibold border border-[var(--border)] disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs"
+                  disabled={isSavingMember}
+                  className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-full font-bold shadow-2xs disabled:opacity-50"
                 >
-                  Save Member
+                  {isSavingMember ? 'Saving…' : 'Save Member'}
                 </button>
               </div>
             </form>
