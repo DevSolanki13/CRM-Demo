@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { addCalendarDays, nextRenewalDate } from '../backend/services/renewalService.js';
 import { getNextLeadRecurrenceDate } from '../shared/leadRecurrence.js';
 import { allowedStageTargets, isBackwardStageMove, isLostStage } from '../backend/constants/stageConstants.js';
+import { escapeCSVCell } from '../frontend/utils/crmHelpers.js';
 
 describe('QA regression checks', () => {
   it('accepts Unicode letters with numbers and rejects numbers-only titles', () => {
@@ -38,5 +39,17 @@ describe('QA regression checks', () => {
     expect(getNextLeadRecurrenceDate('2026-01-31', 'monthly', 1, '2026-01-31')).toBe('2026-02-28');
     expect(getNextLeadRecurrenceDate('2028-01-31', 'monthly', 1, '2028-01-31')).toBe('2028-02-29');
     expect(getNextLeadRecurrenceDate('2026-12-01', 'monthly_dates', 1, '2026-12-10', [5, 20])).toBe('2026-12-20');
+  });
+
+  it('escapes CSV formula injection prefixes including tab/CR without corrupting normal text', () => {
+    expect(escapeCSVCell('=SUM(A1:A2)')).toBe("'=SUM(A1:A2)");
+    expect(escapeCSVCell('\t=cmd|calc')).toBe("'\t=cmd|calc");
+    expect(escapeCSVCell('\r=1+1')).toBe('"\'\r=1+1"');
+    expect(escapeCSVCell('+123')).toBe("'+123");
+    expect(escapeCSVCell('@foo')).toBe("'@foo");
+    expect(escapeCSVCell('-100')).toBe("'-100");
+    expect(escapeCSVCell('tom')).toBe('tom');
+    expect(escapeCSVCell('ravi')).toBe('ravi');
+    expect(escapeCSVCell('test')).toBe('test');
   });
 });
