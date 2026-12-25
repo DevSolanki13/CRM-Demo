@@ -38,10 +38,10 @@ const displayRole = (role) => (role === 'Manager' ? 'Coordinator' : role);
 const getRoleBadgeClass = (role) => {
   const normalized = displayRole(role);
   if (normalized === 'Admin') {
-    return 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]';
+    return 'bg-[#7C3AED]/12 text-[#6D28D9] dark:bg-[#A78BFA]/16 dark:text-[#C4B5FD]';
   }
   if (normalized === 'Coordinator') {
-    return 'bg-[var(--warning-bg)] text-[var(--warning)]';
+    return 'bg-[#0D9488]/12 text-[#0F766E] dark:bg-[#2DD4BF]/16 dark:text-[#5EEAD4]';
   }
   return 'bg-[var(--surface-muted)] text-[var(--ink-muted)]';
 };
