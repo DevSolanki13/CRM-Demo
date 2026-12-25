@@ -60,14 +60,15 @@ export function filterByRole(items, currentUser) {
   return items.filter(item => item.ownerId === currentUser.id);
 }
 
+export function escapeCSVCell(value) {
+  let text = value == null ? '' : String(value);
+  if (/^[=+@\-\t\r]/.test(text)) text = `'${text}`;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 export function exportToCSV(filename, rows) {
   if (!rows || !rows.length) return;
   const headers = Object.keys(rows[0]);
-  const escapeCSVCell = value => {
-    let text = value == null ? '' : String(value);
-    if (/^[=+@\-\\t\\r]/.test(text)) text = `'${text}`;
-    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
   const csvContent = [
     headers.map(escapeCSVCell).join(','),
     ...rows.map(row =>
