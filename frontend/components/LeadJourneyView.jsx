@@ -2,7 +2,7 @@ import { getCachedRecordsPage } from '../api/recordsCache.js';
 import { TimelineSkeleton } from './skeletons/TimelineSkeleton.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSlidingIndicator } from './SlidingTabs.jsx';
-import { isWonStage, isLostStage, isRenewalStage, semanticStageCode as stageCode } from '../../backend/constants/stageConstants.js';
+import { allowedStageTargets, isBackwardStageMove, isWonStage, isLostStage, isRenewalStage, semanticStageCode as stageCode } from '../../backend/constants/stageConstants.js';
 import {
   ArrowLeft,
   ExternalLink,
@@ -370,7 +370,7 @@ export const LeadJourneyView = ({
       stageName: dropOffName,
       stage: dropOffStage,
       reason: linkedDeal?.lostReason || lostTransition?.metadata?.reason || 'Pricing or competitor won',
-      note: linkedDeal?.lostNote || ''
+      note: linkedDeal?.lostReasonNote || ''
     };
   }, [isLost, timelineWithStage, qualificationStages, linkedDeal, sortedStages]);
 
@@ -453,29 +453,52 @@ export const LeadJourneyView = ({
   };
 
   // Execute Deliberate Stage Transition (used by Modal)
-  const handleStageTransition = async (destinationStage) => {
+  const handleStageTransition = async (destinationStage, rawNote = '') => {
     if (!destinationStage) return;
+    const trimmedNote = String(rawNote || '').trim();
+    const isLostTarget = isLostStage(destinationStage);
+    const isBackward = isBackwardStageMove(currentActualStage, destinationStage);
+    const isAllowedForward = allowedStageTargets(currentActualStage, sortedStages).some(s => s.id === destinationStage.id);
+    const isSkip = !isAllowedForward && !isBackward && destinationStage.id !== currentActualStage.id;
+
+    if (isLostTarget && !trimmedNote) {
+      toast.error('A Closed Lost reason is required.');
+      return false;
+    }
+    if (isBackward && !trimmedNote) {
+      toast.error('A demotion reason is required to move backward.');
+      return false;
+    }
+    if (isSkip && !trimmedNote) {
+      toast.error('A reason is required to override and skip stages.');
+      return false;
+    }
+
     try {
       if (linkedDeal && onTransitionDealStage) {
         const result = await onTransitionDealStage(linkedDeal.id, {
           targetStageId: destinationStage.id,
           expectedStageId: currentActualStage.id,
           user: currentUser,
-          note: `Advanced via Lead Journey Stage Path`,
-          overrideReason: currentUser?.role === 'Admin' ? 'Admin Stage Transition' : undefined
+          note: trimmedNote || 'Stage changed via Lead Journey',
+          ...(isLostTarget ? { lostReason: trimmedNote } : {}),
+          ...(isBackward ? { demotionReason: trimmedNote } : {}),
+          ...(isSkip && currentUser?.role === 'Admin' ? { overrideReason: trimmedNote } : {}),
         });
         if (result?.requiresApproval) {
           toast.info('Stage change submitted for approval.');
           await loadTimeline();
-          return;
+          return true;
         }
       } else throw new Error('Convert this lead to a deal before changing its pipeline stage.');
 
       toast.success(`Stage updated to ${destinationStage.name}`);
       setSelectedStageId(destinationStage.id);
       await loadTimeline();
+      return true;
     } catch (err) {
       toast.error(err.message || 'Stage transition failed');
+      return false;
     }
   };
 
@@ -1608,72 +1631,101 @@ export const LeadJourneyView = ({
               </button>
             </div>
 
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!targetStageId || targetStageId === currentActualStage.id) {
-                  toast.info('Please select a different stage.');
-                  return;
-                }
-                const stg = sortedStages.find(s => s.id === targetStageId);
-                setIsSubmittingStage(true);
-                try {
-                  await handleStageTransition(stg);
-                  setIsStageModalOpen(false);
-                } finally {
-                  setIsSubmittingStage(false);
-                }
-              }}
-              className="space-y-3.5 text-xs"
-            >
-              <div>
-                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Destination Stage *</label>
-                <select
-                  value={targetStageId}
-                  onChange={(e) => setTargetStageId(e.target.value)}
-                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-                >
-                  {sortedStages.map(s => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} {s.id === currentActualStage.id ? '(Current)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {(() => {
+              const selectedTarget = sortedStages.find(s => s.id === targetStageId);
+              const isLostTarget = Boolean(selectedTarget && isLostStage(selectedTarget));
+              const isBackward = Boolean(selectedTarget && isBackwardStageMove(currentActualStage, selectedTarget));
+              const isAllowedForward = Boolean(selectedTarget && allowedStageTargets(currentActualStage, sortedStages).some(s => s.id === selectedTarget.id));
+              const isSkip = Boolean(selectedTarget && !isAllowedForward && !isBackward && selectedTarget.id !== currentActualStage.id);
+              const requiresReason = isLostTarget || isBackward || isSkip;
+              const reasonLabel = isLostTarget
+                ? 'Closed Lost Reason *'
+                : isBackward
+                  ? 'Demotion Reason *'
+                  : isSkip
+                    ? 'Admin Override Reason *'
+                    : 'Reason / Transition Note';
+              const reasonPlaceholder = isLostTarget
+                ? 'Required: e.g. Pricing, Competitor, Timing...'
+                : isBackward
+                  ? 'Required: explain why this deal is moving backward...'
+                  : isSkip
+                    ? 'Required: explain why stages are being skipped...'
+                    : 'Reason for advancing or moving to this stage...';
 
-              <div>
-                <label className="block text-[var(--ink-muted)] font-semibold mb-1">Reason / Transition Note</label>
-                <textarea
-                  rows={2}
-                  value={stageTransitionNote}
-                  onChange={(e) => setStageTransitionNote(e.target.value)}
-                  placeholder="Reason for advancing or moving to this stage..."
-                  className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
-                />
-              </div>
+              return (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!targetStageId || targetStageId === currentActualStage.id) {
+                      toast.info('Please select a different stage.');
+                      return;
+                    }
+                    if (requiresReason && !stageTransitionNote.trim()) {
+                      toast.error(`Please provide a ${reasonLabel.replace(' *', '').toLowerCase()}.`);
+                      return;
+                    }
+                    setIsSubmittingStage(true);
+                    try {
+                      const ok = await handleStageTransition(selectedTarget, stageTransitionNote);
+                      if (ok) setIsStageModalOpen(false);
+                    } finally {
+                      setIsSubmittingStage(false);
+                    }
+                  }}
+                  className="space-y-3.5 text-xs"
+                >
+                  <div>
+                    <label className="block text-[var(--ink-muted)] font-semibold mb-1">Destination Stage *</label>
+                    <select
+                      value={targetStageId}
+                      onChange={(e) => setTargetStageId(e.target.value)}
+                      className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                    >
+                      {sortedStages.map(s => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} {s.id === currentActualStage.id ? '(Current)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
-                <button
-                  type="button"
-                  onClick={() => setIsStageModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--border)] text-[var(--ink-muted)] hover:bg-[var(--canvas)] font-bold rounded-xl text-xs cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingStage || targetStageId === currentActualStage.id}
-                  className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmittingStage ? (
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  ) : (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  )}
-                  <span>Confirm Stage Change</span>
-                </button>
-              </div>
-            </form>
+                  <div>
+                    <label className="block text-[var(--ink-muted)] font-semibold mb-1">{reasonLabel}</label>
+                    <textarea
+                      rows={2}
+                      required={requiresReason}
+                      value={stageTransitionNote}
+                      onChange={(e) => setStageTransitionNote(e.target.value)}
+                      placeholder={reasonPlaceholder}
+                      className="w-full bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+                    <button
+                      type="button"
+                      onClick={() => setIsStageModalOpen(false)}
+                      className="px-4 py-2 border border-[var(--border)] text-[var(--ink-muted)] hover:bg-[var(--canvas)] font-bold rounded-xl text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmittingStage || targetStageId === currentActualStage.id}
+                      className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmittingStage ? (
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      )}
+                      <span>Confirm Stage Change</span>
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
 
           </div>
         </div>
