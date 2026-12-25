@@ -1141,11 +1141,11 @@ export const LeadsView = ({
                         className="cursor-pointer"
                       />
                     </th>
-                    <th scope="col" className="w-[30%] min-w-[210px]">Lead</th>
-                    <th scope="col" className="w-[17%] min-w-[140px]">Reach</th>
-                    <th scope="col" className="w-[13%] min-w-[120px]">Stage</th>
-                    <th scope="col" className="w-[16%] min-w-[130px]">Owner</th>
-                    <th scope="col" className="w-[11%] min-w-[90px]">Source</th>
+                    <th scope="col" className="w-[22%] min-w-[180px]">Lead</th>
+                    <th scope="col" className="w-[18%] min-w-[140px]">Contact</th>
+                    <th scope="col" className="w-[15%] min-w-[120px]">Stage</th>
+                    <th scope="col" className="w-[18%] min-w-[140px]">Owner</th>
+                    <th scope="col" className="w-[12%] min-w-[90px]">Source</th>
                     <th scope="col" className="w-[10%] min-w-[85px]">Activity</th>
                     <th scope="col" className="crm-excel-sticky-actions text-right w-[84px] min-w-[84px]">Actions</th>
                   </tr>

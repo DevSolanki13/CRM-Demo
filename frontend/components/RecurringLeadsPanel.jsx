@@ -61,11 +61,11 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
             className="cursor-pointer" />
         </th>
         {[
-          { label: 'Lead', cls: 'w-[24%]' },
-          { label: 'Reach', cls: 'w-[18%]' },
-          { label: 'Status', cls: 'w-[15%]' },
-          { label: 'Owner', cls: 'w-[12%]' },
-          { label: 'Next purchase', cls: 'w-[13%]' },
+          { label: 'Lead', cls: 'w-[20%]' },
+          { label: 'Contact', cls: 'w-[19%]' },
+          { label: 'Status', cls: 'w-[16%]' },
+          { label: 'Owner', cls: 'w-[13%]' },
+          { label: 'Next purchase', cls: 'w-[14%]' },
           { label: 'Follow-up', cls: 'w-[12%]' },
         ].map(({ label, cls }) => (
           <th scope="col" key={label} className={cls}>{label}</th>
