@@ -52,12 +52,12 @@ export function ArchivedLeadsPanel({ page, search, onDeleteLead }) {
               <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all archived leads"
                 className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
             </th>
-            <th scope="col">Lead / Company</th>
-            <th scope="col">Contact</th>
-            <th scope="col">Type</th>
-            <th scope="col">Owner</th>
-            <th scope="col">Date archived</th>
-            <th scope="col" className="crm-excel-sticky-actions text-right">Action</th>
+            <th scope="col" className="w-[28%]">Lead / Company</th>
+            <th scope="col" className="w-[18%]">Contact</th>
+            <th scope="col" className="w-[10%]">Type</th>
+            <th scope="col" className="w-[14%]">Owner</th>
+            <th scope="col" className="w-[13%]">Date archived</th>
+            <th scope="col" className="crm-excel-sticky-actions text-right w-[160px] min-w-[160px]">Action</th>
           </tr>
         </thead>
         <tbody>

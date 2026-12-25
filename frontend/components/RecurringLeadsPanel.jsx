@@ -54,10 +54,19 @@ export function RecurringLeadsPanel({ page, users, currentUser, onChanged, onEdi
           <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all recurring leads"
             className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] cursor-pointer" />
         </th>
-        {['Lead / Company', 'Email / phone', 'Status', 'Owner', 'Schedule', 'Next purchase', 'Next follow-up', 'Last contacted'].map(label => (
-          <th scope="col" key={label}>{label}</th>
+        {[
+          { label: 'Lead / Company', cls: 'w-[20%]' },
+          { label: 'Email / phone', cls: 'w-[16%]' },
+          { label: 'Status', cls: 'w-[13%]' },
+          { label: 'Owner', cls: 'w-[9%]' },
+          { label: 'Schedule', cls: 'w-[11%]' },
+          { label: 'Next purchase', cls: 'w-[10%]' },
+          { label: 'Next follow-up', cls: 'w-[10%]' },
+          { label: 'Last contacted', cls: 'w-[9%]' },
+        ].map(({ label, cls }) => (
+          <th scope="col" key={label} className={cls}>{label}</th>
         ))}
-        <th scope="col" className="crm-excel-sticky-actions text-right min-w-[140px]">Actions</th>
+        <th scope="col" className="crm-excel-sticky-actions text-right w-[112px] min-w-[112px]">Actions</th>
       </tr></thead><tbody>{page.items.map((lead, idx) => {
         const overdue = !lead.recurrencePaused && (lead.nextRecurrenceDate < today || (lead.nextFollowUpDate && lead.nextFollowUpDate < today));
         const followUp = lead.activeRecurringFollowUp;

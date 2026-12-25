@@ -172,7 +172,7 @@ export const ContactsView = ({
   if (page.loading) return <ContactsSkeleton detail={Boolean(selectedContact)} />;
 
   return (
-    <div className="flex min-h-full lg:h-full lg:overflow-hidden flex-col p-4 sm:p-5 md:p-6 gap-3.5 bg-[var(--canvas)] text-[var(--ink)]">
+    <div className="flex min-h-full lg:h-full lg:overflow-hidden flex-col px-2.5 py-2.5 md:px-[10px] md:py-3 gap-3 bg-[var(--canvas)] text-[var(--ink)]">
       {/* Single-line compact header & toolbar */}
       <div className="flex flex-wrap items-center gap-2.5 pb-3 border-b border-[var(--border)]">
         <div className="flex items-baseline gap-2 shrink-0 mr-1">

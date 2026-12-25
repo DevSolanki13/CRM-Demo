@@ -167,7 +167,7 @@ export const EmployeesView = ({
   };
 
   return (
-    <div className="p-4 sm:p-5 md:p-6 space-y-3.5 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
+    <div className="px-2.5 py-2.5 md:px-[10px] md:py-3 space-y-3 bg-[var(--canvas)] min-h-screen text-[var(--ink)]">
       
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">

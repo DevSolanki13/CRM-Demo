@@ -682,7 +682,7 @@ export const LeadsView = ({
   const activeSectionLoading = (leadSection === 'recurring' ? recurringPage : leadSection === 'archived' ? archivedPage : page).loading;
 
   return (
-    <div className="flex min-h-full md:h-full md:overflow-hidden flex-col bg-[var(--canvas)] px-3 py-3 text-[var(--ink)] md:px-6 md:py-4">
+    <div className="flex min-h-full md:h-full md:overflow-hidden flex-col bg-[var(--canvas)] px-2.5 py-2.5 text-[var(--ink)] md:px-[10px] md:py-3">
 
       {openLeadMenu && <ViewportMenu anchor={openLeadMenu.anchor}>
         <button
@@ -1088,13 +1088,13 @@ export const LeadsView = ({
                         className="w-3.5 h-3.5 rounded border-[var(--border)] bg-[var(--surface)] text-[var(--primary-700)] focus:ring-0 cursor-pointer"
                       />
                     </th>
-                    <th scope="col" className="min-w-[200px]">Lead / Company</th>
-                    <th scope="col" className="min-w-[140px]">Stage</th>
-                    <th scope="col" className="min-w-[190px]">Contact</th>
-                    <th scope="col" className="min-w-[120px]">Source</th>
-                    <th scope="col" className="min-w-[140px]">Owner</th>
-                    <th scope="col" className="min-w-[100px]">Last Activity</th>
-                    <th scope="col" className="crm-excel-sticky-actions text-right min-w-[110px]">Actions</th>
+                    <th scope="col" className="w-[28%] min-w-[200px]">Lead / Company</th>
+                    <th scope="col" className="w-[12%] min-w-[120px]">Stage</th>
+                    <th scope="col" className="w-[15%] min-w-[140px]">Contact</th>
+                    <th scope="col" className="w-[16%] min-w-[140px]">Source</th>
+                    <th scope="col" className="w-[13%] min-w-[120px]">Owner</th>
+                    <th scope="col" className="w-[11%] min-w-[100px]">Last Activity</th>
+                    <th scope="col" className="crm-excel-sticky-actions text-right w-[90px] min-w-[90px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1133,9 +1133,9 @@ export const LeadsView = ({
 
                           {/* Title & Company */}
                           <td>
-                            <div className="font-semibold text-[var(--ink)] leading-tight truncate max-w-[240px]">{lead.title}</div>
+                            <div className="font-semibold text-[var(--ink)] leading-tight truncate">{lead.title}</div>
                             {lead.companyName && lead.companyName.trim().toLowerCase() !== (lead.title || '').trim().toLowerCase() && (
-                              <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5 truncate max-w-[240px]">
+                              <div className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5 truncate">
                                 <Building2 className="w-3 h-3 shrink-0 text-[var(--ink-muted)]" />
                                 <span className="truncate">{lead.companyName}</span>
                               </div>
@@ -1176,10 +1176,10 @@ export const LeadsView = ({
                               return (
                                 <>
                                   {showContactName && (
-                                    <div className="text-[var(--ink)] font-medium leading-tight truncate max-w-[200px]">{contactLabel}</div>
+                                    <div className="text-[var(--ink)] font-medium leading-tight truncate">{contactLabel}</div>
                                   )}
                                   {contactDetail && (
-                                    <div className={`text-[11px] text-[var(--ink-muted)] font-mono truncate max-w-[200px]${showContactName ? ' mt-0.5 text-[10px]' : ''}`}>
+                                    <div className={`text-[11px] text-[var(--ink-muted)] font-mono truncate${showContactName ? ' mt-0.5 text-[10px]' : ''}`}>
                                       {contactDetail}
                                     </div>
                                   )}

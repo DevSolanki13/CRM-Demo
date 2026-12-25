@@ -986,7 +986,7 @@ body {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 9px 10px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--border);
   border-right: 1px solid var(--border-subtle);
 }
@@ -994,7 +994,7 @@ body {
   border-right: 0;
 }
 .crm-excel-table tbody td {
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border-subtle);
   border-right: 1px solid var(--border-subtle);
   vertical-align: middle;

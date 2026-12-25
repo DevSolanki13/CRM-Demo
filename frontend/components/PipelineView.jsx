@@ -458,7 +458,7 @@ export const PipelineView = ({
   if (page.loading) return <PipelineSkeleton stages={stages} />;
 
   return (
-    <div className="p-4 sm:p-5 md:p-6 bg-[var(--canvas)] text-[var(--ink)] h-full flex flex-col justify-between overflow-hidden gap-3 min-h-screen">
+    <div className="px-2.5 py-2.5 md:px-[10px] md:py-3 bg-[var(--canvas)] text-[var(--ink)] h-full flex flex-col justify-between overflow-hidden gap-3 min-h-screen">
 
       {/* Top Header & Controls */}
       <div className="shrink-0 space-y-2.5">
