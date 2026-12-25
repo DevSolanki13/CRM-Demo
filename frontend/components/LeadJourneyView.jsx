@@ -45,6 +45,7 @@ import {
   formatDate,
   formatWhatsAppPhone,
   buildWhatsAppDraft,
+  buildEmailDraft,
   getStageBadgeStyle,
   getLocalDateInputValueAfterDays,
   getRecurringLeadRenewalStatus,
@@ -162,6 +163,11 @@ export const LeadJourneyView = ({
   const [whatsAppMessage, setWhatsAppMessage] = useState('');
   const [logWhatsAppActivity, setLogWhatsAppActivity] = useState(true);
   const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailBody, setEmailBody] = useState('');
+  const [logEmailActivity, setLogEmailActivity] = useState(true);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [isUpcomingOpen, setIsUpcomingOpen] = useState(true);
 
   // Inline Activity Composer State
@@ -737,6 +743,82 @@ export const LeadJourneyView = ({
     setIsWhatsAppModalOpen(false);
   };
 
+  const leadEmail = String(lead.contactEmail || '').trim();
+
+  const openEmailModal = () => {
+    if (!leadEmail) return;
+    const draft = buildEmailDraft({
+      lead,
+      stageCode: stageCode(currentActualStage),
+      currentUser,
+    });
+    setEmailSubject(draft.subject);
+    setEmailBody(draft.body);
+    setLogEmailActivity(true);
+    setIsEmailModalOpen(true);
+  };
+
+  const resetEmailDraft = () => {
+    const draft = buildEmailDraft({
+      lead,
+      stageCode: stageCode(currentActualStage),
+      currentUser,
+    });
+    setEmailSubject(draft.subject);
+    setEmailBody(draft.body);
+  };
+
+  const handleOpenEmail = async () => {
+    if (!leadEmail || isSendingEmail) return;
+    const subject = emailSubject.trim();
+    const body = emailBody.trim();
+    const params = new URLSearchParams();
+    if (subject) params.set('subject', subject);
+    if (body) params.set('body', body);
+    const query = params.toString();
+    window.location.href = `mailto:${leadEmail}${query ? `?${query}` : ''}`;
+
+    if (logEmailActivity) {
+      setIsSendingEmail(true);
+      try {
+        const actPayload = {
+          type: 'Outbound Email',
+          description: subject ? `${subject}\n\n${body}` : body || `Opened email draft to ${leadEmail}`,
+          timestamp: new Date().toISOString(),
+          linkedType: linkedDeal ? 'Deal' : 'Lead',
+          linkedId: linkedDeal ? linkedDeal.id : lead.id,
+          linkedTitle: lead.title,
+          authorId: currentUser?.id || 'u-1',
+          authorName: currentUser?.name || 'Sales Rep',
+          performedByName: currentUser?.name || lead.ownerName || 'Sales Rep',
+          assignedToName: lead.ownerName || currentUser?.name || 'Sales Rep',
+          stageId: currentActualStage.id,
+          stageName: currentActualStage.name,
+          isOutbound: true,
+          metadata: {
+            channel: 'email',
+            email: leadEmail,
+            subject,
+            stageId: currentActualStage.id,
+            stageName: currentActualStage.name,
+          },
+        };
+        if (onCreateActivity) {
+          await onCreateActivity(actPayload);
+        } else {
+          await createActivity(actPayload);
+        }
+        toast.success(`Email draft logged under ${currentActualStage.name}`);
+        await loadTimeline();
+      } catch (err) {
+        toast.error(err.message || 'Email draft opened, but failed to log activity.');
+      } finally {
+        setIsSendingEmail(false);
+      }
+    }
+    setIsEmailModalOpen(false);
+  };
+
   return (
     <div className="p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 bg-[var(--canvas)] min-h-screen text-[var(--ink)] font-sans">
 
@@ -866,15 +948,37 @@ export const LeadJourneyView = ({
 
           {/* 5. Contact Email */}
           <div className="bg-[var(--canvas)] border border-[var(--border)] rounded-xl p-3 space-y-1">
-            <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider block font-bold">Contact Email</span>
-            {lead.contactEmail ? (
-              <a
-                href={`mailto:${lead.contactEmail}`}
-                className="font-mono text-[11px] text-[var(--primary-ink,var(--primary))] hover:underline truncate block"
-                title={lead.contactEmail}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono text-[var(--ink-muted)] uppercase tracking-wider font-bold">Contact Email</span>
+              {leadEmail ? (
+                <button
+                  type="button"
+                  onClick={openEmailModal}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--primary-ink,var(--primary))] hover:opacity-85 transition-opacity cursor-pointer"
+                  title="Preview stage-aware email draft"
+                >
+                  <Mail className="w-3 h-3" aria-hidden="true" />
+                  <span>Email</span>
+                </button>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)] opacity-70 cursor-not-allowed"
+                  title="Add an email address in Lead 360 to compose an email"
+                >
+                  <Mail className="w-3 h-3" aria-hidden="true" />
+                  <span>Email</span>
+                </span>
+              )}
+            </div>
+            {leadEmail ? (
+              <button
+                type="button"
+                onClick={openEmailModal}
+                className="font-mono text-[11px] text-[var(--primary-ink,var(--primary))] hover:underline truncate block max-w-full text-left cursor-pointer"
+                title={leadEmail}
               >
-                {lead.contactEmail}
-              </a>
+                {leadEmail}
+              </button>
             ) : (
               <span className="font-mono text-[11px] text-[var(--ink-muted)] truncate block">No email registered</span>
             )}
@@ -1273,19 +1377,34 @@ export const LeadJourneyView = ({
                   </button>
                 );
               })}
-              <button
-                type="button"
-                disabled={!waDigits}
-                onClick={openWhatsAppModal}
-                title={waDigits ? 'Open stage-aware WhatsApp ice-breaker' : 'Add a phone number in Lead 360 to message on WhatsApp'}
-                className={`ml-auto px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${waDigits
-                    ? 'bg-[#16A34A]/12 text-[#15803D] hover:bg-[#16A34A]/20 cursor-pointer'
-                    : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] opacity-60 cursor-not-allowed'
-                  }`}
-              >
-                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>WhatsApp</span>
-              </button>
+              <div className="ml-auto flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={!leadEmail}
+                  onClick={openEmailModal}
+                  title={leadEmail ? 'Open stage-aware email draft' : 'Add an email address in Lead 360 to compose an email'}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${leadEmail
+                      ? 'bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))] hover:opacity-85 cursor-pointer'
+                      : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] opacity-60 cursor-not-allowed'
+                    }`}
+                >
+                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Email</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!waDigits}
+                  onClick={openWhatsAppModal}
+                  title={waDigits ? 'Open stage-aware WhatsApp ice-breaker' : 'Add a phone number in Lead 360 to message on WhatsApp'}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${waDigits
+                      ? 'bg-[#16A34A]/12 text-[#15803D] hover:bg-[#16A34A]/20 cursor-pointer'
+                      : 'bg-[var(--surface-muted)] text-[var(--ink-muted)] opacity-60 cursor-not-allowed'
+                    }`}
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>WhatsApp</span>
+                </button>
+              </div>
             </div>
 
             {/* Composer Form Body */}
@@ -1745,6 +1864,104 @@ export const LeadJourneyView = ({
         </div>
 
       </div>
+
+      {/* ============================================================ */}
+      {/* MODAL: STAGE-AWARE EMAIL DRAFT                               */}
+      {/* ============================================================ */}
+      {isEmailModalOpen && (
+        <div role="dialog" aria-modal="true" aria-labelledby="email-draft-title" className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl text-[var(--ink)]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary-subtle)] text-[var(--primary-ink,var(--primary))]">
+                  <Mail className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 id="email-draft-title" className="font-display text-sm font-bold text-[var(--ink)]">
+                    Email Draft
+                  </h2>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
+                    To {leadEmail} · Stage: <strong className="text-[var(--ink)]">{currentActualStage.name}</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close email draft"
+                onClick={() => setIsEmailModalOpen(false)}
+                className="rounded-full p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor="email-draft-subject" className="font-semibold text-[var(--ink-muted)]">
+                    Subject
+                  </label>
+                  <button
+                    type="button"
+                    onClick={resetEmailDraft}
+                    className="text-[var(--primary-ink,var(--primary))] hover:underline cursor-pointer"
+                  >
+                    Reset to stage draft
+                  </button>
+                </div>
+                <input
+                  id="email-draft-subject"
+                  type="text"
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-xs text-[var(--ink)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-subtle)]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="email-draft-body" className="text-[11px] font-semibold text-[var(--ink-muted)]">
+                  Message (edit as needed)
+                </label>
+                <textarea
+                  id="email-draft-body"
+                  rows={6}
+                  value={emailBody}
+                  onChange={(e) => setEmailBody(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-3 text-xs leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-subtle)]"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-[var(--ink-muted)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={logEmailActivity}
+                onChange={(e) => setLogEmailActivity(e.target.checked)}
+                className="h-4 w-4 rounded accent-[var(--primary)] cursor-pointer"
+              />
+              <span>Log &ldquo;Email draft opened&rdquo; in Activity History</span>
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              <button
+                type="button"
+                onClick={() => setIsEmailModalOpen(false)}
+                className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSendingEmail}
+                onClick={handleOpenEmail}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isSendingEmail ? 'Opening…' : 'Open Email App'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ============================================================ */}
       {/* MODAL: STAGE-AWARE WHATSAPP ICE-BREAKER                      */}

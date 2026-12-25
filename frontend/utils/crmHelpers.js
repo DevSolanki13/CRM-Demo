@@ -131,6 +131,66 @@ export function buildWhatsAppDraft({ lead = {}, stageCode: code = 'NEW_LEAD', cu
   }
 }
 
+export function buildEmailDraft({ lead = {}, stageCode: code = 'NEW_LEAD', currentUser = null }) {
+  const rawContact = String(lead.contactName || '').trim();
+  const rawCompany = String(lead.companyName || '').trim();
+  const rawTitle = String(lead.title || '').trim();
+
+  const hasHumanContact = rawContact &&
+    rawContact.toLowerCase() !== 'unassigned' &&
+    rawContact.toLowerCase() !== rawCompany.toLowerCase();
+  const greetingName = hasHumanContact ? rawContact.split(/\s+/)[0] : 'Team';
+  const companyRef = rawCompany || (rawTitle && rawTitle.toLowerCase() !== rawContact.toLowerCase() ? rawTitle : '');
+  const subjectRef = companyRef ? ` — ${companyRef}` : '';
+  const forCompany = companyRef ? ` for ${companyRef}` : '';
+  const repName = String(currentUser?.name || lead.ownerName || '').trim();
+  const signOff = repName ? `\n\nBest regards,\n${repName}` : '\n\nBest regards,';
+
+  switch (code) {
+    case 'CONTACTED':
+      return {
+        subject: `Following up on our discussion${subjectRef}`,
+        body: `Hi ${greetingName},\n\nThank you for your time recently${forCompany}. Please let us know if you need any technical specifications, samples, or pricing details to move forward.${signOff}`,
+      };
+    case 'SAMPLE_SENT':
+      return {
+        subject: `Sample delivery check-in${subjectRef}`,
+        body: `Hi ${greetingName},\n\nChecking in to confirm the sample reached${companyRef ? ` ${companyRef}` : ' you'} safely. Once your team finishes testing, we'd love to hear your feedback and discuss next steps.${signOff}`,
+      };
+    case 'PROPOSAL_SENT':
+      return {
+        subject: `Quotation follow-up${subjectRef}`,
+        body: `Hi ${greetingName},\n\nFollowing up on the quotation we shared${forCompany}. Please let us know if you have any questions on pricing, volumes, or delivery timelines — happy to schedule a quick call to walk through it.${signOff}`,
+      };
+    case 'NEGOTIATION':
+      return {
+        subject: `Finalizing terms & delivery${subjectRef}`,
+        body: `Hi ${greetingName},\n\nTouching base on the final pricing and terms${forCompany}. Please let us know what we can finalize to get your order moving.${signOff}`,
+      };
+    case 'CLOSED_WON':
+      return {
+        subject: `Order confirmation & next steps${subjectRef}`,
+        body: `Hi ${greetingName},\n\nThank you for your order${forCompany}! We're coordinating everything on our side and will keep you updated on dispatch details.${signOff}`,
+      };
+    case 'RENEWAL':
+      return {
+        subject: `Upcoming repeat order${subjectRef}`,
+        body: `Hi ${greetingName},\n\nChecking in as your next order cycle${forCompany} is coming up. Would you like us to prepare the repeat quotation for review?${signOff}`,
+      };
+    case 'CLOSED_LOST':
+      return {
+        subject: `Checking in${subjectRef}`,
+        body: `Hi ${greetingName},\n\nHope all is well${forCompany}. Just reaching out to see if you have any upcoming requirements we could support.${signOff}`,
+      };
+    case 'NEW_LEAD':
+    default:
+      return {
+        subject: `Quick introduction${subjectRef}`,
+        body: `Hi ${greetingName},\n\nI'm reaching out${forCompany} to understand your current requirements and see how we can help. Would you be open to a quick call this week?${signOff}`,
+      };
+  }
+}
+
 export function formatDateTime(dateString) {
   if (!dateString) return '';
   const d = parseDateValue(dateString);
