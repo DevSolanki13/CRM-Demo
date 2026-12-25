@@ -84,6 +84,53 @@ export function getOwnerAvatarTone(name) {
   return OWNER_AVATAR_TONES[hash % OWNER_AVATAR_TONES.length];
 }
 
+export function formatWhatsAppPhone(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits || digits.length < 7) return '';
+  if (digits.length === 11 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  return digits;
+}
+
+export function buildWhatsAppDraft({ lead = {}, stageCode: code = 'NEW_LEAD', currentUser = null }) {
+  const rawContact = String(lead.contactName || '').trim();
+  const rawCompany = String(lead.companyName || '').trim();
+  const rawTitle = String(lead.title || '').trim();
+
+  const hasHumanContact = rawContact &&
+    rawContact.toLowerCase() !== 'unassigned' &&
+    rawContact.toLowerCase() !== rawCompany.toLowerCase();
+  const greetingName = hasHumanContact ? rawContact.split(/\s+/)[0] : 'team';
+  const companyRef = rawCompany || (rawTitle && rawTitle.toLowerCase() !== rawContact.toLowerCase() ? rawTitle : '');
+  const forCompany = companyRef ? ` for ${companyRef}` : '';
+  const repName = String(currentUser?.name || lead.ownerName || '').trim().split(/\s+/)[0];
+  const intro = repName ? `this is ${repName}` : 'reaching out';
+
+  switch (code) {
+    case 'CONTACTED':
+      return `Hi ${greetingName}, ${intro} following up on our recent conversation${forCompany}. Happy to share specs or answer any questions when you're free.`;
+    case 'SAMPLE_SENT':
+      return `Hi ${greetingName}, checking in to make sure the sample reached${companyRef ? ` ${companyRef}` : ' you'} safely. Please let us know once your team gets a chance to test it.`;
+    case 'PROPOSAL_SENT':
+      return `Hi ${greetingName}, just following up on the quotation we shared${forCompany}. Would you like to walk through any details or adjust quantities?`;
+    case 'NEGOTIATION':
+      return `Hi ${greetingName}, touching base on the final pricing and delivery terms${forCompany}. Let me know how we can take this forward.`;
+    case 'CLOSED_WON':
+      return `Hi ${greetingName}, thank you for the order${forCompany}! We're coordinating everything on our side and will keep you posted on dispatch.`;
+    case 'RENEWAL':
+      return `Hi ${greetingName}, checking in as your next order cycle${forCompany} is coming up. Would you like us to prepare the repeat quotation?`;
+    case 'CLOSED_LOST':
+      return `Hi ${greetingName}, hope all is well${forCompany}. Just checking in to see if you have any new requirements we could help with.`;
+    case 'NEW_LEAD':
+    default:
+      return `Hi ${greetingName}, ${intro} reaching out${forCompany}. Do you have a quick minute to discuss your requirements?`;
+  }
+}
+
 export function formatDateTime(dateString) {
   if (!dateString) return '';
   const d = parseDateValue(dateString);
