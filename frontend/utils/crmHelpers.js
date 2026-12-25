@@ -66,12 +66,12 @@ export function getOwnerInitials(name) {
 }
 
 const OWNER_AVATAR_TONES = [
-  'bg-[#2563EB]/14 text-[#2563EB] dark:bg-[#60A5FA]/18 dark:text-[#93C5FD]',
-  'bg-[#0D9488]/14 text-[#0F766E] dark:bg-[#2DD4BF]/18 dark:text-[#5EEAD4]',
-  'bg-[#7C3AED]/14 text-[#6D28D9] dark:bg-[#A78BFA]/18 dark:text-[#C4B5FD]',
-  'bg-[#D97706]/14 text-[#B45309] dark:bg-[#FBBF24]/18 dark:text-[#FCD34D]',
-  'bg-[#DB2777]/14 text-[#BE185D] dark:bg-[#F472B6]/18 dark:text-[#F9A8D4]',
-  'bg-[#059669]/14 text-[#047857] dark:bg-[#34D399]/18 dark:text-[#6EE7B7]',
+  'crm-avatar-tone-0',
+  'crm-avatar-tone-1',
+  'crm-avatar-tone-2',
+  'crm-avatar-tone-3',
+  'crm-avatar-tone-4',
+  'crm-avatar-tone-5',
 ];
 
 export function getOwnerAvatarTone(name) {

@@ -1095,6 +1095,42 @@ body {
   user-select: none;
 }
 
+/* Role badges — Executive & Calm palette synced with [data-theme="dark"] */
+.crm-role-admin {
+  background: rgb(124 58 237 / 12%);
+  color: #5B21B6;
+}
+:root[data-theme="dark"] .crm-role-admin {
+  background: rgb(167 139 250 / 18%);
+  color: #C4B5FD;
+}
+.crm-role-coordinator {
+  background: rgb(13 148 136 / 12%);
+  color: #0F766E;
+}
+:root[data-theme="dark"] .crm-role-coordinator {
+  background: rgb(45 212 191 / 18%);
+  color: #5EEAD4;
+}
+.crm-role-rep {
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+}
+
+/* Owner avatar tints synced with [data-theme="dark"] */
+.crm-avatar-tone-0 { background: rgb(37 99 235 / 12%); color: #1D4ED8; }
+.crm-avatar-tone-1 { background: rgb(13 148 136 / 12%); color: #0F766E; }
+.crm-avatar-tone-2 { background: rgb(124 58 237 / 12%); color: #5B21B6; }
+.crm-avatar-tone-3 { background: rgb(217 119 6 / 14%); color: #B45309; }
+.crm-avatar-tone-4 { background: rgb(219 39 119 / 12%); color: #BE185D; }
+.crm-avatar-tone-5 { background: rgb(5 150 105 / 12%); color: #047857; }
+:root[data-theme="dark"] .crm-avatar-tone-0 { background: rgb(96 165 250 / 18%); color: #93C5FD; }
+:root[data-theme="dark"] .crm-avatar-tone-1 { background: rgb(45 212 191 / 18%); color: #5EEAD4; }
+:root[data-theme="dark"] .crm-avatar-tone-2 { background: rgb(167 139 250 / 18%); color: #C4B5FD; }
+:root[data-theme="dark"] .crm-avatar-tone-3 { background: rgb(251 191 36 / 18%); color: #FCD34D; }
+:root[data-theme="dark"] .crm-avatar-tone-4 { background: rgb(244 114 182 / 18%); color: #F9A8D4; }
+:root[data-theme="dark"] .crm-avatar-tone-5 { background: rgb(52 211 153 / 18%); color: #6EE7B7; }
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
   width: 0;
