@@ -912,7 +912,7 @@ export const createLead = async (lead) => {
 
   let title = (lead.title || 'New Lead Inquiry').trim();
 
-  if (!isRecurring && (/^\d+$/.test(title) || !/[a-zA-Z]/.test(title))) {
+  if (!isRecurring && (/^\d+$/.test(title) || !/\p{L}/u.test(title))) {
     title = `Lead #${title}`;
   }
 
@@ -1079,7 +1079,7 @@ export const updateLead = async (id, lead) => {
 
   const isRecurring = lead.isRecurring ?? existing.isRecurring ?? false;
 
-  if (!isRecurring && (/^\d+$/.test(title) || !/[a-zA-Z]/.test(title))) {
+  if (!isRecurring && (/^\d+$/.test(title) || !/\p{L}/u.test(title))) {
     title = `Lead #${title}`;
   }
 

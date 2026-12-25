@@ -614,13 +614,13 @@ export const LeadsView = ({
       return;
     }
 
-    // Validation: Lead title cannot consist of only numbers (must include text/letters or string with numbers)
-    if (!formData.isRecurring && (/^\d+$/.test(titleTrimmed) || !/[a-zA-Z]/.test(titleTrimmed))) {
+    // Validation: Lead title cannot consist of only numbers (must include letters from any language)
+    if (!formData.isRecurring && (/^\d+$/.test(titleTrimmed) || !/\p{L}/u.test(titleTrimmed))) {
       setFormValidationError('Lead Title cannot be purely numeric. Please include letters or descriptive text (e.g. "Lead 101" or "AeroTech Inquiry").');
       return;
     }
 
-    if (!formData.isRecurring && (/^\d+$/.test(contactTrimmed) || !/[a-zA-Z]/.test(contactTrimmed))) {
+    if (!formData.isRecurring && (/^\d+$/.test(contactTrimmed) || !/\p{L}/u.test(contactTrimmed))) {
       setFormValidationError('Contact Name cannot be purely numeric. Please enter a valid name (e.g. "David Miller").');
       return;
     }
